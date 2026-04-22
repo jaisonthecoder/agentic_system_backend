@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgentOS — Live Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Cabinet+Grotesk:wght@300;400;500;700;800&family=Fira+Code:wght@300;400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0e1117;--panel:#161b27;--panel2:#1c2333;
+  --border:#252d3d;--border2:#2f3a52;
+  --accent:#6ee7b7;--accent-dim:rgba(110,231,183,0.12);
+  --blue:#60a5fa;--blue-dim:rgba(96,165,250,0.12);
+  --purple:#c084fc;--purple-dim:rgba(192,132,252,0.12);
+  --amber:#fbbf24;--amber-dim:rgba(251,191,36,0.12);
+  --red:#f87171;--red-dim:rgba(248,113,113,0.12);
+  --text:#e8edf5;--muted:#5a6580;--muted2:#8892a4;
+  --head:'Cabinet Grotesk',sans-serif;--mono:'Fira Code',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;}
+body{background:var(--bg);color:var(--text);font-family:var(--head);font-size:14px;display:flex;flex-direction:column;}
+
+/* ── TOP BAR ── */
+.topbar{height:52px;background:var(--panel);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:16px;flex-shrink:0;z-index:100;}
+.logo{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;letter-spacing:-0.5px;}
+.logo-dot{width:20px;height:20px;border-radius:6px;background:linear-gradient(135deg,var(--accent),var(--blue));display:flex;align-items:center;justify-content:center;font-size:10px;color:#000;font-weight:900;}
+.sep{width:1px;height:24px;background:var(--border);}
+.tab-btn{padding:6px 14px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;border:none;background:none;color:var(--muted2);font-family:var(--head);transition:all .15s;}
+.tab-btn.active{background:var(--panel2);color:var(--text);}
+.tab-btn:hover:not(.active){color:var(--text);}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px;}
+.conn-pill{display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600;transition:all .3s;}
+.conn-pill.online{background:var(--accent-dim);border:1px solid rgba(110,231,183,.25);color:var(--accent);}
+.conn-pill.offline{background:var(--red-dim);border:1px solid rgba(248,113,113,.25);color:var(--red);}
+.conn-pill.connecting{background:var(--amber-dim);border:1px solid rgba(251,191,36,.25);color:var(--amber);}
+.pulse{width:6px;height:6px;border-radius:50%;background:currentColor;animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.api-url-badge{padding:4px 10px;background:var(--panel2);border:1px solid var(--border2);border-radius:6px;font-family:var(--mono);font-size:11px;color:var(--muted2);}
+
+/* ── LAYOUT ── */
+.app-body{display:flex;flex:1;overflow:hidden;}
+.sidebar{width:220px;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;}
+.sb-section{padding:16px 12px 8px;}
+.sb-label{font-size:10px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:var(--muted);padding:0 8px;margin-bottom:6px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer;transition:all .15s;font-size:13px;font-weight:500;color:var(--muted2);margin-bottom:2px;}
+.nav-item:hover{background:var(--panel2);color:var(--text);}
+.nav-item.active{background:var(--accent-dim);color:var(--accent);}
+.nav-icon{font-size:16px;width:20px;text-align:center;}
+.nav-badge{margin-left:auto;background:var(--accent);color:#000;font-size:10px;font-weight:800;padding:1px 6px;border-radius:20px;}
+.sb-footer{margin-top:auto;padding:12px;border-top:1px solid var(--border);}
+.user-card{display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;background:var(--panel2);}
+.user-av{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--purple));display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;}
+.u-name{font-size:13px;font-weight:700;}
+.u-role{font-size:11px;color:var(--muted2);}
+
+/* ── MAIN ── */
+.main{flex:1;overflow-y:auto;display:flex;flex-direction:column;}
+.view{display:none;flex-direction:column;height:100%;}
+.view.active{display:flex;}
+
+/* ── CHAT ── */
+.chat-hdr{padding:18px 28px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px;flex-shrink:0;}
+.chat-ag-icon{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--blue));display:flex;align-items:center;justify-content:center;font-size:18px;}
+.chat-ag-name{font-size:16px;font-weight:800;}
+.chat-ag-desc{font-size:11px;color:var(--muted2);}
+.chat-status{margin-left:auto;font-size:11px;color:var(--accent);font-weight:600;display:flex;align-items:center;gap:6px;}
+.msgs{flex:1;overflow-y:auto;padding:24px 28px;display:flex;flex-direction:column;gap:18px;}
+.msg{display:flex;gap:12px;max-width:800px;}
+.msg.user{flex-direction:row-reverse;align-self:flex-end;}
+.msg-av{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+.msg.agent .msg-av{background:linear-gradient(135deg,var(--accent),var(--blue));}
+.msg.user .msg-av{background:linear-gradient(135deg,var(--blue),var(--purple));font-size:12px;font-weight:800;}
+.msg-bdy{}
+.msg-nm{font-size:11px;font-weight:600;color:var(--muted2);margin-bottom:4px;}
+.msg.user .msg-nm{text-align:right;}
+.msg-bbl{padding:12px 16px;border-radius:12px;font-size:13px;line-height:1.7;}
+.msg.agent .msg-bbl{background:var(--panel2);border:1px solid var(--border);border-top-left-radius:2px;}
+.msg.user .msg-bbl{background:var(--blue-dim);border:1px solid rgba(96,165,250,.2);border-top-right-radius:2px;}
+.msg-acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;}
+.act-btn{padding:5px 12px;border-radius:20px;border:1px solid var(--border2);background:none;color:var(--muted2);font-size:11px;font-weight:600;cursor:pointer;transition:all .15s;font-family:var(--head);}
+.act-btn:hover{background:var(--panel2);color:var(--text);border-color:var(--muted2);}
+.tool-blk{margin-top:10px;background:var(--bg);border:1px solid var(--border2);border-radius:8px;padding:10px 14px;font-family:var(--mono);font-size:11px;}
+.tool-hdr{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-family:var(--head);}
+.tool-nm{font-size:11px;font-weight:700;color:var(--amber);}
+.tool-st{font-size:10px;color:var(--accent);}
+.tool-rs{color:var(--muted2);line-height:1.6;}
+.typing{display:flex;gap:4px;align-items:center;padding:4px 0;}
+.td{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:tb 1.4s infinite;}
+.td:nth-child(2){animation-delay:.2s;}
+.td:nth-child(3){animation-delay:.4s;}
+@keyframes tb{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+.phase-bar{margin-top:6px;display:flex;align-items:center;gap:8px;}
+.phase-step{font-size:11px;color:var(--muted2);display:flex;align-items:center;gap:4px;}
+.phase-step.done{color:var(--accent);}
+.phase-step.active{color:var(--blue);}
+.chat-inp-area{padding:14px 28px 18px;border-top:1px solid var(--border);flex-shrink:0;}
+.presets{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;}
+.preset{padding:6px 14px;border-radius:20px;border:1px solid var(--border2);background:none;color:var(--muted2);font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;font-family:var(--head);}
+.preset:hover{background:var(--panel2);color:var(--text);border-color:var(--muted2);}
+.inp-row{display:flex;gap:10px;align-items:flex-end;}
+.chat-inp{flex:1;background:var(--panel2);border:1px solid var(--border2);border-radius:12px;padding:12px 16px;color:var(--text);font-family:var(--head);font-size:14px;resize:none;outline:none;min-height:48px;max-height:120px;line-height:1.5;transition:border-color .15s;}
+.chat-inp:focus{border-color:rgba(110,231,183,.4);}
+.chat-inp::placeholder{color:var(--muted);}
+.send-btn{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--blue));border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;transition:all .15s;flex-shrink:0;}
+.send-btn:hover{transform:scale(1.05);}
+.send-btn:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+
+/* ── TASKS ── */
+.vhdr{padding:22px 28px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:16px;flex-shrink:0;}
+.vtitle{font-size:22px;font-weight:800;letter-spacing:-.5px;}
+.vdesc{font-size:12px;color:var(--muted2);margin-top:2px;}
+.btn{padding:9px 18px;border-radius:8px;font-family:var(--head);font-size:13px;font-weight:700;cursor:pointer;border:none;transition:all .15s;}
+.btn-p{background:var(--accent);color:#000;}
+.btn-p:hover{background:#5dd4a6;}
+.btn-s{background:var(--panel2);color:var(--text);border:1px solid var(--border2);}
+.btn-s:hover{background:var(--border);}
+.tc{padding:20px 28px;overflow-y:auto;flex:1;}
+.frow{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;}
+.fbtn{padding:6px 16px;border-radius:20px;border:1px solid var(--border2);background:none;color:var(--muted2);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;font-family:var(--head);}
+.fbtn.active{background:var(--accent-dim);border-color:var(--accent);color:var(--accent);}
+.fbtn:hover:not(.active){background:var(--panel2);color:var(--text);}
+.tlist{display:flex;flex-direction:column;gap:8px;}
+.tcard{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px 18px;display:grid;grid-template-columns:auto 1fr auto auto;gap:14px;align-items:center;cursor:pointer;transition:all .15s;}
+.tcard:hover{border-color:var(--border2);background:var(--panel2);}
+.ticon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;}
+.tname{font-size:14px;font-weight:700;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tmeta{font-size:11px;color:var(--muted2);}
+.tmeta span{margin-right:10px;}
+.tbadge{padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;white-space:nowrap;}
+.b-run{background:var(--blue-dim);color:var(--blue);border:1px solid rgba(96,165,250,.25);}
+.b-done{background:var(--accent-dim);color:var(--accent);border:1px solid rgba(110,231,183,.25);}
+.b-pend{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(251,191,36,.25);}
+.b-fail{background:var(--red-dim);color:var(--red);border:1px solid rgba(248,113,113,.25);}
+.ttime{font-size:11px;color:var(--muted);text-align:right;min-width:80px;}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:200px;gap:10px;color:var(--muted);}
+.ei{font-size:40px;opacity:.4;}
+
+/* ── AGENTS ── */
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;padding:22px 28px;overflow-y:auto;}
+.acard{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:12px;transition:all .2s;cursor:pointer;position:relative;overflow:hidden;}
+.acard::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--cb,var(--accent));opacity:0;transition:opacity .2s;}
+.acard:hover{border-color:var(--border2);transform:translateY(-2px);}
+.acard:hover::before{opacity:1;}
+.ach{display:flex;align-items:flex-start;gap:12px;}
+.aicon{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;}
+.aname{font-size:15px;font-weight:800;margin-bottom:3px;}
+.atype{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;}
+.adesc{font-size:12px;color:var(--muted2);line-height:1.6;font-weight:400;}
+.afooter{display:flex;gap:8px;}
+.abtn{flex:1;padding:8px;border-radius:8px;font-family:var(--head);font-size:12px;font-weight:700;cursor:pointer;border:none;transition:all .15s;text-align:center;}
+
+/* ── SKILLS ── */
+.scontent{padding:22px 28px;overflow-y:auto;flex:1;}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:16px;}
+.scard{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;}
+.scard:hover{border-color:var(--border2);}
+.sicon{font-size:22px;margin-bottom:8px;}
+.sname{font-size:14px;font-weight:700;margin-bottom:4px;}
+.sdesc{font-size:12px;color:var(--muted2);line-height:1.6;margin-bottom:10px;}
+.sfooter{display:flex;align-items:center;justify-content:space-between;}
+.stype{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:3px 8px;border-radius:4px;}
+.stoggle{width:36px;height:20px;border-radius:20px;background:var(--accent);cursor:pointer;position:relative;transition:background .2s;border:none;flex-shrink:0;}
+.stoggle::after{content:'';position:absolute;width:14px;height:14px;border-radius:50%;background:#000;top:3px;left:19px;transition:left .2s;}
+.stoggle.off{background:var(--border2);}
+.stoggle.off::after{left:3px;}
+
+/* ── DASHBOARD ── */
+.dcontent{padding:22px 28px;overflow-y:auto;flex:1;}
+.mrow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;}
+.mcard{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px 18px;}
+.mlabel{font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--muted2);margin-bottom:6px;}
+.mval{font-size:28px;font-weight:800;letter-spacing:-1px;line-height:1;}
+.msub{font-size:11px;color:var(--muted2);margin-top:3px;}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.dcard{background:var(--panel);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.dchdr{padding:12px 16px;border-bottom:1px solid var(--border);font-size:13px;font-weight:700;}
+.dcbody{padding:14px 16px;}
+.aitem{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--border);}
+.aitem:last-child{border-bottom:none;}
+.adot{width:7px;height:7px;border-radius:50%;margin-top:5px;flex-shrink:0;}
+.atext{font-size:12px;line-height:1.5;}
+.atext strong{font-weight:700;}
+.atime{font-size:10px;color:var(--muted);margin-top:1px;}
+.sbar-row{margin-bottom:10px;}
+.sbar-top{display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;}
+.sbar-nm{font-family:var(--mono);color:var(--muted2);}
+.sbar-bg{height:4px;background:var(--border);border-radius:2px;}
+.sbar-fill{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--accent),var(--blue));transition:width .8s ease;}
+
+/* ── MODAL ── */
+.mov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);z-index:1000;align-items:center;justify-content:center;}
+.mov.open{display:flex;}
+.modal{background:var(--panel);border:1px solid var(--border2);border-radius:18px;padding:28px;max-width:480px;width:90%;animation:su .22s ease;}
+@keyframes su{from{transform:translateY(18px);opacity:0}to{transform:none;opacity:1}}
+.mtitle{font-size:18px;font-weight:800;margin-bottom:6px;}
+.mdesc{font-size:13px;color:var(--muted2);margin-bottom:20px;line-height:1.6;}
+.fg{margin-bottom:14px;}
+.fl{font-size:12px;font-weight:700;margin-bottom:5px;display:block;}
+.fi{width:100%;background:var(--panel2);border:1px solid var(--border2);border-radius:8px;padding:10px 14px;color:var(--text);font-family:var(--head);font-size:14px;outline:none;}
+.fi:focus{border-color:rgba(110,231,183,.4);}
+.fsel{width:100%;background:var(--panel2);border:1px solid var(--border2);border-radius:8px;padding:10px 14px;color:var(--text);font-family:var(--head);font-size:14px;outline:none;cursor:pointer;}
+.fta{width:100%;background:var(--panel2);border:1px solid var(--border2);border-radius:8px;padding:10px 14px;color:var(--text);font-family:var(--head);font-size:14px;outline:none;resize:vertical;min-height:70px;}
+.mfooter{display:flex;gap:8px;justify-content:flex-end;margin-top:20px;}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo"><div class="logo-dot">A</div>AgentOS</div>
+  <div class="sep"></div>
+  <button class="tab-btn active" onclick="switchTab('chat',this)">Chat</button>
+  <button class="tab-btn" onclick="switchTab('tasks',this)">Tasks</button>
+  <button class="tab-btn" onclick="switchTab('agents',this)">Agents</button>
+  <button class="tab-btn" onclick="switchTab('skills',this)">Skills</button>
+  <button class="tab-btn" onclick="switchTab('dashboard',this)">Dashboard</button>
+  <div class="topbar-right">
+    <div class="api-url-badge" id="apiUrlBadge">localhost:8000</div>
+    <div class="conn-pill connecting" id="connPill"><div class="pulse"></div><span id="connLabel">Connecting…</span></div>
+    <div class="user-av" style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--purple));display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;">AL</div>
+  </div>
+</div>
+
+<div class="app-body">
+<div class="sidebar">
+  <div class="sb-section">
+    <div class="sb-label">Workspace</div>
+    <div class="nav-item active" onclick="switchView('chat')"><span class="nav-icon">💬</span>AI Chat</div>
+    <div class="nav-item" onclick="switchView('tasks')"><span class="nav-icon">✅</span>Tasks <span class="nav-badge" id="runningBadge">0</span></div>
+    <div class="nav-item" onclick="switchView('agents')"><span class="nav-icon">🤖</span>Agents</div>
+    <div class="nav-item" onclick="switchView('skills')"><span class="nav-icon">🔧</span>Skills</div>
+    <div class="nav-item" onclick="switchView('dashboard')"><span class="nav-icon">📊</span>Dashboard</div>
+  </div>
+  <div class="sb-section">
+    <div class="sb-label">Quick Run</div>
+    <div class="nav-item" style="font-size:12px" onclick="quickRun('Review PR #42 in acme/api-service')"><span class="nav-icon">⚡</span>Review PR</div>
+    <div class="nav-item" style="font-size:12px" onclick="quickRun('Summarise all open Jira tickets')"><span class="nav-icon">⚡</span>Jira Summary</div>
+    <div class="nav-item" style="font-size:12px" onclick="quickRun('Generate a standup report for today')"><span class="nav-icon">⚡</span>Standup Report</div>
+  </div>
+  <div class="sb-footer">
+    <div class="user-card">
+      <div class="user-av">AL</div>
+      <div><div class="u-name">Alice Lee</div><div class="u-role">Lead · LEAD role</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+
+<!-- CHAT -->
+<div class="view active" id="view-chat">
+  <div class="chat-hdr">
+    <div class="chat-ag-icon">🧠</div>
+    <div><div class="chat-ag-name">AgentOS Assistant</div><div class="chat-ag-desc">Connected to Python backend · All 7 layers active</div></div>
+    <div class="chat-status" id="chatStatus"><div class="pulse"></div>Ready</div>
+  </div>
+  <div class="msgs" id="msgs">
+    <div class="msg agent">
+      <div class="msg-av">🧠</div>
+      <div class="msg-bdy">
+        <div class="msg-nm">AgentOS · just now</div>
+        <div class="msg-bbl">Hi Alice 👋 I'm your AI workforce, connected live to the Python backend.<br><br>Tell me what to do in plain English — I'll plan, call tools, and get it done. No technical knowledge needed.</div>
+        <div class="msg-acts">
+          <button class="act-btn" onclick="sendPreset('Review PR #42 in acme/api-service and tell me if it\'s safe to merge')">🔍 Review a PR</button>
+          <button class="act-btn" onclick="sendPreset('Summarise open Jira tickets assigned to me')">🎫 My tickets</button>
+          <button class="act-btn" onclick="sendPreset('Generate a standup summary for today')">📋 Standup</button>
+          <button class="act-btn" onclick="sendPreset('What skills and tools do you have?')">💡 What can you do?</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="chat-inp-area">
+    <div class="presets">
+      <button class="preset" onclick="sendPreset('Review PR #42 in acme/api and post a comment')">Review PR #42</button>
+      <button class="preset" onclick="sendPreset('Create a Jira ticket: login bug causes timeout on mobile')">Create Jira ticket</button>
+      <button class="preset" onclick="sendPreset('Send Slack message to #engineering: deployment complete')">Slack message</button>
+      <button class="preset" onclick="sendPreset('Search for Python async best practices and summarise')">Research topic</button>
+      <button class="preset" onclick="sendPreset('Run Python: print(sum(range(1,101))) and explain')">Run Python</button>
+    </div>
+    <div class="inp-row">
+      <textarea class="chat-inp" id="chatInp" placeholder="Tell the agent what to do…" rows="1"
+        onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      <button class="send-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+    </div>
+  </div>
+</div>
+
+<!-- TASKS -->
+<div class="view" id="view-tasks">
+  <div class="vhdr">
+    <div><div class="vtitle">Tasks</div><div class="vdesc">Background jobs running on the Python backend</div></div>
+    <button class="btn btn-s" onclick="loadTasks()" style="margin-left:auto">↻ Refresh</button>
+    <button class="btn btn-p" onclick="openNewTask()">+ New Task</button>
+  </div>
+  <div class="tc">
+    <div class="frow">
+      <button class="fbtn active" onclick="filterTasks('all',this)">All</button>
+      <button class="fbtn" onclick="filterTasks('running',this)">Running</button>
+      <button class="fbtn" onclick="filterTasks('done',this)">Done</button>
+      <button class="fbtn" onclick="filterTasks('failed',this)">Failed</button>
+    </div>
+    <div class="tlist" id="tlist"><div class="empty"><div class="ei">⏳</div><div>Loading tasks…</div></div></div>
+  </div>
+</div>
+
+<!-- AGENTS -->
+<div class="view" id="view-agents">
+  <div class="vhdr"><div><div class="vtitle">Agents</div><div class="vdesc">Specialised workers — click Run to execute against real backend</div></div></div>
+  <div class="agrid" id="agrid"></div>
+</div>
+
+<!-- SKILLS -->
+<div class="view" id="view-skills">
+  <div class="vhdr"><div><div class="vtitle">Skills Registry</div><div class="vdesc">Live from Python backend — these are the tools your agents can call</div></div>
+  <button class="btn btn-s" onclick="loadSkills()" style="margin-left:auto">↻ Refresh</button></div>
+  <div class="scontent">
+    <div class="frow">
+      <button class="fbtn active" onclick="filterSkills('all',this)">All</button>
+      <button class="fbtn" onclick="filterSkills('builtin',this)">Built-in</button>
+      <button class="fbtn" onclick="filterSkills('connector',this)">Connectors</button>
+    </div>
+    <div class="sgrid" id="sgrid"><div class="empty"><div class="ei">🔧</div><div>Loading skills…</div></div></div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="view" id="view-dashboard">
+  <div class="vhdr"><div><div class="vtitle">Dashboard</div><div class="vdesc">Live metrics from Python backend</div></div>
+  <button class="btn btn-s" onclick="loadDashboard()" style="margin-left:auto">↻ Refresh</button></div>
+  <div class="dcontent">
+    <div class="mrow" id="mrow">
+      <div class="mcard"><div class="mlabel">Total Tasks</div><div class="mval" style="color:var(--accent)" id="m-tasks">—</div><div class="msub">all time</div></div>
+      <div class="mcard"><div class="mlabel">Running Now</div><div class="mval" style="color:var(--blue)" id="m-running">—</div><div class="msub">active agents</div></div>
+      <div class="mcard"><div class="mlabel">Avg Latency</div><div class="mval" style="color:var(--purple)" id="m-latency">—</div><div class="msub">milliseconds</div></div>
+      <div class="mcard"><div class="mlabel">Total Cost</div><div class="mval" style="color:var(--amber)" id="m-cost">—</div><div class="msub">USD this session</div></div>
+    </div>
+    <div class="dgrid">
+      <div class="dcard"><div class="dchdr">⚡ Recent Tasks</div><div class="dcbody" id="recentTasks"></div></div>
+      <div class="dcard"><div class="dchdr">🔧 Registered Skills</div><div class="dcbody" id="skillsList"></div></div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end main -->
+</div><!-- end app-body -->
+
+<!-- Modal: New Task -->
+<div class="mov" id="modalTask">
+  <div class="modal">
+    <div class="mtitle">Create New Task</div>
+    <div class="mdesc">Describe the task in plain English. The backend handles everything automatically.</div>
+    <div class="fg"><label class="fl">What do you want done?</label>
+      <textarea class="fta" id="taskGoal" placeholder="e.g. Review all open PRs and send a summary to Slack #engineering"></textarea></div>
+    <div class="fg"><label class="fl">Agent Type</label>
+      <select class="fsel" id="taskAgent">
+        <option value="auto">🤖 Auto (recommended)</option>
+        <option value="autonomous">🚀 Autonomous</option>
+        <option value="pipeline">⛓ Pipeline</option>
+        <option value="assistant">💬 Assistant</option>
+      </select></div>
+    <div class="mfooter">
+      <button class="btn btn-s" onclick="closeModal('modalTask')">Cancel</button>
+      <button class="btn btn-p" onclick="submitTask()">▶ Run Task</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// CONFIG — change this to your backend URL
+// ═══════════════════════════════════════════════════════════
+const API = (localStorage.getItem('agentosUrl') || 'http://localhost:8000');
+document.getElementById('apiUrlBadge').textContent = API.replace('http://','');
+
+// ═══════════════════════════════════════════════════════════
+// CONNECTION CHECK
+// ═══════════════════════════════════════════════════════════
+let isOnline = false;
+async function checkConnection() {
+  const pill = document.getElementById('connPill');
+  const lbl  = document.getElementById('connLabel');
+  try {
+    const r = await fetch(`${API}/health`, {signal: AbortSignal.timeout(3000)});
+    const data = await r.json();
+    isOnline = true;
+    pill.className = 'conn-pill online';
+    lbl.textContent = `Online · ${data.skills} skills`;
+    document.getElementById('chatStatus').innerHTML = '<div class="pulse"></div>Ready';
+  } catch {
+    isOnline = false;
+    pill.className = 'conn-pill offline';
+    lbl.textContent = 'Backend offline';
+    document.getElementById('chatStatus').innerHTML = '⚠ Backend offline';
+  }
+}
+checkConnection();
+setInterval(checkConnection, 10000);
+
+// ═══════════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════════
+function switchTab(v, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  switchView(v);
+}
+function switchView(v) {
+  document.querySelectorAll('.view').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(x => x.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  if(v==='tasks')     loadTasks();
+  if(v==='agents')    loadAgents();
+  if(v==='skills')    loadSkills();
+  if(v==='dashboard') loadDashboard();
+}
+
+// ═══════════════════════════════════════════════════════════
+// CHAT — SSE streaming
+// ═══════════════════════════════════════════════════════════
+let sending = false;
+
+function handleKey(e) { if(e.key==='Enter' && !e.shiftKey){e.preventDefault();sendMessage();}}
+function autoResize(el) { el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,120)+'px'; }
+function sendPreset(t) { document.getElementById('chatInp').value=t; sendMessage(); }
+function quickRun(g)   { switchView('chat'); setTimeout(()=>{document.getElementById('chatInp').value=g;sendMessage();},150); }
+
+async function sendMessage() {
+  if(sending) return;
+  const inp = document.getElementById('chatInp');
+  const text = inp.value.trim();
+  if(!text) return;
+  inp.value=''; inp.style.height='auto';
+  sending = true;
+  document.getElementById('sendBtn').disabled = true;
+  document.getElementById('chatStatus').innerHTML = '<div class="pulse" style="background:var(--amber)"></div>Thinking…';
+
+  addMsg('user','You',text,'AL');
+  const typId = addTyping();
+
+  if(!isOnline) {
+    removeEl(typId);
+    addMsg('agent','AgentOS','⚠ Backend is offline. Start the Python server first:\n\n<code>cd agentic-system\nuvicorn src.layer0_interface.api:app --reload</code>','🧠');
+    done(); return;
+  }
+
+  try {
+    // Use streaming endpoint
+    const res = await fetch(`${API}/api/v1/run/stream`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({goal:text, user_id:'alice', user_roles:['USER','LEAD']})
+    });
+
+    if(!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let statusMsgId = null;
+    let phaseLines = [];
+    removeEl(typId);
+
+    // Add a live status message
+    statusMsgId = addStatusMsg('🧠 Planning…', phaseLines);
+
+    while(true) {
+      const {done, value} = await reader.read();
+      if(done) break;
+      const chunk = decoder.decode(value);
+      const lines = chunk.split('\n');
+      for(const line of lines) {
+        if(!line.startsWith('data:')) continue;
+        try {
+          const evt = line.replace(/^data: /,'');
+          const evtLine = lines.find(l => l.startsWith('event:'));
+          const evtType = evtLine ? evtLine.replace('event:','').trim() : 'status';
+          const d = JSON.parse(evt);
+
+          if(evtType==='status' || d.message) {
+            phaseLines.push(d.message || d.phase);
+            updateStatusMsg(statusMsgId, d.message || '', phaseLines);
+          }
+          if(evtType==='tool_call' || d.name) {
+            addToolCall(statusMsgId, d);
+          }
+          if(evtType==='complete' || d.result) {
+            removeEl(statusMsgId);
+            addMsg('agent','AgentOS', d.result || 'Done.', '🧠');
+            updateRunningBadge();
+          }
+          if(evtType==='error' || d.error) {
+            removeEl(statusMsgId);
+            addMsg('agent','AgentOS','⚠ Error: '+(d.message||d.error),'🧠');
+          }
+        } catch{}
+      }
+    }
+  } catch(e) {
+    removeEl(typId);
+    addMsg('agent','AgentOS','⚠ Could not reach backend: '+e.message+'\n\nMake sure uvicorn is running on port 8000.','🧠');
+  }
+  done();
+}
+
+function done() {
+  sending = false;
+  document.getElementById('sendBtn').disabled = false;
+  document.getElementById('chatStatus').innerHTML = '<div class="pulse"></div>Ready';
+}
+
+function addMsg(type, name, text, av) {
+  const area = document.getElementById('msgs');
+  const div = document.createElement('div');
+  div.className = 'msg '+type;
+  const t = new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  const html = text.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+                   .replace(/\n/g,'<br>')
+                   .replace(/<code>(.*?)<\/code>/g,'<span style="font-family:var(--mono);background:var(--bg);padding:1px 5px;border-radius:3px">$1</span>');
+  div.innerHTML = `<div class="msg-av">${av}</div><div class="msg-bdy"><div class="msg-nm">${name} · ${t}</div><div class="msg-bbl">${html}</div></div>`;
+  area.appendChild(div); area.scrollTop=area.scrollHeight;
+  return div.id = 'msg-'+Date.now();
+}
+
+function addTyping() {
+  const area = document.getElementById('msgs');
+  const div = document.createElement('div');
+  const id = 'typ-'+Date.now(); div.id=id; div.className='msg agent';
+  div.innerHTML=`<div class="msg-av">🧠</div><div class="msg-bdy"><div class="msg-nm">AgentOS</div><div class="msg-bbl"><div class="typing"><div class="td"></div><div class="td"></div><div class="td"></div></div></div></div>`;
+  area.appendChild(div); area.scrollTop=area.scrollHeight;
+  return id;
+}
+
+function addStatusMsg(text, phases) {
+  const area = document.getElementById('msgs');
+  const div = document.createElement('div');
+  const id = 'status-'+Date.now(); div.id=id; div.className='msg agent';
+  div.innerHTML=`<div class="msg-av">🧠</div><div class="msg-bdy"><div class="msg-nm">AgentOS · working</div><div class="msg-bbl" style="min-width:300px"><div id="${id}-text">${text}</div><div id="${id}-tools"></div></div></div>`;
+  area.appendChild(div); area.scrollTop=area.scrollHeight;
+  return id;
+}
+
+function updateStatusMsg(id, text, phases) {
+  const el = document.getElementById(id+'-text');
+  if(el) el.innerHTML = `<div class="typing"><div class="td"></div><div class="td"></div><div class="td"></div></div> <span style="color:var(--muted2);font-size:12px">${text}</span>`;
+  const area = document.getElementById('msgs'); area.scrollTop=area.scrollHeight;
+}
+
+function addToolCall(parentId, data) {
+  const cont = document.getElementById(parentId+'-tools');
+  if(!cont) return;
+  const div = document.createElement('div');
+  div.className='tool-blk';
+  div.innerHTML=`<div class="tool-hdr"><span>🔧</span><span class="tool-nm">${data.name||'tool'}</span><span class="tool-st">✓ done</span></div><div class="tool-rs"><strong>Args:</strong> ${data.args||''}<br><strong>Result:</strong> ${data.result||''}</div>`;
+  cont.appendChild(div);
+  const area = document.getElementById('msgs'); area.scrollTop=area.scrollHeight;
+}
+
+function removeEl(id) { const el=document.getElementById(id); if(el)el.remove(); }
+
+// ═══════════════════════════════════════════════════════════
+// TASKS
+// ═══════════════════════════════════════════════════════════
+let allTasks = [];
+let taskFilter = 'all';
+
+async function loadTasks() {
+  try {
+    const r = await fetch(`${API}/api/v1/tasks`);
+    const d = await r.json();
+    allTasks = d.tasks || [];
+    renderTasks();
+    updateRunningBadge();
+  } catch { document.getElementById('tlist').innerHTML='<div class="empty"><div class="ei">⚠</div><div>Backend offline</div></div>'; }
+}
+
+function renderTasks() {
+  const list = document.getElementById('tlist');
+  const filtered = taskFilter==='all' ? allTasks : allTasks.filter(t=>t.status===taskFilter);
+  if(!filtered.length) { list.innerHTML='<div class="empty"><div class="ei">✅</div><div>No tasks yet</div></div>'; return; }
+  const icons = {autonomous:'🔍',pipeline:'⛓',assistant:'💬','event-driven':'⚡',auto:'🤖'};
+  const cols  = {running:'var(--blue)',done:'var(--accent)',failed:'var(--red)',pending:'var(--amber)'};
+  list.innerHTML = filtered.map(t=>`
+    <div class="tcard" onclick="viewTaskResult(${t.id})">
+      <div class="ticon" style="background:rgba(${t.status==='done'?'110,231,183':t.status==='running'?'96,165,250':'248,113,113'},.12);color:${cols[t.status]||'var(--muted2)'}">
+        ${icons[t.agent_type]||'🤖'}</div>
+      <div class="tinfo">
+        <div class="tname">${escHtml(t.goal)}</div>
+        <div class="tmeta"><span>🤖 ${t.agent_type||'auto'}</span><span>🕐 ${t.created_at||''}</span>${t.session_id?`<span>🔑 ${t.session_id}</span>`:''}</div>
+      </div>
+      <div class="tbadge b-${t.status}">${{running:'⟳ Running',done:'✓ Done',failed:'✗ Failed',pending:'⏰ Pending'}[t.status]||t.status}</div>
+    </div>`).join('');
+}
+
+function filterTasks(f,btn) {
+  taskFilter=f;
+  document.querySelectorAll('#view-tasks .fbtn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTasks();
+}
+
+function viewTaskResult(id) {
+  const t = allTasks.find(x=>x.id===id);
+  if(!t) return;
+  switchView('chat');
+  setTimeout(()=>{
+    if(t.result) addMsg('agent','AgentOS',`**Task Result:**\n\n${t.result}`,'🧠');
+    else if(t.status==='running') addMsg('agent','AgentOS','⟳ Task is still running. Refresh in a moment.','🧠');
+    else addMsg('agent','AgentOS','Task failed: '+t.result,'🧠');
+  },200);
+}
+
+function updateRunningBadge() {
+  const c = allTasks.filter(t=>t.status==='running').length;
+  document.getElementById('runningBadge').textContent = c;
+  document.getElementById('runningBadge').style.display = c>0?'':'none';
+}
+
+function openNewTask() { document.getElementById('modalTask').classList.add('open'); }
+async function submitTask() {
+  const goal = document.getElementById('taskGoal').value.trim();
+  if(!goal) return;
+  closeModal('modalTask');
+  try {
+    await fetch(`${API}/api/v1/tasks`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({goal, agent_type:document.getElementById('taskAgent').value, user_id:'alice'})
+    });
+    document.getElementById('taskGoal').value='';
+    loadTasks();
+  } catch(e){ alert('Error: '+e.message); }
+}
+
+// ═══════════════════════════════════════════════════════════
+// AGENTS
+// ═══════════════════════════════════════════════════════════
+const ACOLORS = {Autonomous:['var(--accent)','rgba(110,231,183,.12)'], Pipeline:['var(--purple)','rgba(192,132,252,.12)'], Assistant:['var(--amber)','rgba(251,191,36,.12)'], 'Event-driven':['var(--red)','rgba(248,113,113,.12)']};
+
+async function loadAgents() {
+  try {
+    const r = await fetch(`${API}/api/v1/agents`);
+    const d = await r.json();
+    const grid = document.getElementById('agrid');
+    grid.innerHTML = (d.agents||[]).map(a => {
+      const [col,bg] = ACOLORS[a.type]||['var(--blue)','var(--blue-dim)'];
+      return `<div class="acard" style="--cb:${col}">
+        <div class="ach">
+          <div class="aicon" style="background:${bg}">${a.icon}</div>
+          <div><div class="aname">${a.name}</div><div class="atype" style="color:${col}">${a.type}</div></div>
+        </div>
+        <div class="adesc">${a.desc}</div>
+        <div class="afooter">
+          <button class="abtn" style="background:${bg};color:${col}" onclick="runAgent('${a.id}','${escHtml(a.name)}')">▶ Run Agent</button>
+          <button class="abtn" style="background:var(--panel2);color:var(--muted2);border:1px solid var(--border)" onclick="configAgent('${a.name}')">⚙ Config</button>
+        </div>
+      </div>`;
+    }).join('');
+  } catch { document.getElementById('agrid').innerHTML='<div class="empty" style="grid-column:1/-1"><div class="ei">⚠</div><div>Backend offline</div></div>'; }
+}
+
+async function runAgent(id, name) {
+  const goal = prompt(`What should the ${name} agent do?`, `Run the ${name} agent with default parameters`);
+  if(!goal) return;
+  switchView('chat');
+  setTimeout(()=>{document.getElementById('chatInp').value=goal; sendMessage();},200);
+}
+
+function configAgent(name) {
+  alert(`${name} configuration:\n\nIn production this opens a settings panel where you can:\n• Customise the system prompt\n• Choose allowed skills\n• Set cost/token limits\n• Configure which hooks run\n• Set the LLM model`);
+}
+
+// ═══════════════════════════════════════════════════════════
+// SKILLS
+// ═══════════════════════════════════════════════════════════
+let allSkills = [];
+let skillFilter = 'all';
+
+async function loadSkills() {
+  try {
+    const r = await fetch(`${API}/api/v1/skills`);
+    const d = await r.json();
+    allSkills = d.skills || [];
+    renderSkills();
+    document.querySelectorAll('#view-skills .fbtn')[0].textContent = `All (${allSkills.length})`;
+  } catch { document.getElementById('sgrid').innerHTML='<div class="empty"><div class="ei">⚠</div><div>Backend offline</div></div>'; }
+}
+
+function renderSkills() {
+  const icons = {read_file:'📄',write_file:'✍️',web_search:'🔍',execute_python:'🐍',summarise_text:'✂️',github_get_pr:'🐙',github_post_review:'✅',jira_get_ticket:'🔎',jira_create_ticket:'➕',slack_send_message:'💬'};
+  const filtered = skillFilter==='all' ? allSkills : allSkills.filter(s=>s.type===skillFilter);
+  document.getElementById('sgrid').innerHTML = filtered.map(s => {
+    const [col,bg] = s.type==='connector' ? ['var(--blue)','var(--blue-dim)'] : ['var(--accent)','var(--accent-dim)'];
+    return `<div class="scard">
+      <div class="sicon">${icons[s.name]||'⚙️'}</div>
+      <div class="sname">${s.name}</div>
+      <div class="sdesc">${s.description}</div>
+      <div class="sfooter">
+        <span class="stype" style="color:${col};background:${bg}">${s.type}</span>
+        <button class="stoggle ${s.enabled?'':'off'}" onclick="this.classList.toggle('off')"></button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function filterSkills(f,btn) {
+  skillFilter=f;
+  document.querySelectorAll('#view-skills .fbtn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderSkills();
+}
+
+// ═══════════════════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════════════════
+async function loadDashboard() {
+  try {
+    const [metrics, tasks, skills] = await Promise.all([
+      fetch(`${API}/api/v1/metrics`).then(r=>r.json()),
+      fetch(`${API}/api/v1/tasks`).then(r=>r.json()),
+      fetch(`${API}/api/v1/skills`).then(r=>r.json()),
+    ]);
+
+    document.getElementById('m-tasks').textContent   = metrics.total_tasks ?? tasks.tasks?.length ?? 0;
+    document.getElementById('m-running').textContent = metrics.active_tasks ?? 0;
+    document.getElementById('m-latency').textContent = metrics.avg_latency_ms ? Math.round(metrics.avg_latency_ms)+'ms' : '—';
+    document.getElementById('m-cost').textContent    = metrics.total_cost_usd ? '$'+metrics.total_cost_usd.toFixed(4) : '$0.00';
+
+    const recent = (tasks.tasks||[]).slice(0,5);
+    const colors = {running:'var(--blue)',done:'var(--accent)',failed:'var(--red)'};
+    document.getElementById('recentTasks').innerHTML = recent.length ? recent.map(t=>`
+      <div class="aitem">
+        <div class="adot" style="background:${colors[t.status]||'var(--muted)'}"></div>
+        <div><div class="atext"><strong>${escHtml(t.goal.slice(0,50))}…</strong></div>
+        <div class="atime">${t.status} · ${t.created_at||''}</div></div>
+      </div>`).join('') : '<div style="color:var(--muted);font-size:12px;padding:8px 0">No tasks yet. Create one in the Tasks tab.</div>';
+
+    document.getElementById('skillsList').innerHTML = (skills.skills||[]).map((s,i)=>`
+      <div class="sbar-row">
+        <div class="sbar-top"><span class="sbar-nm">${s.name}</span><span style="font-size:11px;color:var(--muted2)">${s.type}</span></div>
+        <div class="sbar-bg"><div class="sbar-fill" style="width:${100-i*9}%"></div></div>
+      </div>`).join('');
+
+  } catch { document.getElementById('m-tasks').textContent='⚠'; }
+}
+
+// ═══════════════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════════════
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function escHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+document.querySelectorAll('.mov').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');}));
+
+// Auto-poll running tasks every 3s
+setInterval(async ()=>{
+  if(document.getElementById('view-tasks').classList.contains('active')) loadTasks();
+  else updateRunningBadge();
+}, 3000);
+</script>
+</body>
+</html>
