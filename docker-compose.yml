@@ -1,0 +1,86 @@
+# docker-compose.yml
+# Spins up Redis (hot cache) + Postgres (durable store) for local development.
+#
+# Usage:
+#   docker compose up -d          # start in background
+#   docker compose down           # stop  (data preserved in volumes)
+#   docker compose down -v        # stop  + wipe all data
+#   docker compose logs -f        # tail logs
+#   docker compose ps             # check status
+
+services:
+
+  # ── Redis ────────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7.4-alpine
+    container_name: agentos-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"           # host:container  — matches REDIS_URL in .env
+    command: >
+      redis-server
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+      --save 60 1
+      --appendonly yes
+    volumes:
+      - redis_data:/data      # persists AOF + RDB across restarts
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Postgres ─────────────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: agentos-postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"           # host:container  — matches POSTGRES_URL in .env
+    environment:
+      POSTGRES_USER:     agentuser
+      POSTGRES_PASSWORD: agentpass
+      POSTGRES_DB:       agentdb
+    volumes:
+      - postgres_data:/var/lib/postgresql/data          # durable data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql  # schema bootstrap
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agentuser -d agentdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── pgAdmin (optional web UI for Postgres) ───────────────────────────────────
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: agentos-pgadmin
+    restart: unless-stopped
+    profiles: ["tools"]       # only starts when you run: docker compose --profile tools up -d
+    ports:
+      - "5050:80"             # open http://localhost:5050
+    environment:
+      PGADMIN_DEFAULT_EMAIL:    admin@agentos.local
+      PGADMIN_DEFAULT_PASSWORD: admin
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # ── Redis Commander (optional web UI for Redis) ───────────────────────────────
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    container_name: agentos-redis-ui
+    restart: unless-stopped
+    profiles: ["tools"]       # only starts when you run: docker compose --profile tools up -d
+    ports:
+      - "8081:8081"           # open http://localhost:8081
+    environment:
+      REDIS_HOSTS: local:redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+
+# ── Named volumes (data survives container restarts) ─────────────────────────
+volumes:
+  redis_data:
+  postgres_data:

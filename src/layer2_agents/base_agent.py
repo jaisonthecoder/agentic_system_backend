@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../.."))
 from src.layer3_skills.registry import skill_registry
 from src.layer4_hooks.hook_engine import hook_engine, AgentContext
 from src.layer5_observability.tracer import tracer, metrics_collector
+from src.layer5_observability.policy_engine import policy_engine
 from src.layer6_infrastructure.llm_provider import get_llm_provider, LLMMessage
 
 
@@ -35,12 +36,15 @@ class BaseAgent(ABC):
 
     MAX_ITERATIONS = 10
 
-    def __init__(self, agent_id: str, system_prompt: str = "You are a helpful AI agent."):
+    def __init__(self, agent_id: str, system_prompt: str = "You are a helpful AI agent.", defn=None):
         self.agent_id = agent_id
-        self.system_prompt = system_prompt
+        self._defn = defn   # AgentDefinition | None
+        # Use stored system_prompt if a definition is provided
+        self.system_prompt = (defn.system_prompt if defn and defn.system_prompt else system_prompt)
         self.llm = get_llm_provider()
 
-    async def run(self, input_data: dict, user_id: str = "system", user_roles: list[str] = None) -> Any:
+    async def run(self, input_data: dict, user_id: str = "system", user_roles: list[str] = None, event_queue: asyncio.Queue | None = None) -> Any:
+        self._event_queue: asyncio.Queue | None = event_queue
         run_id = uuid.uuid4().hex[:8]
         ctx = AgentContext(
             agent_id=self.agent_id,
@@ -61,6 +65,16 @@ class BaseAgent(ABC):
                 # ── Layer 4: Mid-hooks ─────────────────────────────────────
                 with tracer.span(trace_id, "hooks.mid"):
                     await hook_engine.fire("mid", ctx)
+
+                # ── Layer 5: Policy & PII guardrail ───────────────────────
+                with tracer.span(trace_id, "policy.check"):
+                    goal_text = ctx.input.get("task", ctx.input.get("goal", ""))
+                    policy = policy_engine.check(goal_text)
+                    if not policy.allowed:
+                        raise PermissionError(f"Policy blocked: {policy.reason}")
+                    if policy.modified_input:
+                        ctx.input = {**ctx.input, "task": policy.modified_input, "goal": policy.modified_input}
+                        print(f"  [Policy] ℹ PII redacted in input for run {ctx.run_id}")
 
                 # ── Layer 2: Core execution ────────────────────────────────
                 with tracer.span(trace_id, "agent.execute"):
@@ -95,10 +109,17 @@ class BaseAgent(ABC):
         Terminates when LLM returns end_turn (no more tool calls).
         """
         tools = skill_registry.as_tools()
-        if skill_names:
-            tools = [t for t in tools if t["name"] in skill_names]
+        # Respect allowed_skills from AgentDefinition ([] means all skills allowed)
+        effective_skill_names = skill_names
+        if self._defn and self._defn.allowed_skills:
+            effective_skill_names = self._defn.allowed_skills
+        if effective_skill_names:
+            tools = [t for t in tools if t["name"] in effective_skill_names]
 
-        for iteration in range(self.MAX_ITERATIONS):
+        # Respect max_iterations from AgentDefinition
+        max_iter = (self._defn.max_iterations if self._defn else self.MAX_ITERATIONS)
+
+        for iteration in range(max_iter):
             with tracer.span(trace_id, f"llm.call.{iteration}", provider=self.llm.provider_name):
                 response = await self.llm.complete(
                     messages=messages,
@@ -123,6 +144,17 @@ class BaseAgent(ABC):
                         result = await skill_registry.invoke(tc.name, tc.arguments)
                     except Exception as e:
                         result = f"ERROR calling {tc.name}: {e}"
+                # Emit real-time tool call event to SSE stream
+                _queue = getattr(self, "_event_queue", None)
+                if _queue:
+                    await _queue.put({
+                        "event": "tool_call",
+                        "data": {
+                            "name": tc.name,
+                            "args": str(tc.arguments)[:200],
+                            "result": str(result)[:300],
+                        },
+                    })
                 tool_results.append({"tool_use_id": tc.id, "type": "tool_result", "content": str(result)})
 
             # Feed results back into conversation
@@ -144,14 +176,15 @@ class AutonomousAgent(BaseAgent):
     Use case: Code review, PR analysis, test runs, deployments.
     """
 
-    def __init__(self, agent_id: str = "autonomous"):
+    def __init__(self, agent_id: str = "autonomous", defn=None):
         super().__init__(
             agent_id=agent_id,
             system_prompt=(
                 "You are an autonomous AI agent that completes tasks without human intervention. "
                 "Use the available tools to gather information and produce a thorough result. "
                 "Think step by step before acting."
-            )
+            ),
+            defn=defn,
         )
 
     async def execute(self, ctx: AgentContext, trace_id: str, metrics) -> Any:
@@ -170,13 +203,14 @@ class AssistantAgent(BaseAgent):
     Maintains conversation history across turns.
     """
 
-    def __init__(self, agent_id: str = "assistant"):
+    def __init__(self, agent_id: str = "assistant", defn=None):
         super().__init__(
             agent_id=agent_id,
             system_prompt=(
                 "You are a helpful assistant. Answer clearly and concisely. "
                 "Use tools when you need to look up information."
-            )
+            ),
+            defn=defn,
         )
         self._history: list[LLMMessage] = []
 
@@ -207,11 +241,10 @@ class PipelineAgent(BaseAgent):
     """
     Deterministic, ordered workflow execution.
     Steps run in dependency order; independent steps run concurrently.
-    Backed by Camunda in production.
     """
 
-    def __init__(self, agent_id: str, steps: list[PipelineStep]):
-        super().__init__(agent_id=agent_id, system_prompt="Pipeline execution agent.")
+    def __init__(self, agent_id: str, steps: list[PipelineStep], defn=None):
+        super().__init__(agent_id=agent_id, system_prompt="Pipeline execution agent.", defn=defn)
         self.steps = steps
 
     async def execute(self, ctx: AgentContext, trace_id: str, metrics) -> dict:
@@ -273,11 +306,10 @@ class EventTrigger:
 class EventDrivenAgent(BaseAgent):
     """
     Reactive agent that wakes up on system events.
-    Subscribes to RabbitMQ / Kafka topics in production.
     """
 
-    def __init__(self, agent_id: str, triggers: list[EventTrigger], handler_prompt: str):
-        super().__init__(agent_id=agent_id, system_prompt=handler_prompt)
+    def __init__(self, agent_id: str, triggers: list[EventTrigger], handler_prompt: str, defn=None):
+        super().__init__(agent_id=agent_id, system_prompt=handler_prompt, defn=defn)
         self.triggers = triggers
 
     def matches(self, event: dict) -> bool:

@@ -431,16 +431,19 @@ class MCPClientManager:
 mcp_client = MCPClientManager()
 
 # ── Pre-configure well-known MCP servers based on .env settings ──────────────
-# Each is optional — only connects if the relevant token/setting is present.
+# Each is optional — only added when its prerequisite token/setting is present.
+# npx availability is checked at connect() time; missing installs print a
+# one-line hint and skip silently — they never crash startup.
 
-# Filesystem — always available, no token needed
-mcp_client.add_server(MCPServerConfig(
-    name="filesystem",
-    transport="stdio",
-    command="npx",
-    args=["-y", "@modelcontextprotocol/server-filesystem",
-          os.environ.get("MCP_FILESYSTEM_ROOT", os.path.expanduser("~"))],
-))
+# Filesystem — only if MCP_FILESYSTEM_ROOT is explicitly set in .env
+_fs_root = os.environ.get("MCP_FILESYSTEM_ROOT", "").strip()
+if _fs_root:
+    mcp_client.add_server(MCPServerConfig(
+        name="filesystem",
+        transport="stdio",
+        command="npx",
+        args=["-y", "@modelcontextprotocol/server-filesystem", _fs_root],
+    ))
 
 # GitHub — connects if GITHUB_TOKEN is set
 if settings.github_token:
@@ -453,13 +456,13 @@ if settings.github_token:
     ))
 
 # Brave Search — connects if BRAVE_API_KEY is set
-if os.environ.get("BRAVE_API_KEY"):
+if settings.brave_api_key:
     mcp_client.add_server(MCPServerConfig(
         name="brave-search",
         transport="stdio",
         command="npx",
         args=["-y", "@modelcontextprotocol/server-brave-search"],
-        env={"BRAVE_API_KEY": os.environ["BRAVE_API_KEY"]},
+        env={"BRAVE_API_KEY": settings.brave_api_key},
     ))
 
 # Postgres — connects if POSTGRES_URL is set and not default

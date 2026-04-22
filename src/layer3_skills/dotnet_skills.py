@@ -31,7 +31,8 @@ from src.layer3_skills.registry import skill
 @skill(
     name="analyze_dotnet_requirements",
     description="Parse plain-English requirements and extract structured metadata: "
-                "entities, features, auth type, database, and API style for a .NET app."
+                "entities, features, auth type, database, and API style for a .NET app.",
+    internal=True,   # pipeline sub-skill — not shown in Skill Store
 )
 async def analyze_dotnet_requirements(requirements: str, app_name: str) -> str:
     """
@@ -68,7 +69,8 @@ async def analyze_dotnet_requirements(requirements: str, app_name: str) -> str:
 @skill(
     name="plan_dotnet_architecture",
     description="Given a structured requirements spec JSON, produce a detailed project "
-                "plan: folder structure, project names, NuGet packages, and layer responsibilities."
+                "plan: folder structure, project names, NuGet packages, and layer responsibilities.",
+    internal=True,
 )
 async def plan_dotnet_architecture(spec_json: str) -> str:
     spec = json.loads(spec_json)
@@ -149,7 +151,8 @@ async def plan_dotnet_architecture(spec_json: str) -> str:
 @skill(
     name="generate_solution_files",
     description="Generate the .sln file content and all .csproj project files "
-                "from the architecture plan JSON. Returns a dict of {file_path: content}."
+                "from the architecture plan JSON. Returns a dict of {file_path: content}.",
+    internal=True,
 )
 async def generate_solution_files(plan_json: str) -> str:
     plan = json.loads(plan_json)
@@ -209,7 +212,8 @@ async def generate_solution_files(plan_json: str) -> str:
 @skill(
     name="generate_domain_layer",
     description="Generate the Domain layer: base entity, domain entities, enums, "
-                "domain interfaces, and domain exceptions. Returns {file_path: content}."
+                "domain interfaces, and domain exceptions. Returns {file_path: content}.",
+    internal=True,
 )
 async def generate_domain_layer(plan_json: str, requirements_summary: str) -> str:
     plan = json.loads(plan_json)
@@ -342,7 +346,8 @@ public interface I{entity}Repository
 @skill(
     name="generate_application_layer",
     description="Generate Application layer: MediatR CQRS commands/queries, DTOs, "
-                "FluentValidation validators, and AutoMapper profiles. Returns {file_path: content}."
+                "FluentValidation validators, and AutoMapper profiles. Returns {file_path: content}.",
+    internal=True,
 )
 async def generate_application_layer(plan_json: str) -> str:
     plan = json.loads(plan_json)
@@ -492,7 +497,8 @@ public static class DependencyInjection
 @skill(
     name="generate_infrastructure_layer",
     description="Generate Infrastructure layer: EF Core DbContext, generic repository, "
-                "entity configurations, JWT service, and DI registration. Returns {file_path: content}."
+                "entity configurations, JWT service, and DI registration. Returns {file_path: content}.",
+    internal=True,
 )
 async def generate_infrastructure_layer(plan_json: str) -> str:
     plan = json.loads(plan_json)
@@ -666,7 +672,8 @@ public static class DependencyInjection
     name="generate_api_layer",
     description="Generate the API layer: REST controllers for all entities, "
                 "Program.cs with full middleware pipeline, appsettings.json, "
-                "global error handler, and health checks. Returns {file_path: content}."
+                "global error handler, and health checks. Returns {file_path: content}.",
+    internal=True,
 )
 async def generate_api_layer(plan_json: str) -> str:
     plan = json.loads(plan_json)
@@ -899,7 +906,8 @@ public partial class Program {{ }}"""
 @skill(
     name="generate_dotnet_tests",
     description="Generate xUnit unit tests (Moq + FluentAssertions) for all entity handlers, "
-                "and integration tests using WebApplicationFactory. Returns {file_path: content}."
+                "and integration tests using WebApplicationFactory. Returns {file_path: content}.",
+    internal=True,
 )
 async def generate_dotnet_tests(plan_json: str) -> str:
     plan = json.loads(plan_json)
@@ -1002,7 +1010,8 @@ public class ApiIntegrationTests : IClassFixture<WebApplicationFactory<Program>>
 @skill(
     name="generate_devops_files",
     description="Generate Dockerfile, docker-compose.yml, .github/workflows CI/CD pipeline, "
-                ".gitignore, and README.md for the .NET solution. Returns {file_path: content}."
+                ".gitignore, and README.md for the .NET solution. Returns {file_path: content}.",
+    internal=True,
 )
 async def generate_devops_files(plan_json: str) -> str:
     plan = json.loads(plan_json)
@@ -1164,7 +1173,8 @@ Open `http://localhost:8080/swagger` after running.
 @skill(
     name="write_dotnet_solution_to_disk",
     description="Takes a JSON dict of {file_path: content} from all generation skills "
-                "and writes them to an output directory on disk. Returns a summary of files written."
+                "and writes them to an output directory on disk. Returns a summary of files written.",
+    internal=True,
 )
 async def write_dotnet_solution_to_disk(files_json: str, output_dir: str) -> str:
     files: dict[str, str] = json.loads(files_json)
@@ -1193,3 +1203,77 @@ async def write_dotnet_solution_to_disk(files_json: str, output_dir: str) -> str
             "open http://localhost:8080/swagger"
         ]
     }, indent=2)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# TOP-LEVEL USER-FACING SKILL (the only one shown in the Skill Store)
+# Orchestrates all 10 internal sub-skills end-to-end in one call.
+# ─────────────────────────────────────────────────────────────────────────────
+
+@skill(
+    name="generate_dotnet_app",
+    description=(
+        "Generate a complete, production-ready .NET 8 Clean Architecture application from a "
+        "plain-English description. Produces: Domain entities, CQRS Application layer (MediatR), "
+        "EF Core Infrastructure, REST API controllers, JWT auth, xUnit tests, Dockerfile, "
+        "docker-compose, and GitHub Actions CI/CD. All source files are written to disk."
+    ),
+    category="developer-tools",
+    icon="⚡",
+    tags=["dotnet", "csharp", "clean-architecture", "cqrs", "code-generation"],
+)
+async def generate_dotnet_app(app_name: str, requirements: str, output_dir: str) -> str:
+    """
+    End-to-end .NET app generator.
+    Runs the full 10-step pipeline internally and writes all files to output_dir.
+
+    Args:
+        app_name:     Name of the application, e.g. 'OrderService'
+        requirements: Plain-English description, e.g.
+                      'E-commerce order management with Products, Orders, Customers. JWT auth.'
+        output_dir:   Absolute path where the solution will be written.
+    """
+    import json as _json
+
+    # Step 1 — Analyse
+    spec_json = await analyze_dotnet_requirements(requirements, app_name)
+    spec = _json.loads(spec_json)
+
+    # Derive entities from requirements if not set
+    import re
+    words = re.findall(r'\b[A-Z][a-z]+\b', requirements)
+    domain_words = [w for w in words if w not in (
+        'JWT', 'Clean', 'Architecture', 'REST', 'API', 'SQL', 'Auth',
+        'The', 'With', 'And', 'For', 'From',
+    )]
+    entities = list(dict.fromkeys(domain_words)) or ["Item"]   # deduplicated, preserve order
+    spec["entities"] = entities[:6]   # cap at 6 to keep output manageable
+    spec_json = _json.dumps(spec, indent=2)
+
+    # Step 2 — Plan
+    plan_json = await plan_dotnet_architecture(spec_json)
+    plan = _json.loads(plan_json)
+    plan["entities"] = spec["entities"]
+    plan_json = _json.dumps(plan, indent=2)
+
+    # Steps 3–10 — Generate all layers, merge into one files dict
+    all_files: dict[str, str] = {}
+
+    for files_json in [
+        await generate_solution_files(plan_json),
+        await generate_domain_layer(plan_json, requirements),
+        await generate_application_layer(plan_json),
+        await generate_infrastructure_layer(plan_json),
+        await generate_api_layer(plan_json),
+        await generate_dotnet_tests(plan_json),
+        await generate_devops_files(plan_json),
+    ]:
+        all_files.update(_json.loads(files_json))
+
+    # Write everything to disk
+    summary = await write_dotnet_solution_to_disk(_json.dumps(all_files), output_dir)
+    result = _json.loads(summary)
+    result["app_name"]  = app_name
+    result["entities"]  = entities
+    result["spec"]      = spec
+    return _json.dumps(result, indent=2)

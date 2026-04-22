@@ -13,6 +13,8 @@ import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../.."))
 
 from src.layer6_infrastructure.llm_provider import get_llm_provider, LLMMessage
+from src.layer6_infrastructure.cache import cache
+from src.layer6_infrastructure.db import db
 from src.layer2_agents.base_agent import (
     AutonomousAgent, AssistantAgent, PipelineAgent,
     EventDrivenAgent, PipelineStep, EventTrigger,
@@ -95,16 +97,17 @@ Respond ONLY as valid JSON:
 class TaskRouter:
     """Maps a TaskPlan to the correct agent archetype."""
 
-    def route(self, plan: TaskPlan, agent_id: str = None) -> Any:
+    def route(self, plan: TaskPlan, agent_id: str = None, defn=None) -> Any:
         agent_id = agent_id or f"agent-{plan.agent_type}"
         agent_map = {
-            "autonomous": lambda: AutonomousAgent(agent_id=agent_id),
-            "assistant":  lambda: AssistantAgent(agent_id=agent_id),
-            "pipeline":   lambda: self._build_pipeline(plan, agent_id),
+            "autonomous": lambda: AutonomousAgent(agent_id=agent_id, defn=defn),
+            "assistant":  lambda: AssistantAgent(agent_id=agent_id, defn=defn),
+            "pipeline":   lambda: self._build_pipeline(plan, agent_id, defn),
             "event":      lambda: EventDrivenAgent(
                 agent_id=agent_id,
                 triggers=[EventTrigger("generic")],
-                handler_prompt="Handle incoming events and take appropriate action."
+                handler_prompt=(defn.system_prompt if defn else "Handle incoming events and take appropriate action."),
+                defn=defn,
             ),
         }
         factory = agent_map.get(plan.agent_type, agent_map["autonomous"])
@@ -113,17 +116,29 @@ class TaskRouter:
         return agent
 
     @staticmethod
-    def _build_pipeline(plan: TaskPlan, agent_id: str) -> PipelineAgent:
-        steps = [
-            PipelineStep(
-                name=s["id"],
-                skill_name=s.get("skill", "summarise_text"),
-                arguments_template=s.get("args", {"text": "{input.task}"}),
-                depends_on=s.get("dependencies", []),
-            )
-            for s in plan.steps
-        ]
-        return PipelineAgent(agent_id=agent_id, steps=steps)
+    def _build_pipeline(plan: TaskPlan, agent_id: str, defn=None) -> PipelineAgent:
+        # If a stored definition has pipeline_steps, use those; otherwise use planner steps
+        if defn and defn.pipeline_steps:
+            steps = [
+                PipelineStep(
+                    name=s["name"],
+                    skill_name=s.get("skill", "summarise_text"),
+                    arguments_template=s.get("args", {}),
+                    depends_on=s.get("depends_on", []),
+                )
+                for s in defn.pipeline_steps
+            ]
+        else:
+            steps = [
+                PipelineStep(
+                    name=s["id"],
+                    skill_name=s.get("skill", "summarise_text"),
+                    arguments_template=s.get("args", {"text": "{input.task}"}),
+                    depends_on=s.get("dependencies", []),
+                )
+                for s in plan.steps
+            ]
+        return PipelineAgent(agent_id=agent_id, steps=steps, defn=defn)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -132,33 +147,73 @@ class TaskRouter:
 
 class ContextManager:
     """
-    Maintains conversation history, execution state, and shared variables
-    across the entire multi-agent lifecycle.
-    Persisted to Redis (hot) and Postgres (cold) in production.
+    Persistent conversation context — hot-cold dual store.
+
+    Read path  (fastest first):
+      1. In-memory  (_sessions dict  — current process only)
+      2. Redis      (hot, 24 h TTL   — survives restarts, shared across workers)
+      3. Postgres   (cold, forever   — full audit trail)
+
+    Write path (write-through):
+      • In-memory updated immediately
+      • Redis updated immediately (async)
+      • Postgres flushed asynchronously (fire-and-forget to avoid blocking agents)
+
+    Degrades gracefully: if Redis or Postgres is unavailable,
+    the system still works using whatever stores are reachable.
     """
 
     def __init__(self):
-        self._sessions: dict[str, dict] = {}
+        self._sessions: dict[str, dict] = {}          # in-process hot cache
 
-    def get_or_create(self, session_id: str) -> dict:
-        if session_id not in self._sessions:
-            self._sessions[session_id] = {
-                "session_id": session_id,
-                "history": [],
-                "variables": {},
-                "run_ids": [],
-            }
-        return self._sessions[session_id]
+    def _blank(self, session_id: str) -> dict:
+        return {"session_id": session_id, "history": [], "variables": {}, "run_ids": []}
 
-    def append_history(self, session_id: str, role: str, content: str):
-        session = self.get_or_create(session_id)
+    async def get_or_create(self, session_id: str) -> dict:
+        """Load session — memory → Redis → Postgres → blank."""
+        if session_id in self._sessions:
+            return self._sessions[session_id]
+
+        # 2. Redis
+        session = await cache.get_session(session_id)
+        if session:
+            self._sessions[session_id] = session
+            return session
+
+        # 3. Postgres
+        session = await db.get_session(session_id)
+        if session:
+            self._sessions[session_id] = session
+            await cache.set_session(session_id, session)   # warm Redis
+            return session
+
+        # 4. Brand new
+        session = self._blank(session_id)
+        self._sessions[session_id] = session
+        return session
+
+    async def append_history(self, session_id: str, role: str, content: str):
+        """Append a message — write-through to Redis and Postgres."""
+        session = await self.get_or_create(session_id)
         session["history"].append({"role": role, "content": content})
+        # Write-through
+        await cache.set_session(session_id, session)
+        asyncio.create_task(db.upsert_session(
+            session_id, session["history"], session["variables"], session.get("run_ids", [])
+        ))
 
-    def set_variable(self, session_id: str, key: str, value: Any):
-        self.get_or_create(session_id)["variables"][key] = value
+    async def set_variable(self, session_id: str, key: str, value: Any):
+        """Set a named variable — write-through to Redis and Postgres."""
+        session = await self.get_or_create(session_id)
+        session["variables"][key] = value
+        await cache.set_session(session_id, session)
+        asyncio.create_task(db.upsert_session(
+            session_id, session["history"], session["variables"], session.get("run_ids", [])
+        ))
 
-    def get_variable(self, session_id: str, key: str) -> Any:
-        return self.get_or_create(session_id)["variables"].get(key)
+    async def get_variable(self, session_id: str, key: str) -> Any:
+        session = await self.get_or_create(session_id)
+        return session["variables"].get(key)
 
 
 context_manager = ContextManager()
@@ -232,38 +287,72 @@ class Orchestrator:
         user_roles: list[str] = None,
         session_id: str = None,
         use_feedback_loop: bool = False,
+        event_queue: asyncio.Queue | None = None,
+        agent_id: str | None = None,   # if set, skip Planner and use this stored agent
     ) -> dict:
         session_id = session_id or uuid.uuid4().hex[:8]
         print(f"\n{'='*60}")
         print(f"  🎯 Orchestrator starting | session={session_id}")
         print(f"  Goal: {goal}")
+        if agent_id:
+            print(f"  Agent: {agent_id} (specific)")
         print(f"{'='*60}")
 
-        # 1. Plan
-        plan = await self.planner.plan(goal)
+        async def _emit(event: str, data: dict):
+            if event_queue:
+                await event_queue.put({"event": event, "data": data})
 
-        # 2. Route
-        agent = self.router.route(plan, agent_id=f"{plan.agent_type}-{session_id}")
+        defn = None
+        if agent_id:
+            # Specific agent requested — bypass Planner, use stored definition
+            from src.layer2_agents.agent_store import agent_registry
+            defn = agent_registry.get(agent_id)
+            if not defn:
+                raise ValueError(f"Agent '{agent_id}' not found")
+            plan = TaskPlan(goal=goal, steps=[], agent_type=defn.archetype)
+            await _emit("status", {"message": f"🤖 Using agent: {defn.name}", "phase": "routing"})
+        else:
+            # Auto-plan — LLM picks the best archetype
+            await _emit("status", {"message": "🧠 Planning your request…", "phase": "planning"})
+            plan = await self.planner.plan(goal)
+            await _emit("status", {"message": f"📋 {len(plan.steps)} step(s) → agent: {plan.agent_type}", "phase": "planning"})
+
+        # Route to the right archetype
+        agent = self.router.route(plan, agent_id=agent_id or f"{plan.agent_type}-{session_id}", defn=defn)
+        await _emit("status", {"message": f"🔀 Routing to {type(agent).__name__}…", "phase": "routing"})
 
         # 3. Execute (with optional feedback loop)
         input_data = {"task": goal, "goal": goal, "session_id": session_id}
+        await _emit("status", {"message": "🛡 Running policy & auth checks…", "phase": "hooks"})
 
         if use_feedback_loop:
             result, score = await self.feedback_loop.run_with_retry(
                 agent, input_data, goal, user_id
             )
         else:
-            result = await agent.run(input_data, user_id=user_id, user_roles=user_roles)
+            result = await agent.run(input_data, user_id=user_id, user_roles=user_roles, event_queue=event_queue)
             score = None
 
-        # 4. Store in context
-        context_manager.append_history(session_id, "user", goal)
-        context_manager.append_history(session_id, "assistant", str(result))
+        # 4. Store in context (async write-through → Redis + Postgres)
+        await context_manager.append_history(session_id, "user", goal)
+        await context_manager.append_history(session_id, "assistant", str(result))
+
+        # 5. Persist agent-run audit record to Postgres
+        asyncio.create_task(db.insert_run({
+            "run_id":     f"{agent_id or plan.agent_type}-{session_id}",
+            "session_id": session_id,
+            "agent_type": agent_id or plan.agent_type,
+            "goal":       goal,
+            "result":     result,
+            "steps":      len(plan.steps),
+            "eval_score": score,
+            "success":    True,
+        }))
 
         return {
             "session_id": session_id,
             "goal": goal,
-            "agent_type": plan.agent_type,
+            "agent_type": agent_id or plan.agent_type,
             "steps": len(plan.steps),
             "result": result,
             "eval_score": score,

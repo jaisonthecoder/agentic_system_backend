@@ -321,6 +321,109 @@ class OllamaProvider(BaseLLMProvider):
         )
 
 
+class GeminiProvider(BaseLLMProvider):
+    """
+    Google Gemini via Google's OpenAI-compatible endpoint.
+
+    Uses the standard OpenAI SDK pointed at Google's base URL — so function
+    calling, tool schemas, and message format are identical to OpenAIProvider.
+    No extra Google SDK required.
+
+    Supported models (set LLM_MODEL in .env):
+      gemini-2.5-pro-preview-05-06   ← best reasoning
+      gemini-2.0-flash                ← fast + cheap (recommended default)
+      gemini-2.0-flash-lite           ← fastest / lowest cost
+      gemini-1.5-pro
+      gemini-1.5-flash
+
+    Get a free API key at: https://aistudio.google.com/app/apikey
+    """
+
+    GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
+
+    def __init__(self):
+        try:
+            from openai import AsyncOpenAI
+            import httpx
+            self._client = AsyncOpenAI(
+                api_key=settings.gemini_api_key,
+                base_url=self.GEMINI_BASE_URL,
+                http_client=httpx.AsyncClient(verify=False),
+            )
+        except ImportError:
+            self._client = None
+
+    @property
+    def provider_name(self) -> str:
+        return "gemini"
+
+    async def complete(self, messages, tools=None, system=None, max_tokens=4096) -> LLMResponse:
+        if self._client is None or not settings.gemini_api_key:
+            return LLMResponse(
+                content="[Gemini] No API key configured. Set GEMINI_API_KEY in .env.",
+                input_tokens=0, output_tokens=0,
+            )
+
+        # Build message list — Gemini's OpenAI endpoint accepts standard roles
+        oai_messages = []
+        if system:
+            oai_messages.append({"role": "system", "content": system})
+        for m in messages:
+            oai_messages.append({"role": m.role, "content": m.content})
+
+        kwargs: dict[str, Any] = {
+            "model": settings.llm_model,
+            "max_tokens": max_tokens,
+            "messages": oai_messages,
+        }
+        if tools:
+            # Anthropic → OpenAI tool schema conversion (same as OpenAIProvider)
+            kwargs["tools"] = [
+                {"type": "function", "function": {
+                    "name": t["name"],
+                    "description": t.get("description", ""),
+                    "parameters": t.get("input_schema", {}),
+                }} for t in tools
+            ]
+
+        try:
+            response = await self._client.chat.completions.create(**kwargs)
+            choice = response.choices[0]
+
+            tool_calls = []
+            if choice.message.tool_calls:
+                for tc in choice.message.tool_calls:
+                    tool_calls.append(ToolCall(
+                        id=tc.id,
+                        name=tc.function.name,
+                        arguments=json.loads(tc.function.arguments),
+                    ))
+
+            return LLMResponse(
+                content=choice.message.content or "",
+                tool_calls=tool_calls,
+                input_tokens=response.usage.prompt_tokens if response.usage else 0,
+                output_tokens=response.usage.completion_tokens if response.usage else 0,
+                stop_reason="tool_use" if tool_calls else "end_turn",
+            )
+        except Exception as e:
+            print(f"  [Gemini] API error ({e.__class__.__name__}: {e}) — check GEMINI_API_KEY and LLM_MODEL")
+            return LLMResponse(
+                content=f"[Gemini error] {e}",
+                input_tokens=0, output_tokens=0,
+            )
+
+    @property
+    def cost_per_million_tokens(self) -> tuple[float, float]:
+        """(input $/M, output $/M) — approximate Gemini 2.0 Flash pricing."""
+        model = settings.llm_model
+        if "pro" in model:
+            return (1.25, 5.00)
+        if "lite" in model:
+            return (0.075, 0.30)
+        return (0.075, 0.30)   # flash default
+
+
 # ── Factory ───────────────────────────────────────────────────────────────────
 
 def get_llm_provider() -> BaseLLMProvider:
@@ -330,8 +433,9 @@ def get_llm_provider() -> BaseLLMProvider:
     """
     providers: dict[str, type[BaseLLMProvider]] = {
         "anthropic": AnthropicProvider,
-        "openai": OpenAIProvider,
-        "ollama": OllamaProvider,
+        "openai":    OpenAIProvider,
+        "ollama":    OllamaProvider,
+        "gemini":    GeminiProvider,
     }
     cls = providers.get(settings.llm_provider, AnthropicProvider)
     return cls()

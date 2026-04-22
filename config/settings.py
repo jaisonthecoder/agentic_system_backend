@@ -13,10 +13,11 @@ load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
 class Settings(BaseSettings):
     # ── LLM ─────────────────────────────────────────────────
-    llm_provider: Literal["anthropic", "openai", "ollama"] = "anthropic"
+    llm_provider: Literal["anthropic", "openai", "ollama", "gemini"] = "anthropic"
     llm_model: str = "claude-opus-4-5"
     anthropic_api_key: str = Field(default="demo-key", env="ANTHROPIC_API_KEY")
     openai_api_key: str = Field(default="", env="OPENAI_API_KEY")
+    gemini_api_key: str = Field(default="", env="GEMINI_API_KEY")
     ollama_base_url: str = "http://localhost:11434"
 
     # ── Infrastructure ───────────────────────────────────────
@@ -46,11 +47,6 @@ class Settings(BaseSettings):
     max_cost_per_run_usd: float = 0.50
     max_tokens_per_run: int = 100_000
     enable_pii_redaction: bool = True
-
-    # ── Auth ─────────────────────────────────────────────────
-    keycloak_url: str = "http://localhost:8080"
-    keycloak_realm: str = "agentic"
-    keycloak_client_id: str = "agentic-system"
 
     class Config:
         env_file = ".env"
