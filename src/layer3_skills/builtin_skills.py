@@ -122,3 +122,22 @@ async def summarise_text(text: str, max_points: int = 5) -> str:
     sentences = [s.strip() for s in text.replace("\n", " ").split(".") if len(s.strip()) > 20]
     selected = sentences[:max_points]
     return f"Summary ({len(selected)} points):\n" + "\n".join(f"\u2022 {s}." for s in selected)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Skill Group — auto-registers when this module is imported
+# ─────────────────────────────────────────────────────────────────────────────
+
+from src.layer3_skills.registry import skill_group_registry, SkillGroup  # noqa
+
+skill_group_registry.register(SkillGroup(
+    id="core-builtins",
+    label="Core Built-ins",
+    icon="⚡",
+    description="Fundamental tools available to every agent: file I/O, web search, code execution, and text summarisation.",
+    category="builtin",
+    connector_type="",
+    members=["read_file", "write_file", "web_search", "execute_python", "summarise_text"],
+    tags=["builtin", "core", "file", "search", "code"],
+    source="python",
+))

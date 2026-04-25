@@ -253,17 +253,150 @@ class ConnectorManager:
             raise ValueError(f"Connector '{connector_id}' not found. Available: {list(self._connectors.keys())}")
         return ConnectorProxy(cfg)
 
+    # ── Smart lookup helpers ──────────────────────────────────────────────────
+
+    def find_by_system(self, keyword: str) -> "ConnectorConfig | None":
+        """
+        Find the first connector whose name or base_url contains keyword
+        (case-insensitive). Used by skills to auto-detect the right connector.
+
+        Examples:
+            connector_manager.find_by_system("github")
+            connector_manager.find_by_system("jira")
+            connector_manager.find_by_system("slack")
+        """
+        kw = keyword.lower()
+        # Prefer "connected" connectors; fall back to any match
+        matches = [
+            cfg for cfg in self._connectors.values()
+            if kw in cfg.name.lower() or kw in cfg.base_url.lower()
+        ]
+        if not matches:
+            return None
+        connected = [c for c in matches if c.status == "connected"]
+        return connected[0] if connected else matches[0]
+
+    def find_all_by_system(self, keyword: str) -> "list[ConnectorConfig]":
+        """Return ALL connectors matching keyword — for multi-instance selection."""
+        kw = keyword.lower()
+        return [
+            cfg for cfg in self._connectors.values()
+            if kw in cfg.name.lower() or kw in cfg.base_url.lower()
+        ]
+
+    def list_by_system(self, keyword: str) -> list[dict]:
+        """Like find_all_by_system but returns safe dicts (credentials redacted)."""
+        return [c.to_dict(redact=True) for c in self.find_all_by_system(keyword)]
+
+    # ── Test (generic + system-specific overrides) ────────────────────────────
+
     async def test(self, connector_id: str) -> dict:
+        """
+        Test a connector. Automatically routes to a system-specific test
+        when the connector is detected as GitHub, Jira, or Slack —
+        giving richer feedback than a generic GET /.
+        """
+        cfg = self._connectors.get(connector_id)
+        if not cfg:
+            raise ValueError(f"Connector '{connector_id}' not found")
+
+        # System-specific tests
+        if "api.github.com" in cfg.base_url or "github" in cfg.name.lower():
+            return await self._test_github(connector_id)
+        if "atlassian.net" in cfg.base_url or "jira" in cfg.name.lower():
+            return await self._test_jira(connector_id)
+        if "slack.com" in cfg.base_url or "slack" in cfg.name.lower():
+            return await self._test_slack(connector_id)
+
+        # Generic: GET base_url/
         proxy = self.get_proxy(connector_id)
         ok, msg = await proxy.test()
-        # Update status in DB
-        cfg = self._connectors[connector_id]
+        await self._persist_status(connector_id, ok, msg)
+        return {"connected": ok, "message": msg}
+
+    async def _test_github(self, connector_id: str) -> dict:
+        """
+        GitHub-specific: GET /user to verify token and return the authenticated
+        username, repo count and plan. The result is shown in the connector card.
+        """
+        proxy = self.get_proxy(connector_id)
+        try:
+            data = await proxy.get("/user")
+            status = data.get("_status", 200)
+            if status == 200 and "login" in data:
+                msg = f"Authenticated as @{data['login']}"
+                await self._persist_status(connector_id, True, "")
+                return {
+                    "connected": True,
+                    "message": msg,
+                    "github_user": data.get("login"),
+                    "github_name": data.get("name"),
+                    "public_repos": data.get("public_repos"),
+                    "plan": (data.get("plan") or {}).get("name"),
+                    "default_repo": "jaisonthecoder/agentic_system_backend",
+                }
+            elif status == 401:
+                msg = "Invalid or expired GitHub token"
+                await self._persist_status(connector_id, False, msg)
+                return {"connected": False, "message": msg}
+            else:
+                msg = data.get("message", f"HTTP {status}")
+                await self._persist_status(connector_id, False, msg)
+                return {"connected": False, "message": msg}
+        except Exception as e:
+            msg = str(e)
+            await self._persist_status(connector_id, False, msg)
+            return {"connected": False, "message": msg}
+
+    async def _test_jira(self, connector_id: str) -> dict:
+        """Jira-specific: GET /rest/api/3/myself to verify token."""
+        proxy = self.get_proxy(connector_id)
+        try:
+            data = await proxy.get("/rest/api/3/myself")
+            status = data.get("_status", 200)
+            if status == 200 and "accountId" in data:
+                msg = f"Authenticated as {data.get('displayName', data.get('accountId'))}"
+                await self._persist_status(connector_id, True, "")
+                return {"connected": True, "message": msg,
+                        "jira_user": data.get("displayName"),
+                        "account_id": data.get("accountId")}
+            msg = data.get("message", f"HTTP {status}")
+            await self._persist_status(connector_id, False, msg)
+            return {"connected": False, "message": msg}
+        except Exception as e:
+            msg = str(e)
+            await self._persist_status(connector_id, False, msg)
+            return {"connected": False, "message": msg}
+
+    async def _test_slack(self, connector_id: str) -> dict:
+        """Slack-specific: POST /api/auth.test to verify bot token."""
+        proxy = self.get_proxy(connector_id)
+        try:
+            data = await proxy.post("/api/auth.test", data={})
+            if data.get("ok"):
+                msg = f"Connected as @{data.get('user', 'bot')} in {data.get('team', '')}"
+                await self._persist_status(connector_id, True, "")
+                return {"connected": True, "message": msg,
+                        "slack_user": data.get("user"),
+                        "slack_team": data.get("team")}
+            msg = data.get("error", "Auth failed")
+            await self._persist_status(connector_id, False, msg)
+            return {"connected": False, "message": msg}
+        except Exception as e:
+            msg = str(e)
+            await self._persist_status(connector_id, False, msg)
+            return {"connected": False, "message": msg}
+
+    async def _persist_status(self, connector_id: str, ok: bool, msg: str):
+        """Update connector status in memory and Postgres."""
+        cfg = self._connectors.get(connector_id)
+        if not cfg:
+            return
         cfg.status = "connected" if ok else "error"
         cfg.error_msg = "" if ok else msg
         cfg.updated_at = time.time()
         from src.layer6_infrastructure.db import db
         await db.upsert_connector(cfg)
-        return {"connected": ok, "message": msg}
 
 
 def _row_to_config(row: dict) -> ConnectorConfig:

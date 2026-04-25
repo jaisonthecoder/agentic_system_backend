@@ -15,8 +15,9 @@ import uuid, json, asyncio, time
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../.."))
 
-# Bootstrap skill registration
+# Bootstrap skill registration (order matters — connector skills after builtin)
 from src.layer3_skills import builtin_skills, custom_skills, dotnet_skills  # noqa
+from src.layer3_skills.adports import github_connector_skills              # noqa  ← 10 connector-aware GitHub skills
 
 from src.layer1_orchestration.orchestrator import Orchestrator
 from src.layer5_observability.tracer import metrics_collector
@@ -39,6 +40,12 @@ from src.layer3_skills.skill_builder import skill_builder
 
 # Agent Store
 from src.layer2_agents.agent_store import agent_registry
+
+# Phase 1 — AI Portal project pipeline
+from src.layer1_orchestration.document_intelligence import document_intelligence
+from src.layer1_orchestration.workflow_engine import workflow_engine, PIPELINE_STAGES
+from src.layer1_orchestration.intent_schema import ARCHITECTURAL_PATTERNS
+from src.layer6_infrastructure.artifact_store import artifact_store
 
 
 async def _startup():
@@ -586,6 +593,95 @@ async def agent_run_history(agent_id: str, limit: int = 20):
     return {"agent_id": agent_id, "runs": runs, "count": len(runs)}
 
 
+@app.get("/api/v1/skill-groups")
+async def list_skill_groups():
+    """
+    Return all skill groups — Python-declared (always fresh) merged with
+    user-defined groups from Postgres.  Each group carries its member skill
+    dicts so the UI can render everything in one request.
+    """
+    from src.layer3_skills.registry import skill_group_registry
+    all_skills = skill_registry.list_skills_full(include_internal=False)
+
+    # Python-declared groups (rebuilt on every import)
+    groups = skill_group_registry.as_grouped(all_skills)
+
+    # Merge user-defined groups from Postgres (won't exist until user creates one)
+    if db.available:
+        user_groups = await db.list_skill_groups()
+        skill_map   = {s["name"]: s for s in all_skills}
+        for ug in user_groups:
+            member_skills = [skill_map[m] for m in ug.get("members", []) if m in skill_map]
+            ug["skills"]      = member_skills
+            ug["skill_count"] = len(member_skills)
+            # Replace if already present (user override), else append
+            existing_idx = next((i for i, g in enumerate(groups) if g["id"] == ug["id"]), None)
+            if existing_idx is not None:
+                groups[existing_idx] = ug
+            else:
+                groups.append(ug)
+
+    return {"groups": groups, "count": len(groups)}
+
+
+class SkillGroupCreateRequest(BaseModel):
+    id: str
+    label: str
+    icon: str = "⚙️"
+    description: str = ""
+    category: str = "custom"
+    connector_type: str = ""
+    members: list[str] = []
+    tags: list[str] = []
+
+
+@app.post("/api/v1/skill-groups")
+async def create_skill_group(req: SkillGroupCreateRequest):
+    """Create a user-defined skill group and persist to Postgres."""
+    from src.layer3_skills.registry import skill_group_registry, SkillGroup
+    data = req.model_dump()
+    data["source"] = "user-defined"
+    if db.available:
+        await db.upsert_skill_group(data)
+    # Also register in memory for the current server session
+    skill_group_registry.register(SkillGroup(
+        id=data["id"], label=data["label"], icon=data["icon"],
+        description=data["description"], category=data["category"],
+        connector_type=data["connector_type"], members=data["members"],
+        tags=data["tags"], source="user-defined",
+    ))
+    return data
+
+
+@app.put("/api/v1/skill-groups/{group_id}")
+async def update_skill_group(group_id: str, req: SkillGroupCreateRequest):
+    """Update a user-defined group (rename, change members, etc.)."""
+    from src.layer3_skills.registry import skill_group_registry, SkillGroup
+    data = req.model_dump()
+    data["id"] = group_id
+    data["source"] = "user-defined"
+    if db.available:
+        await db.upsert_skill_group(data)
+    skill_group_registry.register(SkillGroup(
+        id=group_id, label=data["label"], icon=data["icon"],
+        description=data["description"], category=data["category"],
+        connector_type=data["connector_type"], members=data["members"],
+        tags=data["tags"], source="user-defined",
+    ))
+    return data
+
+
+@app.delete("/api/v1/skill-groups/{group_id}")
+async def delete_skill_group(group_id: str):
+    """Delete a user-defined group (does NOT delete the member skills)."""
+    from src.layer3_skills.registry import skill_group_registry
+    if db.available:
+        await db.delete_skill_group(group_id)
+    # Remove from in-memory registry
+    skill_group_registry._groups.pop(group_id, None)
+    return {"deleted": group_id}
+
+
 # ════════════════════════════════════════════════════════════
 # SKILLS
 # ════════════════════════════════════════════════════════════
@@ -901,12 +997,356 @@ async def store_build_python(req: PythonSkillRequest):
 
 
 # ════════════════════════════════════════════════════════════
+# AI PORTAL — PROJECTS & DOCUMENT INTELLIGENCE
+# ════════════════════════════════════════════════════════════
+
+import time as _time
+import uuid as _uuid
+from fastapi import UploadFile, File, Form
+
+class ProjectApproveRequest(BaseModel):
+    approved_by: str = "ui-user"
+    comment: str = ""
+
+class ProjectRejectRequest(BaseModel):
+    rejected_by: str = "ui-user"
+    comment: str = ""
+
+class IntentUpdateRequest(BaseModel):
+    project_name: str | None = None
+    bounded_contexts: list[str] | None = None
+    integrations: list[dict] | None = None
+    user_roles: list[str] | None = None
+    nfrs: list[dict] | None = None
+    compliance_scope: list[str] | None = None
+    tech_stack_hints: list[str] | None = None
+
+
+@app.get("/api/v1/patterns")
+async def list_patterns():
+    """Return available architectural patterns for project creation."""
+    return {"patterns": ARCHITECTURAL_PATTERNS}
+
+
+@app.post("/api/v1/projects/analyze")
+async def analyze_project_documents(
+    files: list[UploadFile] = File(...),
+    project_name: str = Form(""),
+    pattern: str = Form("angular-mfe-dotnet-cqrs"),
+    team: str = Form(""),
+    compliance_scope: str = Form("[]"),
+):
+    """
+    Phase 1 entry point — upload BRD/HLD/ICD documents, extract structured
+    intent via LLM, create the project record, and initialize the workflow.
+
+    Supports: PDF, Word (.docx), Markdown, plain text.
+    """
+    import json as _json
+
+    # 1. Extract text from all uploaded files
+    text_chunks: dict[str, str] = {}
+    for f in files:
+        raw = await f.read()
+        text = document_intelligence.extract_text(raw, f.filename or "document.txt")
+        text_chunks[f.filename or "document.txt"] = text
+
+    if not text_chunks:
+        raise HTTPException(400, "No files uploaded.")
+
+    # 2. Extract structured intent via LLM
+    intent = await document_intelligence.extract_intent(
+        text_chunks=text_chunks,
+        project_name=project_name,
+    )
+
+    # 3. Create project record in DB
+    project_id = _uuid.uuid4().hex
+    now = _time.time()
+    try:
+        compliance_list = _json.loads(compliance_scope) if compliance_scope else []
+    except Exception:
+        compliance_list = []
+
+    if db.available:
+        try:
+            await db._pool.execute(
+                """INSERT INTO projects
+                   (id, name, description, pattern, team, compliance_scope, tech_stack,
+                    current_stage, status, created_by, created_at, updated_at)
+                   VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11)""",
+                project_id,
+                intent.project_name or project_name or "New Project",
+                intent.raw_summary,
+                pattern,
+                team,
+                _json.dumps(intent.compliance_scope or compliance_list),
+                _json.dumps(intent.tech_stack_hints),
+                "intent_extraction",
+                "active",
+                "ui-user",
+                now,
+            )
+        except Exception as e:
+            raise HTTPException(500, f"DB error: {e}")
+
+    # 4. Initialize workflow state machine
+    await workflow_engine.initialize_project(project_id, created_by="ui-user")
+
+    # 5. Save the structured intent as a versioned artifact
+    intent_dict = intent.to_dict()
+    artifact_id = await artifact_store.save(
+        project_id=project_id,
+        stage="intent_extraction",
+        artifact_type="structured_intent",
+        content=intent_dict,
+        content_text="\n\n".join(text_chunks.values())[:5000],
+        filename=", ".join(text_chunks.keys()),
+        created_by="ui-user",
+    )
+
+    # 6. Save raw text as a separate artifact
+    for fname, text in text_chunks.items():
+        await artifact_store.save(
+            project_id=project_id,
+            stage="intent_extraction",
+            artifact_type="raw_text",
+            content={"filename": fname},
+            content_text=text[:10000],
+            filename=fname,
+            created_by="ui-user",
+        )
+
+    return {
+        "project_id": project_id,
+        "intent": intent_dict,
+        "artifact_id": artifact_id,
+        "files_processed": list(text_chunks.keys()),
+        "confidence": intent.confidence,
+        "stage": "intent_extraction",
+        "status": "awaiting_review",
+    }
+
+
+@app.get("/api/v1/projects")
+async def list_projects():
+    """List all projects with their current stage and status."""
+    if not db.available:
+        return {"projects": []}
+    try:
+        rows = await db._pool.fetch(
+            """SELECT id, name, description, pattern, team, compliance_scope,
+                      current_stage, status, created_by, created_at, updated_at
+               FROM projects ORDER BY updated_at DESC"""
+        )
+        return {"projects": [dict(r) for r in rows]}
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+
+@app.get("/api/v1/projects/{project_id}")
+async def get_project(project_id: str):
+    """Get project detail including current workflow state."""
+    if not db.available:
+        raise HTTPException(503, "Database unavailable")
+    try:
+        row = await db._pool.fetchrow("SELECT * FROM projects WHERE id=$1", project_id)
+        if not row:
+            raise HTTPException(404, "Project not found")
+        state = await workflow_engine.get_state(project_id)
+        stages = await workflow_engine.get_all_stages(project_id)
+        return {
+            "project": dict(row),
+            "workflow": state.to_dict() if state else None,
+            "stages": stages,
+            "pipeline_stages": PIPELINE_STAGES,
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+
+@app.get("/api/v1/projects/{project_id}/intent")
+async def get_project_intent(project_id: str):
+    """Return the latest structured intent artifact for a project."""
+    artifact = await artifact_store.get(project_id, "intent_extraction", "latest")
+    if not artifact:
+        raise HTTPException(404, "Intent not found — run document analysis first.")
+    return {"intent": artifact.content, "artifact_id": artifact.id, "version": artifact.version}
+
+
+@app.put("/api/v1/projects/{project_id}/intent")
+async def update_project_intent(project_id: str, req: IntentUpdateRequest):
+    """User edits the extracted intent fields before approving."""
+    existing = await artifact_store.get(project_id, "intent_extraction", "latest")
+    if not existing:
+        raise HTTPException(404, "No intent artifact found")
+
+    # Merge changes
+    updated = dict(existing.content)
+    for field_name, value in req.model_dump(exclude_none=True).items():
+        updated[field_name] = value
+
+    # Save as a new version
+    artifact_id = await artifact_store.save(
+        project_id=project_id,
+        stage="intent_extraction",
+        artifact_type="structured_intent",
+        content=updated,
+        content_text=existing.content_text,
+        filename=existing.filename,
+        created_by="ui-user",
+    )
+    return {"artifact_id": artifact_id, "intent": updated}
+
+
+@app.post("/api/v1/projects/{project_id}/approve")
+async def approve_project_stage(project_id: str, req: ProjectApproveRequest):
+    """Approve the current stage and advance the workflow."""
+    state = await workflow_engine.approve(
+        project_id, approved_by=req.approved_by, comment=req.comment
+    )
+    # Update project updated_at
+    if db.available:
+        try:
+            await db._pool.execute(
+                "UPDATE projects SET updated_at=$1 WHERE id=$2", _time.time(), project_id
+            )
+        except Exception:
+            pass
+    return {"workflow": state.to_dict(), "message": f"Approved — now in '{state.current_stage}'"}
+
+
+@app.post("/api/v1/projects/{project_id}/reject")
+async def reject_project_stage(project_id: str, req: ProjectRejectRequest):
+    """Reject the current stage with comments."""
+    state = await workflow_engine.reject(
+        project_id, rejected_by=req.rejected_by, comment=req.comment
+    )
+    return {"workflow": state.to_dict(), "message": f"Rejected — reverted to '{state.current_stage}'"}
+
+
+@app.get("/api/v1/projects/{project_id}/stages")
+async def get_project_stages(project_id: str):
+    """Return all stage records for the project timeline."""
+    stages = await workflow_engine.get_all_stages(project_id)
+    return {"stages": stages, "pipeline_stages": PIPELINE_STAGES}
+
+
+@app.get("/api/v1/projects/{project_id}/artifacts")
+async def get_project_artifacts(project_id: str):
+    """List all artifacts for a project."""
+    artifacts = await artifact_store.list_for_project(project_id)
+    return {"artifacts": artifacts}
+
+
+@app.get("/api/v1/projects/{project_id}/artifacts/{artifact_id}")
+async def get_artifact(project_id: str, artifact_id: str):
+    """Get a single artifact's full content."""
+    if not db.available:
+        raise HTTPException(503, "Database unavailable")
+    try:
+        import json as _json
+        row = await db._pool.fetchrow(
+            "SELECT * FROM project_artifacts WHERE id=$1 AND project_id=$2",
+            artifact_id, project_id,
+        )
+        if not row:
+            raise HTTPException(404, "Artifact not found")
+        d = dict(row)
+        d["content"] = _json.loads(d["content"]) if isinstance(d["content"], str) else (d["content"] or {})
+        return {"artifact": d}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+
+@app.get("/api/v1/projects/{project_id}/tasks")
+async def get_project_execution_tasks(project_id: str):
+    """Return status of parallel execution tasks for this project."""
+    return {"tasks": workflow_engine.get_task_status(project_id)}
+
+
+# ── Portfolio health ──────────────────────────────────────────────────────────
+
+@app.get("/api/v1/portfolio/health")
+async def portfolio_health():
+    """Cross-project health: framework status, CVEs, PR scores, stage distribution."""
+    if not db.available:
+        return {"projects": [], "summary": {}}
+    try:
+        import json as _json
+        projects = await db._pool.fetch(
+            "SELECT id, name, pattern, current_stage, status FROM projects ORDER BY updated_at DESC"
+        )
+        cve_counts = await db._pool.fetch(
+            "SELECT project_id, COUNT(*) AS cnt, severity FROM cve_findings GROUP BY project_id, severity"
+        )
+        pr_scores = await db._pool.fetch(
+            "SELECT project_id, AVG(score_total) AS avg_score FROM pr_reviews GROUP BY project_id"
+        )
+
+        cve_map: dict = {}
+        for r in cve_counts:
+            cve_map.setdefault(r["project_id"], {})[r["severity"]] = r["cnt"]
+
+        score_map = {r["project_id"]: round(float(r["avg_score"] or 0), 2) for r in pr_scores}
+
+        health = []
+        for p in projects:
+            pid = p["id"]
+            health.append({
+                "project_id": pid,
+                "name": p["name"],
+                "pattern": p["pattern"],
+                "current_stage": p["current_stage"],
+                "status": p["status"],
+                "cve_summary": cve_map.get(pid, {}),
+                "avg_pr_score": score_map.get(pid),
+            })
+
+        return {
+            "projects": health,
+            "summary": {
+                "total": len(health),
+                "active": sum(1 for h in health if h["status"] == "active"),
+                "with_cves": sum(1 for h in health if h["cve_summary"]),
+            },
+        }
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+
+# ════════════════════════════════════════════════════════════
 # CONNECTORS — CRUD + test
 # ════════════════════════════════════════════════════════════
 
+@app.get("/api/v1/connectors/templates")
+async def connector_templates():
+    """
+    Return pre-built connector templates so the UI can offer one-click setup
+    for GitHub, Jira, Slack, GitLab, and custom REST APIs.
+    Also callable from MCP via the list_connector_templates tool.
+    """
+    from src.layer0_interface.mcp_server import _get_connector_templates
+    return {"templates": _get_connector_templates()}
+
+
 @app.get("/api/v1/connectors")
 async def list_connectors():
-    return {"connectors": connector_manager.list()}
+    connectors = connector_manager.list()
+    # Enrich: count linked skills per connector
+    all_sds = skill_registry.list_skills_full(include_internal=False)
+    skill_by_connector: dict = {}
+    for sk in all_sds:
+        cid = sk.get("connector_id")
+        if cid:
+            skill_by_connector.setdefault(cid, []).append(sk["name"])
+    for c in connectors:
+        c["linked_skills"] = skill_by_connector.get(c["id"], [])
+    return {"connectors": connectors}
 
 
 @app.post("/api/v1/connectors")
@@ -919,8 +1359,32 @@ async def create_connector(req: ConnectorCreateRequest):
     return cfg.to_dict(redact=True)
 
 
+class ConnectorUpdateRequest(BaseModel):
+    name: str | None = None
+    base_url: str | None = None
+    auth_type: str | None = None
+    credentials: dict | None = None
+    headers: dict | None = None
+    timeout_s: int | None = None
+
+
+@app.put("/api/v1/connectors/{connector_id}")
+async def update_connector(connector_id: str, req: ConnectorUpdateRequest):
+    """Update an existing connector (e.g. rotate credentials without deleting)."""
+    try:
+        updates = {k: v for k, v in req.model_dump().items() if v is not None}
+        cfg = await connector_manager.update(connector_id, **updates)
+        return cfg.to_dict(redact=True)
+    except ValueError as e:
+        raise HTTPException(404, str(e))
+
+
 @app.get("/api/v1/connectors/{connector_id}/test")
 async def test_connector(connector_id: str):
+    """
+    Test connector connectivity. For GitHub returns authenticated username.
+    For Jira returns account name. For others returns HTTP status.
+    """
     try:
         result = await connector_manager.test(connector_id)
         return result
@@ -954,4 +1418,279 @@ async def skill_analytics():
         return {"analytics": analytics}
     except Exception:
         return {"analytics": {}}
+
+
+# ════════════════════════════════════════════════════════════
+# PHASE 2 — PR REVIEW AGENT ENDPOINT + WEBHOOK
+# ════════════════════════════════════════════════════════════
+
+from src.layer2_agents.specialists.pr_review_agent import PRReviewAgent
+
+class PRReviewRequest(BaseModel):
+    pr_url: str
+    pr_title: str = "Pull Request"
+    pr_description: str = ""
+    diff: str = ""
+    project_id: str | None = None
+    threshold: float = 7.0
+    mode: str = "advisory"   # advisory | partial-block | full-gate
+
+class PRConfigRequest(BaseModel):
+    threshold: float = 7.0
+    mode: str = "advisory"
+
+@app.post("/api/v1/pr-review")
+async def review_pull_request(req: PRReviewRequest):
+    """Run the PR Review Agent against a pull request diff."""
+    agent = PRReviewAgent()
+    from src.layer4_hooks.hook_engine import AgentContext
+    import uuid as _uuid2
+    ctx = AgentContext(
+        agent_id=PRReviewAgent.AGENT_ID,
+        user_id="ui-user",
+        run_id=_uuid2.uuid4().hex[:8],
+        input=req.model_dump(),
+        user_roles=["USER", "LEAD"],
+    )
+    from src.layer5_observability.tracer import metrics_collector
+    metrics = metrics_collector.new_run(PRReviewAgent.AGENT_ID)
+    result = await agent.execute(ctx, "review", metrics)
+    return result
+
+@app.get("/api/v1/pr-reviews")
+async def list_pr_reviews(project_id: str | None = None, limit: int = 20):
+    """List PR review history."""
+    if not db.available:
+        return {"reviews": []}
+    try:
+        if project_id:
+            rows = await db._pool.fetch(
+                "SELECT * FROM pr_reviews WHERE project_id=$1 ORDER BY created_at DESC LIMIT $2",
+                project_id, limit,
+            )
+        else:
+            rows = await db._pool.fetch(
+                "SELECT * FROM pr_reviews ORDER BY created_at DESC LIMIT $1", limit
+            )
+        return {"reviews": [dict(r) for r in rows]}
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+@app.post("/api/v1/projects/{project_id}/config/pr-review")
+async def configure_pr_review(project_id: str, req: PRConfigRequest):
+    """Configure PR review threshold and mode for a project."""
+    return {"project_id": project_id, "threshold": req.threshold, "mode": req.mode, "configured": True}
+
+@app.post("/api/v1/webhooks/gitlab")
+async def gitlab_webhook(request: Request):
+    """Receive GitLab webhooks (MR events) and trigger PR Review Agent."""
+    try:
+        payload = await request.json()
+    except Exception:
+        raise HTTPException(400, "Invalid JSON payload")
+
+    event = request.headers.get("X-Gitlab-Event", "")
+
+    if "Merge Request" in event:
+        mr = payload.get("object_attributes", {})
+        if mr.get("state") == "opened" and mr.get("action") in ("open", "reopen"):
+            mr_url = mr.get("url", "")
+            title  = mr.get("title", "")
+            desc   = mr.get("description", "")
+            # In production: fetch diff via GitLab API using gitlab_mcp skills
+            agent = PRReviewAgent()
+            from src.layer4_hooks.hook_engine import AgentContext
+            import uuid as _uuid3
+            ctx = AgentContext(
+                agent_id=PRReviewAgent.AGENT_ID, user_id="gitlab-webhook",
+                run_id=_uuid3.uuid4().hex[:8],
+                input={"pr_url": mr_url, "pr_title": title, "pr_description": desc, "diff": "", "mode": "advisory"},
+                user_roles=["SYSTEM"],
+            )
+            from src.layer5_observability.tracer import metrics_collector
+            asyncio.create_task(agent.execute(ctx, "webhook", metrics_collector.new_run(PRReviewAgent.AGENT_ID)))
+    return {"received": True}
+
+
+# ════════════════════════════════════════════════════════════
+# PHASE 2 — BA/PM STORY AGENT ENDPOINT
+# ════════════════════════════════════════════════════════════
+
+from src.layer2_agents.specialists.ba_story_agent import BAStoryAgent
+
+class StoryGenRequest(BaseModel):
+    project_id: str
+    jira_project_key: str = ""
+    publish: bool = False
+
+@app.post("/api/v1/projects/{project_id}/generate-stories")
+async def generate_stories(project_id: str, req: StoryGenRequest):
+    """Run the BA/PM Story Agent to decompose intent into Jira stories."""
+    intent_art = await artifact_store.get(project_id, "intent_extraction", "latest")
+    if not intent_art:
+        raise HTTPException(404, "No intent found — run document analysis first")
+
+    agent = BAStoryAgent()
+    from src.layer4_hooks.hook_engine import AgentContext
+    import uuid as _uuid4
+    ctx = AgentContext(
+        agent_id=BAStoryAgent.AGENT_ID, user_id="ui-user",
+        run_id=_uuid4.uuid4().hex[:8],
+        input={
+            "project_id": project_id,
+            "intent": intent_art.content,
+            "jira_project_key": req.jira_project_key,
+            "publish": req.publish,
+        },
+        user_roles=["USER", "LEAD"],
+    )
+    from src.layer5_observability.tracer import metrics_collector
+    result = await agent.execute(ctx, "stories", metrics_collector.new_run(BAStoryAgent.AGENT_ID))
+    return result
+
+@app.get("/api/v1/projects/{project_id}/stories")
+async def get_project_stories(project_id: str):
+    """List all stories for a project."""
+    if not db.available:
+        return {"stories": []}
+    try:
+        rows = await db._pool.fetch(
+            "SELECT * FROM jira_stories WHERE project_id=$1 ORDER BY created_at DESC",
+            project_id,
+        )
+        return {"stories": [dict(r) for r in rows]}
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+
+# ════════════════════════════════════════════════════════════
+# PHASE 3 — VULNERABILITY RADAR + FRAMEWORK MIGRATION
+# ════════════════════════════════════════════════════════════
+
+from src.layer2_agents.specialists.vulnerability_radar import run_vulnerability_scan
+from src.layer2_agents.specialists.framework_migration_agent import FrameworkMigrationAgent
+
+class VulnScanRequest(BaseModel):
+    packages: list[dict] = []   # [{name, version, ecosystem}]
+
+@app.post("/api/v1/projects/{project_id}/vulnerability-scan")
+async def scan_vulnerabilities(project_id: str, req: VulnScanRequest):
+    """Run a CVE scan against a project's declared packages."""
+    result = await run_vulnerability_scan(project_id=project_id, packages=req.packages)
+    return result
+
+@app.get("/api/v1/projects/{project_id}/cves")
+async def get_project_cves(project_id: str, severity: str | None = None):
+    """List CVE findings for a project."""
+    if not db.available:
+        return {"cves": []}
+    try:
+        if severity:
+            rows = await db._pool.fetch(
+                "SELECT * FROM cve_findings WHERE project_id=$1 AND severity=$2 ORDER BY cvss_score DESC",
+                project_id, severity.upper(),
+            )
+        else:
+            rows = await db._pool.fetch(
+                "SELECT * FROM cve_findings WHERE project_id=$1 ORDER BY cvss_score DESC",
+                project_id,
+            )
+        return {"cves": [dict(r) for r in rows]}
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+class FrameworkScanRequest(BaseModel):
+    frameworks: list[dict] = []   # [{name, version}]
+
+@app.post("/api/v1/projects/{project_id}/framework-scan")
+async def scan_frameworks(project_id: str, req: FrameworkScanRequest):
+    """Scan a project's frameworks against lifecycle policy."""
+    agent = FrameworkMigrationAgent()
+    from src.layer4_hooks.hook_engine import AgentContext
+    import uuid as _uuid5
+    ctx = AgentContext(
+        agent_id=FrameworkMigrationAgent.AGENT_ID, user_id="ui-user",
+        run_id=_uuid5.uuid4().hex[:8],
+        input={"project_id": project_id, "frameworks": req.frameworks, "action": "scan"},
+        user_roles=["USER", "LEAD"],
+    )
+    from src.layer5_observability.tracer import metrics_collector
+    result = await agent.execute(ctx, "framework-scan", metrics_collector.new_run(FrameworkMigrationAgent.AGENT_ID))
+    return result
+
+@app.get("/api/v1/projects/{project_id}/framework-inventory")
+async def get_framework_inventory(project_id: str):
+    """Return framework inventory for a project."""
+    if not db.available:
+        return {"inventory": []}
+    try:
+        rows = await db._pool.fetch(
+            "SELECT * FROM framework_inventory WHERE project_id=$1 ORDER BY risk_level DESC",
+            project_id,
+        )
+        return {"inventory": [dict(r) for r in rows]}
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+
+# ════════════════════════════════════════════════════════════
+# PHASE 3 — ECOSYSTEM AGENTS (MPay, Legacy Migration)
+# ════════════════════════════════════════════════════════════
+
+from src.layer2_agents.specialists.mpay_agent import MPAYAgent
+from src.layer2_agents.specialists.legacy_migration_agent import LegacyMigrationAgent
+
+class MPAYIntegrationRequest(BaseModel):
+    service_name: str
+    mpay_base_url: str = "https://api.mpay.ae/v1"
+    client_id: str = ""
+    callback_url: str = "https://api.adports.ae/webhooks/mpay"
+    project_id: str | None = None
+
+@app.post("/api/v1/projects/{project_id}/mpay-integration")
+async def generate_mpay_integration(project_id: str, req: MPAYIntegrationRequest):
+    """Run the MPay Integration Agent to scaffold payment gateway integration."""
+    agent = MPAYAgent()
+    from src.layer4_hooks.hook_engine import AgentContext
+    import uuid as _uuid6
+    ctx = AgentContext(
+        agent_id=MPAYAgent.AGENT_ID, user_id="ui-user",
+        run_id=_uuid6.uuid4().hex[:8],
+        input={**req.model_dump(), "project_id": project_id},
+        user_roles=["USER", "LEAD"],
+    )
+    from src.layer5_observability.tracer import metrics_collector
+    result = await agent.execute(ctx, "mpay", metrics_collector.new_run(MPAYAgent.AGENT_ID))
+    return result
+
+class LegacyMigrationRequest(BaseModel):
+    legacy_description: str
+    target_pattern: str = "angular-mfe-dotnet-cqrs"
+    components: list[str] = []
+
+@app.post("/api/v1/projects/{project_id}/migration-plan")
+async def generate_migration_plan(project_id: str, req: LegacyMigrationRequest):
+    """Run the Legacy Migration Agent to generate a phased migration plan."""
+    agent = LegacyMigrationAgent()
+    from src.layer4_hooks.hook_engine import AgentContext
+    import uuid as _uuid7
+    ctx = AgentContext(
+        agent_id=LegacyMigrationAgent.AGENT_ID, user_id="ui-user",
+        run_id=_uuid7.uuid4().hex[:8],
+        input={**req.model_dump(), "project_id": project_id},
+        user_roles=["USER", "LEAD"],
+    )
+    from src.layer5_observability.tracer import metrics_collector
+    result = await agent.execute(ctx, "migration", metrics_collector.new_run(LegacyMigrationAgent.AGENT_ID))
+
+    # Save plan as artifact
+    await artifact_store.save(
+        project_id=project_id,
+        stage="proposal_generation",
+        artifact_type="migration_plan",
+        content=result,
+        content_text=str(result.get("migration_plan", "")),
+        created_by="ui-user",
+    )
+    return result
 

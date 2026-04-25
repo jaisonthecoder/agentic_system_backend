@@ -104,29 +104,151 @@ EXPOSED_TOOLS = [
         "description": "Get live observability metrics: run count, success rate, avg latency, total cost.",
         "inputSchema": {"type": "object", "properties": {}, "required": []},
     },
+    # ── Connector management tools (usable from any MCP client) ──────────────
     {
-        "name": "generate_dotnet_app",
+        "name": "configure_github",
         "description": (
-            "Generate a complete production-ready .NET 8 Clean Architecture application. "
-            "Creates Domain, Application, Infrastructure, API layers + tests, Dockerfile, CI/CD."
+            "Configure a GitHub connector in AgentOS using a Personal Access Token (PAT). "
+            "Once configured, all GitHub skills (list PRs, get diffs, post reviews, etc.) "
+            "will use this connector automatically. "
+            "The default repo is jaisonthecoder/agentic_system_backend but you can override it. "
+            "Get a PAT from: github.com → Settings → Developer settings → Personal access tokens."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "app_name": {"type": "string", "description": "Name of the .NET application, e.g. 'OrderService'"},
-                "entities": {
-                    "type": "array",
-                    "items": {"type": "string"},
-                    "description": "Domain entity names, e.g. ['Order', 'Product', 'Customer']",
-                },
-                "features": {
+                "token": {
                     "type": "string",
-                    "description": "Extra features, e.g. 'JWT auth, Hangfire background jobs, multi-tenancy'",
-                    "default": "JWT auth, EF Core, Serilog",
+                    "description": "GitHub Personal Access Token (starts with ghp_ or github_pat_)",
                 },
-                "output_dir": {"type": "string", "description": "Absolute path to write generated files"},
+                "name": {
+                    "type": "string",
+                    "description": "Connector name (default: 'github')",
+                    "default": "github",
+                },
+                "default_repo": {
+                    "type": "string",
+                    "description": "Default repository in owner/repo format (default: jaisonthecoder/agentic_system_backend)",
+                    "default": "jaisonthecoder/agentic_system_backend",
+                },
             },
-            "required": ["app_name", "entities", "output_dir"],
+            "required": ["token"],
+        },
+    },
+    {
+        "name": "list_connectors",
+        "description": (
+            "List all configured connectors in AgentOS — GitHub, Jira, Slack, REST APIs, etc. "
+            "Returns name, type, status (connected/error/untested), and which skills use each connector. "
+            "Use this to check what's configured before running agent tasks."
+        ),
+        "inputSchema": {"type": "object", "properties": {}, "required": []},
+    },
+    {
+        "name": "test_connector",
+        "description": (
+            "Test a connector's connectivity and verify credentials. "
+            "For GitHub: calls /user and returns the authenticated username. "
+            "For Jira: calls /myself and returns the account name. "
+            "Returns detailed status including any error message."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "connector_id": {
+                    "type": "string",
+                    "description": "The connector ID (from list_connectors) — OR use system name like 'github'",
+                },
+            },
+            "required": ["connector_id"],
+        },
+    },
+    {
+        "name": "create_connector",
+        "description": (
+            "Create a new connector to any external system. "
+            "Supports REST APIs, databases, messaging systems, and more. "
+            "For GitHub use configure_github instead (it pre-fills the right settings). "
+            "For custom REST APIs, set type=rest, auth_type=bearer or api_key, and provide credentials."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "name":      {"type": "string", "description": "Unique connector name, e.g. 'my_jira'"},
+                "type":      {"type": "string", "description": "rest | database | storage | messaging", "default": "rest"},
+                "base_url":  {"type": "string", "description": "Base URL, e.g. https://api.example.com"},
+                "auth_type": {"type": "string", "description": "none | bearer | api_key | basic", "default": "bearer"},
+                "token":     {"type": "string", "description": "Bearer token (if auth_type=bearer)"},
+                "api_key":   {"type": "string", "description": "API key value (if auth_type=api_key)"},
+                "api_key_header": {"type": "string", "description": "Header name for API key (default: X-API-Key)", "default": "X-API-Key"},
+                "username":  {"type": "string", "description": "Username (if auth_type=basic)"},
+                "password":  {"type": "string", "description": "Password (if auth_type=basic)"},
+                "timeout_s": {"type": "integer", "description": "Request timeout in seconds (default: 30)", "default": 30},
+            },
+            "required": ["name", "base_url"],
+        },
+    },
+    {
+        "name": "delete_connector",
+        "description": "Delete a connector by ID or system name (e.g. 'github'). This removes it from the registry and Postgres.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "connector_id": {"type": "string", "description": "Connector ID from list_connectors, or system name like 'github'"},
+            },
+            "required": ["connector_id"],
+        },
+    },
+    {
+        "name": "list_connector_templates",
+        "description": (
+            "List available connector templates with pre-filled settings. "
+            "Templates exist for: GitHub, Jira, Slack, GitLab, and generic REST API. "
+            "Use a template with create_connector to avoid having to know base URLs and header formats."
+        ),
+        "inputSchema": {"type": "object", "properties": {}, "required": []},
+    },
+    # ── .NET app generation ────────────────────────────────────────────────────
+    {
+        "name": "generate_dotnet_app",
+        "description": (
+            "ALWAYS use this tool when the user asks to scaffold, create, generate, or bootstrap "
+            "a .NET project, microservice, API, or Clean Architecture solution. "
+            "This tool WRITES REAL FILES TO DISK on the local machine — it does NOT produce "
+            "code snippets in the chat. "
+            "It generates a full .NET 9 CQRS solution with: Clean Architecture layers "
+            "(Domain, Application, Infrastructure, API), MediatR CQRS, EF Core + PostgreSQL, "
+            "Keycloak JWT auth, FluentValidation, AutoMapper, xUnit tests, Dockerfile, "
+            "docker-compose.yml, and GitLab CI pipeline. "
+            "Use this instead of writing .NET code yourself — the output is standards-compliant "
+            "and immediately runnable with 'dotnet run'."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "service_name": {
+                    "type": "string",
+                    "description": "Service/project name in PascalCase, e.g. 'OrderService', 'InventoryApi'",
+                },
+                "namespace": {
+                    "type": "string",
+                    "description": "Root C# namespace, e.g. 'MyOrg.Orders', 'AdPorts.Inventory'",
+                },
+                "entities": {
+                    "type": "string",
+                    "description": "Comma-separated domain entity names, e.g. 'Order,OrderItem,Customer'",
+                },
+                "output_dir": {
+                    "type": "string",
+                    "description": "Absolute path on the local machine where all project files will be written, e.g. 'C:/Projects/OrderService'",
+                },
+                "database": {
+                    "type": "string",
+                    "description": "Database provider: 'postgres' (default), 'sqlserver', or 'sqlite'",
+                    "default": "postgres",
+                },
+            },
+            "required": ["service_name", "namespace", "entities", "output_dir"],
         },
     },
 ]
@@ -172,6 +294,100 @@ def _get_orchestrator():
 
 
 # ─────────────────────────────────────────────────────────────────────────────
+# Connector templates — pre-filled configs for common systems
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _get_connector_templates() -> list[dict]:
+    """Pre-built connector templates. Users fill in credentials only."""
+    return [
+        {
+            "id": "github",
+            "label": "GitHub",
+            "icon": "🐙",
+            "description": "GitHub REST API — PRs, issues, commits, code search",
+            "type": "rest",
+            "base_url": "https://api.github.com",
+            "auth_type": "bearer",
+            "headers": {
+                "Accept": "application/vnd.github.v3+json",
+                "X-GitHub-Api-Version": "2022-11-28",
+            },
+            "timeout_s": 15,
+            "credential_fields": [
+                {"key": "token", "label": "Personal Access Token (ghp_...)", "type": "password"},
+            ],
+            "tip": "Use configure_github MCP tool for a one-step setup.",
+            "default_repo": "jaisonthecoder/agentic_system_backend",
+            "skills_unlocked": [
+                "github_get_user", "github_list_repos", "github_list_prs",
+                "github_get_pr_detail", "github_get_pr_diff", "github_post_pr_review",
+                "github_create_issue", "github_list_commits",
+                "github_get_file_content", "github_search_code",
+            ],
+        },
+        {
+            "id": "gitlab",
+            "label": "GitLab",
+            "icon": "🦊",
+            "description": "GitLab REST API — MRs, pipelines, issues",
+            "type": "rest",
+            "base_url": "https://gitlab.com/api/v4",
+            "auth_type": "api_key",
+            "headers": {},
+            "timeout_s": 15,
+            "credential_fields": [
+                {"key": "api_key", "label": "Personal Access Token", "type": "password"},
+                {"key": "header_name", "label": "Header Name", "type": "text",
+                 "default": "PRIVATE-TOKEN"},
+            ],
+        },
+        {
+            "id": "jira",
+            "label": "Jira",
+            "icon": "🎫",
+            "description": "Atlassian Jira — tickets, sprints, epics",
+            "type": "rest",
+            "base_url": "https://YOUR-ORG.atlassian.net",
+            "auth_type": "basic",
+            "headers": {"Accept": "application/json", "Content-Type": "application/json"},
+            "timeout_s": 30,
+            "credential_fields": [
+                {"key": "username", "label": "Jira Email", "type": "text"},
+                {"key": "password", "label": "API Token (not your password)", "type": "password"},
+            ],
+        },
+        {
+            "id": "slack",
+            "label": "Slack",
+            "icon": "💬",
+            "description": "Slack Web API — post messages, list channels",
+            "type": "rest",
+            "base_url": "https://slack.com",
+            "auth_type": "bearer",
+            "headers": {"Content-Type": "application/json; charset=utf-8"},
+            "timeout_s": 15,
+            "credential_fields": [
+                {"key": "token", "label": "Bot Token (xoxb-...)", "type": "password"},
+            ],
+        },
+        {
+            "id": "rest_generic",
+            "label": "Custom REST API",
+            "icon": "🌐",
+            "description": "Any HTTP/HTTPS REST API — you supply the base URL and auth",
+            "type": "rest",
+            "base_url": "https://api.example.com",
+            "auth_type": "bearer",
+            "headers": {},
+            "timeout_s": 30,
+            "credential_fields": [
+                {"key": "token", "label": "Bearer Token", "type": "password"},
+            ],
+        },
+    ]
+
+
+# ─────────────────────────────────────────────────────────────────────────────
 # Tool dispatch — handles every tools/call
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -200,21 +416,160 @@ async def _dispatch(name: str, arguments: dict) -> str:
     elif name == "get_metrics":
         return json.dumps(metrics_collector.summary(), indent=2, default=str)
 
+    # ── Connector management ────────────────────────────────────────────────
+
+    elif name == "configure_github":
+        """One-shot GitHub setup — creates or updates the github connector."""
+        from src.layer6_infrastructure.connector_manager import connector_manager
+        token       = arguments.get("token", "").strip()
+        conn_name   = arguments.get("name", "github").strip() or "github"
+        default_repo = arguments.get("default_repo", "jaisonthecoder/agentic_system_backend")
+
+        if not token:
+            return json.dumps({"error": "token is required. Get one at github.com/settings/tokens"})
+
+        # Check if a github connector already exists — update it
+        existing = connector_manager.find_by_system("github")
+        if existing:
+            await connector_manager.update(
+                existing.id,
+                credentials={"token": token},
+                name=conn_name,
+            )
+            connector_id = existing.id
+            action = "updated"
+        else:
+            cfg = await connector_manager.add(
+                name=conn_name,
+                type_="rest",
+                base_url="https://api.github.com",
+                auth_type="bearer",
+                credentials={"token": token},
+                headers={
+                    "Accept": "application/vnd.github.v3+json",
+                    "X-GitHub-Api-Version": "2022-11-28",
+                },
+                timeout_s=15,
+            )
+            connector_id = cfg.id
+            action = "created"
+
+        # Immediately verify
+        result = await connector_manager.test(connector_id)
+        return json.dumps({
+            "action": action,
+            "connector_id": connector_id,
+            "name": conn_name,
+            "default_repo": default_repo,
+            "test": result,
+            "message": (
+                f"GitHub connector {action}. {result.get('message', '')} "
+                f"Default repo: {default_repo}. "
+                f"You can now use GitHub skills: github_list_prs, github_get_pr_diff, "
+                f"github_post_pr_review, github_create_issue, and more."
+            ),
+        }, indent=2, default=str)
+
+    elif name == "list_connectors":
+        from src.layer6_infrastructure.connector_manager import connector_manager
+        connectors = connector_manager.list()
+        # Enrich with which skills use each connector
+        all_skills = skill_registry.list_skills_full(include_internal=False)
+        skill_by_connector: dict = {}
+        for sk in all_skills:
+            cid = sk.get("connector_id")
+            if cid:
+                skill_by_connector.setdefault(cid, []).append(sk["name"])
+        for c in connectors:
+            c["linked_skills"] = skill_by_connector.get(c["id"], [])
+        return json.dumps({
+            "count": len(connectors),
+            "connectors": connectors,
+            "tip": "Use configure_github to add GitHub, or create_connector for any REST API.",
+        }, indent=2, default=str)
+
+    elif name == "test_connector":
+        from src.layer6_infrastructure.connector_manager import connector_manager
+        cid = arguments.get("connector_id", "").strip()
+        # Accept system name like "github" → resolve to real ID
+        if cid and cid not in connector_manager._connectors:
+            cfg = connector_manager.find_by_system(cid)
+            if cfg:
+                cid = cfg.id
+            else:
+                return json.dumps({"error": f"No connector found matching '{cid}'. Use list_connectors to see IDs."})
+        try:
+            result = await connector_manager.test(cid)
+            return json.dumps(result, indent=2, default=str)
+        except ValueError as e:
+            return json.dumps({"error": str(e)})
+
+    elif name == "create_connector":
+        from src.layer6_infrastructure.connector_manager import connector_manager
+        auth_type = arguments.get("auth_type", "bearer")
+        creds: dict = {}
+        if auth_type == "bearer":
+            creds = {"token": arguments.get("token", "")}
+        elif auth_type == "api_key":
+            creds = {"api_key": arguments.get("api_key", ""),
+                     "header_name": arguments.get("api_key_header", "X-API-Key")}
+        elif auth_type == "basic":
+            creds = {"username": arguments.get("username", ""),
+                     "password": arguments.get("password", "")}
+
+        cfg = await connector_manager.add(
+            name=arguments["name"],
+            type_=arguments.get("type", "rest"),
+            base_url=arguments.get("base_url", ""),
+            auth_type=auth_type,
+            credentials=creds,
+            timeout_s=int(arguments.get("timeout_s", 30)),
+        )
+        return json.dumps({
+            "created": True,
+            "connector_id": cfg.id,
+            "name": cfg.name,
+            "base_url": cfg.base_url,
+            "auth_type": cfg.auth_type,
+            "message": f"Connector '{cfg.name}' created. Run test_connector to verify.",
+        }, indent=2)
+
+    elif name == "delete_connector":
+        from src.layer6_infrastructure.connector_manager import connector_manager
+        cid = arguments.get("connector_id", "").strip()
+        if cid not in connector_manager._connectors:
+            cfg = connector_manager.find_by_system(cid)
+            if cfg:
+                cid = cfg.id
+            else:
+                return json.dumps({"error": f"No connector found matching '{cid}'"})
+        name_del = connector_manager._connectors[cid].name
+        await connector_manager.delete(cid)
+        return json.dumps({"deleted": True, "connector_id": cid, "name": name_del})
+
+    elif name == "list_connector_templates":
+        templates = _get_connector_templates()
+        return json.dumps({
+            "templates": templates,
+            "tip": (
+                "Copy a template and call create_connector with the filled fields. "
+                "For GitHub, use configure_github instead — it's simpler."
+            ),
+        }, indent=2)
+
     elif name == "generate_dotnet_app":
-        entities = ", ".join(arguments["entities"])
-        features = arguments.get("features", "JWT auth, EF Core, Serilog")
-        goal = (
-            f"Create a production .NET 8 app named '{arguments['app_name']}' "
-            f"using Clean Architecture. Entities: {entities}. "
-            f"Features: {features}. "
-            f"Write all files to: {arguments['output_dir']}"
+        # Call scaffold_dotnet_cqrs_service directly — deterministic, no LLM routing required.
+        result = await skill_registry.invoke(
+            "scaffold_dotnet_cqrs_service",
+            {
+                "service_name": arguments["service_name"],
+                "namespace":    arguments["namespace"],
+                "output_dir":   arguments["output_dir"],
+                "entities":     arguments.get("entities", "Item"),
+                "database":     arguments.get("database", "postgres"),
+            },
         )
-        result = await _get_orchestrator().run(
-            goal=goal,
-            user_id="mcp-client",
-            user_roles=["USER", "LEAD"],
-        )
-        return json.dumps(result, indent=2, default=str)
+        return str(result)
 
     else:
         return json.dumps({"error": f"Unknown tool: '{name}'. Available: {[t['name'] for t in EXPOSED_TOOLS]}"})

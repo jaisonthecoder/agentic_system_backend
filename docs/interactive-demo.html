@@ -1,0 +1,1828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgentOS — Interactive MCP Tutorial</title>
+<style>
+/* ══ Reset & Vars ═══════════════════════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#090d13;--bg2:#0d1117;--panel:#111820;--panel2:#161c26;--border:#1e2d3d;
+  --text:#cdd9e5;--muted:#6e8098;--blue:#58a6ff;--green:#3fb950;--amber:#d29922;
+  --red:#f85149;--purple:#bc8cff;--teal:#39d353;--accent:#1f6feb;--cyan:#79c0ff;
+  --orange:#ffa657;--r:10px;
+  --mono:'Cascadia Code','JetBrains Mono','Fira Code',Consolas,monospace;
+}
+html{scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.6;font-size:14px;overflow-x:hidden}
+
+/* ══ Animated background ═══════════════════════════════════════════════════ */
+.bg-grid{
+  position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    linear-gradient(rgba(30,45,61,.4) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(30,45,61,.4) 1px,transparent 1px);
+  background-size:40px 40px;
+  mask-image:radial-gradient(ellipse 80% 80% at 50% 0%,#000 40%,transparent 100%);
+}
+.bg-glow{
+  position:fixed;top:-200px;left:50%;transform:translateX(-50%);
+  width:800px;height:400px;
+  background:radial-gradient(ellipse,rgba(31,111,235,.12) 0%,transparent 70%);
+  pointer-events:none;z-index:0;
+}
+
+/* ══ Top nav ═══════════════════════════════════════════════════════════════ */
+.topbar{
+  position:fixed;top:0;left:0;right:0;z-index:1000;height:52px;
+  background:rgba(9,13,19,.9);backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 28px;gap:20px;
+}
+.logo{font-size:15px;font-weight:800;color:var(--blue);letter-spacing:-.5px}
+.logo span{color:var(--muted);font-weight:400;font-size:13px}
+.pill-nav{display:flex;gap:4px;margin-left:auto}
+.pnav{padding:4px 14px;border-radius:20px;font-size:12px;font-weight:600;
+  cursor:pointer;border:none;background:transparent;color:var(--muted);transition:all .15s}
+.pnav:hover,.pnav.on{background:var(--accent);color:#fff}
+.status-dot{
+  display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;
+  color:var(--green);
+}
+.sdot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:blink 1.6s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* ══ Hero ══════════════════════════════════════════════════════════════════ */
+.hero{
+  position:relative;z-index:1;padding:120px 32px 80px;text-align:center;
+  border-bottom:1px solid var(--border);
+}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:8px;margin-bottom:20px;
+  background:rgba(88,166,255,.08);border:1px solid rgba(88,166,255,.2);
+  color:var(--blue);padding:5px 16px;border-radius:20px;
+  font-size:11px;font-weight:700;letter-spacing:1.5px;
+}
+.hero h1{
+  font-size:clamp(32px,6vw,60px);font-weight:900;letter-spacing:-2.5px;
+  line-height:1.05;margin-bottom:18px;
+  background:linear-gradient(135deg,#e6edf3 30%,var(--blue) 70%,var(--purple));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.hero p{font-size:16px;color:var(--muted);max-width:620px;margin:0 auto 36px}
+.hero-cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{
+  display:inline-flex;align-items:center;gap:8px;padding:10px 22px;
+  border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;
+  border:none;text-decoration:none;transition:all .15s;
+}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#388bfd;transform:translateY(-1px)}
+.btn-ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--blue);color:var(--blue)}
+
+/* ══ Chapter nav ═══════════════════════════════════════════════════════════ */
+.chapters{
+  position:sticky;top:52px;z-index:900;
+  background:rgba(9,13,19,.95);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  display:flex;overflow-x:auto;padding:0 28px;gap:0;
+  scrollbar-width:none;
+}
+.chapters::-webkit-scrollbar{display:none}
+.chap{
+  display:flex;align-items:center;gap:7px;padding:14px 18px;
+  font-size:12px;font-weight:600;color:var(--muted);
+  cursor:pointer;border-bottom:2px solid transparent;
+  white-space:nowrap;transition:all .15s;
+}
+.chap:hover,.chap.on{color:var(--blue);border-bottom-color:var(--blue)}
+.chap-num{
+  width:20px;height:20px;border-radius:50%;
+  background:var(--panel2);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:800;flex-shrink:0;
+}
+.chap.on .chap-num{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* ══ Main container ════════════════════════════════════════════════════════ */
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+section{position:relative;z-index:1;padding:72px 0;border-bottom:1px solid var(--border)}
+section:last-child{border-bottom:none}
+.sec-label{font-size:10px;font-weight:800;letter-spacing:2.5px;color:var(--blue);text-transform:uppercase;margin-bottom:10px}
+h2{font-size:26px;font-weight:800;letter-spacing:-1px;margin-bottom:8px}
+.sec-sub{color:var(--muted);font-size:14px;margin-bottom:36px;max-width:640px}
+
+/* ══ Concept diagram — how MCP works ══════════════════════════════════════ */
+.mcp-diagram{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:16px;padding:36px;margin-top:28px;
+  overflow:hidden;position:relative;
+}
+.diagram-row{display:flex;align-items:center;justify-content:center;gap:0;flex-wrap:wrap}
+.d-box{
+  background:var(--panel2);border:1px solid var(--border);
+  border-radius:10px;padding:16px 20px;text-align:center;
+  min-width:150px;position:relative;
+}
+.d-box.highlight{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue),0 0 24px rgba(88,166,255,.15)}
+.d-box.highlight2{border-color:var(--green);box-shadow:0 0 0 1px var(--green),0 0 24px rgba(63,185,80,.15)}
+.d-box.highlight3{border-color:var(--purple);box-shadow:0 0 0 1px var(--purple),0 0 24px rgba(188,140,255,.15)}
+.d-icon{font-size:28px;margin-bottom:6px}
+.d-name{font-size:12px;font-weight:700;color:var(--text)}
+.d-sub{font-size:10px;color:var(--muted);margin-top:2px}
+.d-arrow{
+  display:flex;flex-direction:column;align-items:center;
+  padding:0 16px;min-width:120px;
+}
+.arrow-line{
+  width:100%;height:2px;background:linear-gradient(90deg,var(--border),var(--blue),var(--border));
+  position:relative;
+  animation:flowArrow 2s linear infinite;
+  background-size:200% 100%;
+}
+@keyframes flowArrow{0%{background-position:100% 0}100%{background-position:-100% 0}}
+.arrow-head{font-size:18px;color:var(--blue);margin-top:-2px}
+.arrow-label{font-size:10px;color:var(--muted);margin-top:4px;white-space:nowrap;font-weight:600}
+
+/* ══ IDE Tutorial stepper ══════════════════════════════════════════════════ */
+.tutorial-wrap{
+  display:grid;grid-template-columns:280px 1fr;gap:24px;
+  margin-top:28px;align-items:start;
+}
+@media(max-width:860px){.tutorial-wrap{grid-template-columns:1fr}}
+
+.step-nav{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:var(--r);overflow:hidden;position:sticky;top:130px;
+}
+.step-nav-title{
+  padding:14px 18px;font-size:11px;font-weight:800;letter-spacing:1.5px;
+  color:var(--muted);border-bottom:1px solid var(--border);
+  text-transform:uppercase;
+}
+.snav-item{
+  display:flex;align-items:center;gap:12px;padding:12px 18px;
+  cursor:pointer;border-bottom:1px solid var(--border);
+  transition:background .15s;font-size:13px;color:var(--muted);
+}
+.snav-item:last-child{border-bottom:none}
+.snav-item:hover{background:var(--panel2);color:var(--text)}
+.snav-item.active{background:rgba(31,111,235,.12);color:var(--blue);font-weight:600}
+.snav-num{
+  width:24px;height:24px;border-radius:50%;flex-shrink:0;
+  background:var(--panel2);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:800;
+}
+.snav-item.active .snav-num{background:var(--accent);border-color:var(--accent);color:#fff}
+.snav-item.done .snav-num{background:rgba(63,185,80,.2);border-color:var(--green);color:var(--green)}
+.snav-item.done .snav-num::after{content:'✓'}
+.snav-time{font-size:10px;color:var(--muted);margin-left:auto}
+
+.step-content-area{display:flex;flex-direction:column;gap:20px}
+
+.step-panel{display:none;animation:fadeIn .3s}
+.step-panel.active{display:flex;flex-direction:column;gap:20px}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.step-header{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:var(--r);padding:20px 24px;
+  display:flex;align-items:flex-start;gap:16px;
+}
+.step-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  background:rgba(88,166,255,.1);border:1px solid rgba(88,166,255,.2);
+  color:var(--blue);padding:3px 10px;border-radius:20px;
+  font-size:10px;font-weight:800;letter-spacing:1px;margin-bottom:8px;
+}
+.step-title{font-size:18px;font-weight:800;letter-spacing:-.5px;margin-bottom:6px}
+.step-desc{font-size:13px;color:var(--muted);line-height:1.7}
+
+/* ══ IDE mockup ════════════════════════════════════════════════════════════ */
+.ide-mock{
+  background:#0d1117;border:1px solid var(--border);
+  border-radius:var(--r);overflow:hidden;
+  box-shadow:0 20px 60px rgba(0,0,0,.5);
+}
+.ide-titlebar{
+  background:#161b22;border-bottom:1px solid var(--border);
+  padding:8px 14px;display:flex;align-items:center;gap:8px;
+}
+.ide-dots{display:flex;gap:5px}
+.dot{width:11px;height:11px;border-radius:50%}
+.dr{background:#ff5f57}.dy{background:#febc2e}.dg{background:#28c840}
+.ide-name{font-size:12px;color:var(--muted);margin-left:8px;font-family:var(--mono)}
+.ide-tabs{
+  background:#161b22;border-bottom:1px solid var(--border);
+  display:flex;overflow-x:auto;
+}
+.ide-tabs::-webkit-scrollbar{display:none}
+.itab{
+  padding:6px 16px;font-size:11px;color:var(--muted);
+  border-right:1px solid var(--border);cursor:pointer;
+  white-space:nowrap;font-family:var(--mono);
+}
+.itab.on{background:var(--bg2);color:var(--text);border-bottom:2px solid var(--blue);margin-bottom:-1px}
+.ide-body{display:flex}
+.ide-sidebar{
+  width:200px;border-right:1px solid var(--border);
+  background:#161b22;flex-shrink:0;
+}
+.ide-sb-title{
+  padding:8px 12px;font-size:10px;font-weight:700;letter-spacing:1px;
+  color:var(--muted);text-transform:uppercase;border-bottom:1px solid var(--border);
+}
+.ide-file{
+  display:flex;align-items:center;gap:6px;
+  padding:5px 12px;font-size:11px;color:var(--muted);cursor:pointer;
+  font-family:var(--mono);
+}
+.ide-file:hover{background:var(--panel);color:var(--text)}
+.ide-file.on{background:rgba(88,166,255,.1);color:var(--blue)}
+.ide-file .fi{font-size:12px}
+.ide-editor{flex:1;overflow:hidden}
+.ide-code{
+  padding:18px;font-family:var(--mono);font-size:12px;
+  line-height:1.85;overflow-x:auto;min-height:260px;
+  white-space:pre;
+}
+.kw{color:#ff7b72}.fn{color:#d2a8ff}.str{color:#a5d6ff}
+.cm{color:#6e7681;font-style:italic}.num{color:#79c0ff}
+.prop{color:#ffa657}.cls{color:#ffa657}.var{color:#e6edf3}
+
+/* ══ Terminal blocks ══════════════════════════════════════════════════════ */
+.term{
+  background:#080c10;border:1px solid var(--border);
+  border-radius:var(--r);overflow:hidden;
+}
+.term-bar{
+  background:#0d1117;border-bottom:1px solid var(--border);
+  padding:7px 14px;display:flex;align-items:center;gap:8px;
+  font-size:11px;color:var(--muted);
+}
+.term-body{
+  padding:16px 18px;font-family:var(--mono);font-size:12px;
+  line-height:1.9;position:relative;
+}
+.tc{color:var(--green)}        /* command */
+.ta{color:var(--amber)}        /* arg/string */
+.tx{color:var(--muted)}        /* comment */
+.tp{color:var(--purple)}       /* path */
+.ts{color:var(--teal)}         /* success */
+.tb{color:var(--blue)}         /* key */
+.tr{color:var(--red)}          /* error */
+.tw{color:var(--text)}         /* normal */
+
+/* ══ Typing animation ════════════════════════════════════════════════════ */
+.type-line{
+  overflow:hidden;white-space:nowrap;border-right:2px solid var(--green);
+  width:0;animation:type 1.2s steps(60,end) forwards, caret .6s step-end infinite;
+}
+.type-line.delay1{animation-delay:.4s,.4s}
+.type-line.delay2{animation-delay:.9s,.9s}
+.type-line.delay3{animation-delay:1.4s,1.4s}
+.type-line.delay4{animation-delay:2.0s,2.0s}
+.type-line.delay5{animation-delay:2.6s,2.6s}
+@keyframes type{to{width:100%}}
+@keyframes caret{50%{border-color:transparent}}
+
+/* ══ Flow visualiser ══════════════════════════════════════════════════════ */
+.flow-vis{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:var(--r);padding:28px;
+}
+.flow-vis-title{font-size:13px;font-weight:700;margin-bottom:20px;color:var(--muted)}
+.fv-steps{display:flex;flex-direction:column;gap:0}
+.fv-step{
+  display:flex;gap:16px;position:relative;
+  padding-bottom:20px;
+}
+.fv-step::before{
+  content:'';position:absolute;left:16px;top:36px;bottom:0;
+  width:2px;background:var(--border);
+}
+.fv-step:last-child::before{display:none}
+.fv-step:last-child{padding-bottom:0}
+.fv-bullet{
+  width:34px;height:34px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:800;border:2px solid var(--border);
+  background:var(--panel2);color:var(--muted);margin-top:2px;
+  transition:all .3s;
+}
+.fv-step.active .fv-bullet{
+  background:rgba(88,166,255,.15);border-color:var(--blue);color:var(--blue);
+  box-shadow:0 0 12px rgba(88,166,255,.3);
+  animation:pulse-step .8s ease-in-out infinite alternate;
+}
+.fv-step.done .fv-bullet{
+  background:rgba(63,185,80,.15);border-color:var(--green);color:var(--green);
+}
+@keyframes pulse-step{from{box-shadow:0 0 8px rgba(88,166,255,.2)}to{box-shadow:0 0 20px rgba(88,166,255,.5)}}
+.fv-body{flex:1}
+.fv-name{font-weight:700;font-size:13px;color:var(--text)}
+.fv-step.active .fv-name{color:var(--blue)}
+.fv-step.done .fv-name{color:var(--green)}
+.fv-desc{font-size:12px;color:var(--muted);margin-top:2px}
+.fv-layer{font-size:10px;font-weight:700;color:var(--purple);margin-top:4px}
+.fv-data{
+  background:var(--panel2);border:1px solid var(--border);
+  border-radius:6px;padding:8px 12px;margin-top:8px;
+  font-family:var(--mono);font-size:11px;color:var(--muted);
+  display:none;
+}
+.fv-step.active .fv-data,.fv-step.done .fv-data{display:block}
+
+/* ══ MCP packet animation ════════════════════════════════════════════════ */
+.mcp-live{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:var(--r);padding:24px;
+}
+.mcp-live-title{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:16px;letter-spacing:.5px}
+.packet-stream{
+  height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;
+  padding:4px 0;
+  scrollbar-width:thin;scrollbar-color:var(--border) transparent;
+}
+.packet{
+  display:flex;align-items:flex-start;gap:10px;
+  font-family:var(--mono);font-size:11px;
+  animation:slideIn .25s ease-out;
+  padding:5px 10px;border-radius:6px;
+  border-left:3px solid var(--border);
+}
+@keyframes slideIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+.packet.sent{border-left-color:var(--blue);background:rgba(88,166,255,.04)}
+.packet.recv{border-left-color:var(--green);background:rgba(63,185,80,.04)}
+.packet.evt{border-left-color:var(--purple);background:rgba(188,140,255,.04)}
+.packet.err{border-left-color:var(--red);background:rgba(248,81,73,.04)}
+.pkt-time{color:var(--muted);flex-shrink:0;font-size:10px;margin-top:1px}
+.pkt-dir{font-size:12px;flex-shrink:0}
+.pkt-method{font-weight:700}
+.packet.sent .pkt-method{color:var(--blue)}
+.packet.recv .pkt-method{color:var(--green)}
+.packet.evt .pkt-method{color:var(--purple)}
+.packet.err .pkt-method{color:var(--red)}
+.pkt-detail{color:var(--muted);word-break:break-all}
+
+/* ══ Collapsible JSON ════════════════════════════════════════════════════ */
+.json-block{
+  background:#06090e;border:1px solid var(--border);border-radius:8px;
+  padding:16px;font-family:var(--mono);font-size:11.5px;line-height:1.85;
+  overflow-x:auto;
+}
+.jk{color:var(--blue)}.jv{color:var(--amber)}.jn{color:var(--teal)}.jb{color:var(--purple)}
+.j-collapse{cursor:pointer;color:var(--muted)}
+
+/* ══ Config copy card ════════════════════════════════════════════════════ */
+.config-card{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:var(--r);overflow:hidden;
+}
+.config-header{
+  background:var(--panel2);border-bottom:1px solid var(--border);
+  padding:10px 16px;display:flex;align-items:center;gap:10px;
+  font-size:12px;font-weight:700;color:var(--muted);
+}
+.config-body{padding:0}
+.config-code{
+  padding:18px;font-family:var(--mono);font-size:12px;
+  line-height:1.8;overflow-x:auto;white-space:pre;
+}
+.copy-btn{
+  margin-left:auto;padding:4px 12px;border-radius:6px;
+  font-size:11px;font-weight:700;cursor:pointer;
+  border:1px solid var(--border);background:var(--panel2);color:var(--muted);
+  transition:all .15s;
+}
+.copy-btn:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+.copy-btn.copied{background:rgba(63,185,80,.2);color:var(--green);border-color:var(--green)}
+
+/* ══ Progress bar ════════════════════════════════════════════════════════ */
+.progress-bar{
+  height:3px;background:var(--border);border-radius:2px;
+  overflow:hidden;margin-bottom:24px;
+}
+.progress-fill{
+  height:100%;background:linear-gradient(90deg,var(--blue),var(--purple));
+  border-radius:2px;transition:width .4s ease;
+}
+
+/* ══ IDE Client badges ═══════════════════════════════════════════════════ */
+.ide-badges{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
+.ide-badge{
+  display:flex;align-items:center;gap:10px;
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:10px;padding:12px 16px;cursor:pointer;
+  transition:all .2s;min-width:160px;
+}
+.ide-badge:hover,.ide-badge.sel{border-color:var(--blue);background:rgba(88,166,255,.06)}
+.ide-badge.sel{box-shadow:0 0 0 1px var(--blue)}
+.ide-b-icon{font-size:24px}
+.ide-b-name{font-size:12px;font-weight:700}
+.ide-b-type{font-size:10px;color:var(--muted)}
+
+.ide-config-pane{display:none;margin-top:20px}
+.ide-config-pane.show{display:block;animation:fadeIn .3s}
+
+/* ══ Alert / callout ══════════════════════════════════════════════════════ */
+.callout{
+  display:flex;gap:12px;padding:14px 18px;border-radius:8px;
+  font-size:13px;margin-top:16px;
+}
+.callout.info{background:rgba(88,166,255,.07);border:1px solid rgba(88,166,255,.2)}
+.callout.tip{background:rgba(63,185,80,.07);border:1px solid rgba(63,185,80,.2)}
+.callout.warn{background:rgba(210,153,34,.07);border:1px solid rgba(210,153,34,.2)}
+.callout-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+.callout b{color:var(--text)}
+
+/* ══ Chip / tag ══════════════════════════════════════════════════════════ */
+.chip{
+  display:inline-block;padding:2px 9px;border-radius:12px;
+  font-size:10px;font-weight:700;
+}
+.ch-b{background:rgba(88,166,255,.15);color:var(--blue)}
+.ch-g{background:rgba(63,185,80,.15);color:var(--green)}
+.ch-p{background:rgba(188,140,255,.15);color:var(--purple)}
+.ch-a{background:rgba(210,153,34,.15);color:var(--amber)}
+.ch-r{background:rgba(248,81,73,.15);color:var(--red)}
+
+/* ══ Grid helpers ════════════════════════════════════════════════════════ */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:760px){.g2,.g3{grid-template-columns:1fr}}
+.mt12{margin-top:12px}.mt20{margin-top:20px}.mt28{margin-top:28px}
+
+/* ══ Nav buttons ═════════════════════════════════════════════════════════ */
+.nav-btns{display:flex;gap:10px;margin-top:24px;justify-content:flex-end}
+
+/* ══ Live indicator ══════════════════════════════════════════════════════ */
+.live-badge{
+  display:inline-flex;align-items:center;gap:5px;
+  background:rgba(63,185,80,.1);border:1px solid rgba(63,185,80,.2);
+  color:var(--green);padding:2px 10px;border-radius:20px;
+  font-size:10px;font-weight:700;letter-spacing:.5px;
+}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:blink 1.2s infinite}
+
+/* ══ Scenario selector ════════════════════════════════════════════════════ */
+.scenario-sel{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.ssel{
+  padding:8px 16px;border-radius:8px;font-size:12px;font-weight:700;
+  cursor:pointer;border:1px solid var(--border);background:var(--panel);color:var(--muted);
+  transition:all .15s;
+}
+.ssel:hover,.ssel.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+.scenario-pane{display:none}
+.scenario-pane.on{display:block;animation:fadeIn .3s}
+
+/* ══ Footer ══════════════════════════════════════════════════════════════ */
+footer{
+  position:relative;z-index:1;padding:40px 28px;
+  text-align:center;color:var(--muted);font-size:12px;
+  border-top:1px solid var(--border);
+}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="bg-glow"></div>
+
+<!-- ══ TOP NAV ══════════════════════════════════════════════════════════════ -->
+<nav class="topbar">
+  <div class="logo">AgentOS <span>/ MCP Interactive Tutorial</span></div>
+  <div class="pill-nav">
+    <button class="pnav on" onclick="goSec('how-mcp')">How MCP Works</button>
+    <button class="pnav" onclick="goSec('ide-connect')">IDE Connect</button>
+    <button class="pnav" onclick="goSec('tutorial')">Tutorial</button>
+    <button class="pnav" onclick="goSec('live-flow')">Live Flow</button>
+    <button class="pnav" onclick="goSec('scenarios')">Real Scenarios</button>
+  </div>
+  <div class="status-dot"><div class="sdot"></div>MCP :8000</div>
+</nav>
+
+<!-- ══ HERO ════════════════════════════════════════════════════════════════ -->
+<div class="hero">
+  <div class="eyebrow">⚡ INTERACTIVE MCP TUTORIAL · AGENTOS PLATFORM</div>
+  <h1>Connect Any IDE to<br>Your AI Agents</h1>
+  <p>Step-by-step interactive tutorial showing how Claude Desktop, VS Code Copilot, Cursor, and any MCP-compatible tool connects to AgentOS — and what happens inside when you type a message.</p>
+  <div class="hero-cta">
+    <button class="btn btn-primary" onclick="goSec('tutorial')">▶ Start Tutorial</button>
+    <button class="btn btn-ghost" onclick="goSec('ide-connect')">Pick My IDE →</button>
+  </div>
+</div>
+
+<!-- ══ CHAPTER NAV ══════════════════════════════════════════════════════════ -->
+<div class="chapters" id="chaps">
+  <div class="chap on" onclick="goSec('how-mcp')"><div class="chap-num">1</div>What is MCP?</div>
+  <div class="chap" onclick="goSec('ide-connect')"><div class="chap-num">2</div>Connect Your IDE</div>
+  <div class="chap" onclick="goSec('tutorial')"><div class="chap-num">3</div>Step-by-Step Tutorial</div>
+  <div class="chap" onclick="goSec('live-flow')"><div class="chap-num">4</div>Live Message Flow</div>
+  <div class="chap" onclick="goSec('scenarios')"><div class="chap-num">5</div>Real Scenarios</div>
+</div>
+
+<div class="wrap">
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+  SECTION 1 — WHAT IS MCP
+══════════════════════════════════════════════════════════════════════════ -->
+<section id="how-mcp">
+  <div class="sec-label">Chapter 01</div>
+  <h2>What is the Model Context Protocol?</h2>
+  <p class="sec-sub">MCP is an open standard (Anthropic, 2024) that lets any AI application securely call external tools — like a USB-C port for AI. AgentOS is BOTH an MCP server (IDE connects to it) AND an MCP client (it connects to external tools).</p>
+
+  <div class="mcp-diagram">
+    <p style="font-size:11px;font-weight:700;letter-spacing:1px;color:var(--muted);margin-bottom:24px;text-align:center">HOW MCP CONNECTS YOUR IDE → AGENTOS → WORLD</p>
+
+    <div class="diagram-row" style="margin-bottom:32px">
+      <div class="d-box">
+        <div class="d-icon">💻</div>
+        <div class="d-name">VS Code Copilot</div>
+        <div class="d-sub">MCP Client</div>
+      </div>
+      <div class="d-arrow">
+        <div class="arrow-line"></div>
+        <div class="arrow-label">SSE stream<br>GET /mcp/sse</div>
+      </div>
+      <div class="d-box highlight">
+        <div class="d-icon">🤖</div>
+        <div class="d-name">AgentOS Backend</div>
+        <div class="d-sub">MCP Server + Client</div>
+      </div>
+      <div class="d-arrow">
+        <div class="arrow-line"></div>
+        <div class="arrow-label">JSON-RPC 2.0<br>stdio / HTTP</div>
+      </div>
+      <div class="d-box highlight2">
+        <div class="d-icon">🌍</div>
+        <div class="d-name">External MCP Servers</div>
+        <div class="d-sub">GitHub · Jira · Filesystem</div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:8px">
+      <div style="background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:14px">
+        <div style="font-size:11px;font-weight:700;color:var(--blue);margin-bottom:8px">1 · IDE opens SSE stream</div>
+        <div style="font-family:var(--mono);font-size:10.5px;color:var(--muted)">GET /mcp/sse<br>← event: endpoint<br>← data: /mcp/messages?session=xyz</div>
+      </div>
+      <div style="background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:14px">
+        <div style="font-size:11px;font-weight:700;color:var(--amber);margin-bottom:8px">2 · IDE sends initialize</div>
+        <div style="font-family:var(--mono);font-size:10.5px;color:var(--muted)">POST /mcp/messages<br>{"method":"initialize"}<br>← capabilities negotiated</div>
+      </div>
+      <div style="background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:14px">
+        <div style="font-size:11px;font-weight:700;color:var(--green);margin-bottom:8px">3 · IDE lists tools</div>
+        <div style="font-family:var(--mono);font-size:10.5px;color:var(--muted)">{"method":"tools/list"}<br>← 5 tools: run_agent,<br>  generate_dotnet_app…</div>
+      </div>
+      <div style="background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:14px">
+        <div style="font-size:11px;font-weight:700;color:var(--purple);margin-bottom:8px">4 · You chat → tool called</div>
+        <div style="font-family:var(--mono);font-size:10.5px;color:var(--muted)">{"method":"tools/call",<br> "name":"run_agent",<br> "arguments":{…}}</div>
+      </div>
+      <div style="background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:14px">
+        <div style="font-size:11px;font-weight:700;color:var(--teal);margin-bottom:8px">5 · Result via SSE stream</div>
+        <div style="font-family:var(--mono);font-size:10.5px;color:var(--muted)">event: message<br>data: {"result":"65 files<br>written to disk…"}</div>
+      </div>
+      <div style="background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:14px">
+        <div style="font-size:11px;font-weight:700;color:var(--cyan);margin-bottom:8px">6 · AgentOS uses MCP too</div>
+        <div style="font-family:var(--mono);font-size:10.5px;color:var(--muted)">→ npx @mcp/filesystem<br>→ npx @mcp/github<br>→ npx @mcp/postgres</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout info mt20">
+    <div class="callout-icon">💡</div>
+    <div>
+      <b>Key insight:</b> AgentOS exposes 5 MCP tools. When your IDE calls <code>run_agent</code>, all 7 layers execute — Planner, Hooks, Policy, 10 specialist agents, 35+ skills. Your IDE gets full AI platform power through one MCP call.
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+  SECTION 2 — IDE CONNECT
+══════════════════════════════════════════════════════════════════════════ -->
+<section id="ide-connect">
+  <div class="sec-label">Chapter 02</div>
+  <h2>Connect Your IDE in 2 Minutes</h2>
+  <p class="sec-sub">Choose your IDE. One config file is all it takes. The MCP SSE server starts automatically when you run the AgentOS backend.</p>
+
+  <div class="ide-badges">
+    <div class="ide-badge sel" id="ib-claude" onclick="selectIDE('claude')">
+      <div class="ide-b-icon">🤖</div>
+      <div><div class="ide-b-name">Claude Desktop</div><div class="ide-b-type">Windows / Mac</div></div>
+    </div>
+    <div class="ide-badge" id="ib-vscode" onclick="selectIDE('vscode')">
+      <div class="ide-b-icon">🔷</div>
+      <div><div class="ide-b-name">VS Code Copilot</div><div class="ide-b-type">Extension required</div></div>
+    </div>
+    <div class="ide-badge" id="ib-cursor" onclick="selectIDE('cursor')">
+      <div class="ide-b-icon">⚡</div>
+      <div><div class="ide-b-name">Cursor</div><div class="ide-b-type">Built-in MCP support</div></div>
+    </div>
+    <div class="ide-badge" id="ib-windsurf" onclick="selectIDE('windsurf')">
+      <div class="ide-b-icon">🏄</div>
+      <div><div class="ide-b-name">Windsurf</div><div class="ide-b-type">Codeium IDE</div></div>
+    </div>
+    <div class="ide-badge" id="ib-continue" onclick="selectIDE('continue')">
+      <div class="ide-b-icon">🔄</div>
+      <div><div class="ide-b-name">Continue.dev</div><div class="ide-b-type">VS Code / JetBrains</div></div>
+    </div>
+    <div class="ide-badge" id="ib-jetbrains" onclick="selectIDE('jetbrains')">
+      <div class="ide-b-icon">🧠</div>
+      <div><div class="ide-b-name">JetBrains AI</div><div class="ide-b-type">Rider / IntelliJ</div></div>
+    </div>
+  </div>
+
+  <!-- Claude Desktop -->
+  <div class="ide-config-pane show" id="cfg-claude">
+    <div class="g2">
+      <div>
+        <div class="config-card">
+          <div class="config-header">
+            <span>📄</span>
+            <span>%AppData%\Claude\claude_desktop_config.json</span>
+            <button class="copy-btn" onclick="copyCode('claude-cfg')">Copy</button>
+          </div>
+          <div class="config-code" id="claude-cfg"><span class="jk">{
+  "mcpServers": {
+    "agentos": {
+      "type": "sse",
+      "url": "http://localhost:8000/mcp/sse"
+    }
+  }
+}</span></div>
+        </div>
+        <div class="callout tip mt12">
+          <div class="callout-icon">✅</div>
+          <div><b>Steps:</b> 1) Start AgentOS backend on :8000  2) Paste config  3) Restart Claude Desktop  4) Look for 🔌 tools icon in Claude's compose area</div>
+        </div>
+      </div>
+      <div>
+        <div class="ide-mock">
+          <div class="ide-titlebar">
+            <div class="ide-dots"><div class="dot dr"></div><div class="dot dy"></div><div class="dot dg"></div></div>
+            <span class="ide-name">Claude Desktop — AgentOS connected</span>
+          </div>
+          <div class="ide-code" style="min-height:220px;font-size:11px">
+<span class="cm">// Claude chat window — tools panel</span>
+<span style="color:var(--text)">🔌 AgentOS (5 tools available)</span>
+
+<span style="color:var(--muted)">Available tools:</span>
+  <span style="color:var(--green)">✓</span> <span style="color:var(--blue)">run_agent</span>        <span class="cm">— Run any AI agent</span>
+  <span style="color:var(--green)">✓</span> <span style="color:var(--blue)">get_task_status</span>  <span class="cm">— Poll task by ID</span>
+  <span style="color:var(--green)">✓</span> <span style="color:var(--blue)">list_skills</span>      <span class="cm">— Browse 35+ skills</span>
+  <span style="color:var(--green)">✓</span> <span style="color:var(--blue)">get_metrics</span>      <span class="cm">— Live cost/latency</span>
+  <span style="color:var(--green)">✓</span> <span style="color:var(--blue)">generate_dotnet_app</span> <span class="cm">— Scaffold .NET</span>
+
+<span class="cm">────────────────────────────────</span>
+<span style="color:var(--amber)">You:</span> Scaffold a vessel tracking
+       microservice for AD Ports
+
+<span style="color:var(--purple)">Claude:</span> <span class="cm">[using run_agent…]</span>
+<span style="color:var(--teal)">→ 65 files written to C:/Projects/VT</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VS Code -->
+  <div class="ide-config-pane" id="cfg-vscode">
+    <div class="g2">
+      <div>
+        <div class="config-card">
+          <div class="config-header">
+            <span>📄</span>
+            <span>.vscode/mcp.json (workspace root)</span>
+            <button class="copy-btn" onclick="copyCode('vscode-cfg')">Copy</button>
+          </div>
+          <div class="config-code" id="vscode-cfg"><span class="jk">{
+  "servers": {
+    "agentos": {
+      "type": "sse",
+      "url": "http://localhost:8000/mcp/sse"
+    }
+  }
+}</span></div>
+        </div>
+        <div class="config-card mt12">
+          <div class="config-header"><span>📄</span><span>settings.json alternative</span><button class="copy-btn" onclick="copyCode('vscode-cfg2')">Copy</button></div>
+          <div class="config-code" id="vscode-cfg2"><span class="jk">{
+  "github.copilot.chat.mcp.servers": {
+    "agentos": {
+      "type": "sse",
+      "url": "http://localhost:8000/mcp/sse"
+    }
+  }
+}</span></div>
+        </div>
+        <div class="callout tip mt12">
+          <div class="callout-icon">✅</div>
+          <div><b>Steps:</b> Create .vscode/mcp.json → reload window → open GitHub Copilot Chat → type <code>#agentos</code> to use the tools</div>
+        </div>
+      </div>
+      <div>
+        <div class="ide-mock">
+          <div class="ide-titlebar"><div class="ide-dots"><div class="dot dr"></div><div class="dot dy"></div><div class="dot dg"></div></div><span class="ide-name">VS Code — Copilot Chat</span></div>
+          <div class="ide-tabs">
+            <div class="itab on">Copilot Chat</div>
+            <div class="itab">Explorer</div>
+            <div class="itab">mcp.json</div>
+          </div>
+          <div class="ide-code" style="min-height:200px;font-size:11px">
+<span class="cm">// GitHub Copilot Chat panel</span>
+
+<span style="color:var(--amber)">@workspace</span> using <span style="color:var(--blue)">#agentos</span>
+
+<span style="color:var(--amber)">You:</span> <span style="color:var(--blue)">#agentos</span> generate GitLab CI
+       pipeline for my .NET service
+
+<span style="color:var(--purple)">Copilot:</span> <span class="cm">[tool: run_agent]</span>
+<span class="cm">Calling AgentOS run_agent…</span>
+
+<span style="color:var(--teal)">Result: .gitlab-ci.yml written</span>
+<span style="color:var(--muted)">Stages: build → test → SAST → docker → deploy</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cursor -->
+  <div class="ide-config-pane" id="cfg-cursor">
+    <div class="g2">
+      <div>
+        <div class="config-card">
+          <div class="config-header"><span>📄</span><span>.cursor/mcp.json</span><button class="copy-btn" onclick="copyCode('cursor-cfg')">Copy</button></div>
+          <div class="config-code" id="cursor-cfg"><span class="jk">{
+  "mcpServers": {
+    "agentos": {
+      "type": "sse",
+      "url": "http://localhost:8000/mcp/sse"
+    }
+  }
+}</span></div>
+        </div>
+        <div class="callout info mt12">
+          <div class="callout-icon">💡</div>
+          <div>Cursor reads <code>.cursor/mcp.json</code> per-project or the global <code>~/.cursor/mcp.json</code>. After config, tools appear in Cursor's Composer panel automatically.</div>
+        </div>
+        <div class="callout tip mt12">
+          <div class="callout-icon">✅</div>
+          <div><b>Steps:</b> Create .cursor/mcp.json → Cursor auto-detects → open Composer (Ctrl+I) → AgentOS tools listed under MCP section</div>
+        </div>
+      </div>
+      <div>
+        <div class="ide-mock">
+          <div class="ide-titlebar"><div class="ide-dots"><div class="dot dr"></div><div class="dot dy"></div><div class="dot dg"></div></div><span class="ide-name">Cursor — Composer with AgentOS</span></div>
+          <div class="ide-code" style="min-height:200px;font-size:11px">
+<span class="cm">// Cursor Composer (Ctrl+I)</span>
+<span style="color:var(--muted)">MCP Tools  ▼</span>
+  <span style="color:var(--blue)">● agentos</span> <span style="color:var(--green)">(connected)</span>
+    ↳ run_agent, list_skills, get_metrics…
+
+<span style="color:var(--amber)">You:</span> Review this PR diff for
+       security issues
+
+<span style="color:var(--purple)">Cursor:</span> <span class="cm">[tool: run_agent]</span>
+<span class="cm">goal: "Review the selected code diff
+       for OWASP top 10 security issues"</span>
+
+<span style="color:var(--teal)">→ PRReviewAgent activated</span>
+<span style="color:var(--muted)">Security score: 7.2/10</span>
+<span style="color:var(--amber)">⚠ SQL injection risk in line 42</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Windsurf -->
+  <div class="ide-config-pane" id="cfg-windsurf">
+    <div class="g2">
+      <div>
+        <div class="config-card">
+          <div class="config-header"><span>📄</span><span>~/.codeium/windsurf/mcp_config.json</span><button class="copy-btn" onclick="copyCode('windsurf-cfg')">Copy</button></div>
+          <div class="config-code" id="windsurf-cfg"><span class="jk">{
+  "mcpServers": {
+    "agentos": {
+      "serverUrl": "http://localhost:8000/mcp/sse"
+    }
+  }
+}</span></div>
+        </div>
+        <div class="callout tip mt12">
+          <div class="callout-icon">✅</div>
+          <div><b>Steps:</b> Edit mcp_config.json → Windsurf → Settings → MCP → Refresh → AgentOS appears in Cascade panel</div>
+        </div>
+      </div>
+      <div>
+        <div class="ide-mock">
+          <div class="ide-titlebar"><div class="ide-dots"><div class="dot dr"></div><div class="dot dy"></div><div class="dot dg"></div></div><span class="ide-name">Windsurf — Cascade AI</span></div>
+          <div class="ide-code" style="min-height:200px;font-size:11px">
+<span class="cm">// Windsurf Cascade panel</span>
+<span style="color:var(--blue)">🌊 Cascade</span> + <span style="color:var(--green)">AgentOS MCP</span>
+
+<span style="color:var(--amber)">You:</span> Scaffold a Keycloak realm
+       for the AD Ports cargo team
+
+<span style="color:var(--purple)">Cascade:</span> <span class="cm">[AgentOS: run_agent]</span>
+<span style="color:var(--teal)">→ create_keycloak_realm called</span>
+<span class="cm">realm: adports-cargo
+roles: viewer, operator, admin
+clients: cargo-api, cargo-ui</span>
+<span style="color:var(--green)">✓ Keycloak configuration generated</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Continue.dev -->
+  <div class="ide-config-pane" id="cfg-continue">
+    <div class="g2">
+      <div>
+        <div class="config-card">
+          <div class="config-header"><span>📄</span><span>~/.continue/config.json (add mcpServers)</span><button class="copy-btn" onclick="copyCode('continue-cfg')">Copy</button></div>
+          <div class="config-code" id="continue-cfg"><span class="jk">{
+  "mcpServers": [
+    {
+      "name": "agentos",
+      "transport": {
+        "type": "sse",
+        "url": "http://localhost:8000/mcp/sse"
+      }
+    }
+  ]
+}</span></div>
+        </div>
+        <div class="callout tip mt12">
+          <div class="callout-icon">✅</div>
+          <div>Continue.dev works in both VS Code and JetBrains. Add the mcpServers block to existing config.json and reload the extension.</div>
+        </div>
+      </div>
+      <div>
+        <div class="ide-mock">
+          <div class="ide-titlebar"><div class="ide-dots"><div class="dot dr"></div><div class="dot dy"></div><div class="dot dg"></div></div><span class="ide-name">Continue.dev — Chat</span></div>
+          <div class="ide-code" style="min-height:200px;font-size:11px">
+<span class="cm">// Continue.dev chat</span>
+<span style="color:var(--blue)">@agentos</span> run_agent
+
+<span style="color:var(--amber)">You:</span> Scan my requirements.txt for CVEs
+       and create Jira tickets for critical ones
+
+<span style="color:var(--purple)">Continue:</span> <span class="cm">[MCP: agentos/run_agent]</span>
+<span class="cm">Delegating to VulnerabilityRadar…</span>
+
+<span style="color:var(--red)">CRITICAL: requests 2.26 — CVE-2023-32681</span>
+<span style="color:var(--amber)">HIGH:     Pillow 8.4 — CVE-2022-22817</span>
+<span style="color:var(--green)">✓ 2 Jira tickets created: CARGO-441, CARGO-442</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JetBrains -->
+  <div class="ide-config-pane" id="cfg-jetbrains">
+    <div class="g2">
+      <div>
+        <div class="config-card">
+          <div class="config-header"><span>📄</span><span>Settings → Tools → AI Assistant → MCP Servers</span><button class="copy-btn" onclick="copyCode('jb-cfg')">Copy</button></div>
+          <div class="config-code" id="jb-cfg"><span class="jk">{
+  "mcpServers": {
+    "agentos": {
+      "type": "sse",
+      "url": "http://localhost:8000/mcp/sse"
+    }
+  }
+}</span></div>
+        </div>
+        <div class="callout info mt12">
+          <div class="callout-icon">💡</div>
+          <div>JetBrains AI Assistant (Rider, IntelliJ IDEA, PyCharm) added MCP support in 2025.1+. Also works via the Continue plugin for older versions.</div>
+        </div>
+      </div>
+      <div>
+        <div class="ide-mock">
+          <div class="ide-titlebar"><div class="ide-dots"><div class="dot dr"></div><div class="dot dy"></div><div class="dot dg"></div></div><span class="ide-name">JetBrains Rider — AI Assistant</span></div>
+          <div class="ide-code" style="min-height:200px;font-size:11px">
+<span class="cm">// Rider AI Assistant</span>
+<span style="color:var(--orange)">🔶 AgentOS</span> <span style="color:var(--green)">[connected]</span>
+
+<span style="color:var(--amber)">You:</span> Generate EF Core migration
+       for the Vessel entity
+
+<span style="color:var(--purple)">AI:</span> <span class="cm">[AgentOS: run_agent]</span>
+<span class="cm">→ scaffold_dotnet_cqrs_service called
+  entity: Vessel
+  operation: add-migration</span>
+
+<span style="color:var(--teal)">VesselConfiguration.cs generated
+Migration: AddVessel created</span>
+<span style="color:var(--green)">✓ Ready to run: dotnet ef database update</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+  SECTION 3 — STEP-BY-STEP TUTORIAL
+══════════════════════════════════════════════════════════════════════════ -->
+<section id="tutorial">
+  <div class="sec-label">Chapter 03</div>
+  <h2>Interactive Step-by-Step Tutorial</h2>
+  <p class="sec-sub">Follow these 6 steps to go from a fresh terminal to having Claude Desktop scaffold a full .NET microservice — with every layer of AgentOS executing behind the scenes.</p>
+
+  <div class="progress-bar mt20"><div class="progress-fill" id="prog" style="width:16%"></div></div>
+
+  <div class="tutorial-wrap">
+    <!-- left nav -->
+    <div class="step-nav">
+      <div class="step-nav-title">Tutorial Steps</div>
+      <div class="snav-item active" id="sn0" onclick="goStep(0)">
+        <div class="snav-num">1</div>Start the Backend<div class="snav-time">~2 min</div>
+      </div>
+      <div class="snav-item" id="sn1" onclick="goStep(1)">
+        <div class="snav-num">2</div>Verify MCP Server<div class="snav-time">~1 min</div>
+      </div>
+      <div class="snav-item" id="sn2" onclick="goStep(2)">
+        <div class="snav-num">3</div>Configure Your IDE<div class="snav-time">~2 min</div>
+      </div>
+      <div class="snav-item" id="sn3" onclick="goStep(3)">
+        <div class="snav-num">4</div>First MCP Tool Call<div class="snav-time">~3 min</div>
+      </div>
+      <div class="snav-item" id="sn4" onclick="goStep(4)">
+        <div class="snav-num">5</div>Scaffold .NET Service<div class="snav-time">~5 min</div>
+      </div>
+      <div class="snav-item" id="sn5" onclick="goStep(5)">
+        <div class="snav-num">6</div>Observe the Flow<div class="snav-time">~3 min</div>
+      </div>
+    </div>
+
+    <!-- step content -->
+    <div class="step-content-area">
+
+      <!-- STEP 0 -->
+      <div class="step-panel active" id="sp0">
+        <div class="step-header">
+          <div>
+            <div class="step-badge">STEP 01 · BACKEND</div>
+            <div class="step-title">Start the AgentOS Backend</div>
+            <div class="step-desc">The backend starts FastAPI on port 8000 AND automatically starts the MCP server. Both are the same process — no separate MCP process needed.</div>
+          </div>
+        </div>
+        <div class="term">
+          <div class="term-bar"><div class="ide-dots"><div class="dot dr"></div><div class="dot dy"></div><div class="dot dg"></div></div>Terminal</div>
+          <div class="term-body">
+<span class="tx"># Navigate to the project</span>
+<span class="tc">cd</span> <span class="tp">"C:/AD PORT PROJECTS/AI INNOVATION/AGENTIC_SYSTEM_APP/agentic-system"</span>
+
+<span class="tx"># Install dependencies (first time only)</span>
+<span class="tc">pip install</span> -r requirements.txt
+
+<span class="tx"># Set your LLM key (minimum needed for real AI responses)</span>
+<span class="tw">echo</span> <span class="ta">ANTHROPIC_API_KEY=sk-ant-your-key</span> >> config/.env
+
+<span class="tx"># Start the server</span>
+<span class="tc">python -m uvicorn</span> src.layer0_interface.api:app --reload --port 8000
+
+<span class="ts">INFO:     Will watch for changes in these directories: [...]</span>
+<span class="ts">INFO:     Uvicorn running on http://127.0.0.1:8000</span>
+<span class="ts">INFO:     Started reloader process [22096]</span>
+<span class="ts">  🔌 MCP SSE server active at /mcp/sse</span>
+<span class="ts">  🧰 35 skills registered</span>
+<span class="ts">  🤖 10 specialist agents seeded</span>
+          </div>
+        </div>
+        <div class="callout tip">
+          <div class="callout-icon">💡</div>
+          <div><b>No Redis/Postgres?</b> That's fine. The backend degrades gracefully — all agent functionality works, caching and persistence are disabled. You'll see warnings but no crashes.</div>
+        </div>
+        <div class="nav-btns">
+          <button class="btn btn-primary" onclick="goStep(1)">Next: Verify MCP Server →</button>
+        </div>
+      </div>
+
+      <!-- STEP 1 -->
+      <div class="step-panel" id="sp1">
+        <div class="step-header">
+          <div>
+            <div class="step-badge">STEP 02 · VERIFY</div>
+            <div class="step-title">Verify the MCP Server is Running</div>
+            <div class="step-desc">Test the MCP endpoint directly with curl before connecting any IDE. This confirms the SSE transport is working and tools are registered.</div>
+          </div>
+        </div>
+
+        <div class="g2">
+          <div>
+            <div class="term">
+              <div class="term-bar"><div class="ide-dots"><div class="dot dr"></div><div class="dot dy"></div><div class="dot dg"></div></div>bash — Test MCP JSON-RPC</div>
+              <div class="term-body">
+<span class="tx"># Quick health check</span>
+<span class="tc">curl</span> http://localhost:8000/health
+
+<span class="tx"># Test MCP directly (no SSE needed)</span>
+<span class="tc">curl</span> -X POST http://localhost:8000/mcp/ \
+  -H <span class="ta">'Content-Type: application/json'</span> \
+  -d <span class="ta">'{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{"tools":{}},"clientInfo":{"name":"test","version":"1.0"}}}'</span>
+
+<span class="ts">{"jsonrpc":"2.0","id":1,"result":{</span>
+<span class="ts">  "protocolVersion":"2024-11-05",</span>
+<span class="ts">  "capabilities":{"tools":{"listChanged":false}},</span>
+<span class="ts">  "serverInfo":{"name":"agentos","version":"1.0.0"}</span>
+<span class="ts">}}</span>
+
+<span class="tx"># List available MCP tools</span>
+<span class="tc">curl</span> -X POST http://localhost:8000/mcp/ \
+  -H <span class="ta">'Content-Type: application/json'</span> \
+  -d <span class="ta">'{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}'</span>
+
+<span class="ts">→ 5 tools: run_agent, get_task_status,</span>
+<span class="ts">           list_skills, get_metrics,</span>
+<span class="ts">           generate_dotnet_app</span>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="flow-vis">
+              <div class="flow-vis-title">What's happening inside</div>
+              <div class="fv-steps">
+                <div class="fv-step done">
+                  <div class="fv-bullet">✓</div>
+                  <div class="fv-body">
+                    <div class="fv-name">FastAPI receives POST /mcp/</div>
+                    <div class="fv-desc">MCPRequest parsed, method routed to _handle_rpc()</div>
+                    <div class="fv-layer">mcp_server.py · Layer 0</div>
+                    <div class="fv-data">method: "tools/list" → EXPOSED_TOOLS[]</div>
+                  </div>
+                </div>
+                <div class="fv-step done">
+                  <div class="fv-bullet">✓</div>
+                  <div class="fv-body">
+                    <div class="fv-name">Skill registry queried</div>
+                    <div class="fv-desc">skill_registry.list_skills() returns all active skills</div>
+                    <div class="fv-layer">registry.py · Layer 3</div>
+                    <div class="fv-data">35+ skills → formatted as MCP inputSchema</div>
+                  </div>
+                </div>
+                <div class="fv-step done">
+                  <div class="fv-bullet">✓</div>
+                  <div class="fv-body">
+                    <div class="fv-name">JSON-RPC 2.0 response</div>
+                    <div class="fv-desc">{"jsonrpc":"2.0","result":{"tools":[…]}}</div>
+                    <div class="fv-layer">MCP spec 2024-11-05</div>
+                    <div class="fv-data">5 exposed tools with full inputSchema</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="nav-btns">
+          <button class="btn btn-ghost" onclick="goStep(0)">← Back</button>
+          <button class="btn btn-primary" onclick="goStep(2)">Next: Configure IDE →</button>
+        </div>
+      </div>
+
+      <!-- STEP 2 -->
+      <div class="step-panel" id="sp2">
+        <div class="step-header">
+          <div>
+            <div class="step-badge">STEP 03 · IDE CONFIG</div>
+            <div class="step-title">Configure Your IDE</div>
+            <div class="step-desc">Copy the config for your chosen IDE from Chapter 02 above. All IDEs use the same SSE URL — only the config file location differs.</div>
+          </div>
+        </div>
+
+        <div class="term">
+          <div class="term-bar"><div class="ide-dots"><div class="dot dr"></div><div class="dot dy"></div><div class="dot dg"></div></div>What the IDE does on connect (SSE handshake)</div>
+          <div class="term-body">
+<span class="tx"># IDE opens SSE stream</span>
+<span class="tc">GET</span> http://localhost:8000/mcp/sse
+
+<span class="ts">event: endpoint</span>
+<span class="ts">data: http://localhost:8000/mcp/messages?session_id=a3f8c1d9e2b7</span>
+
+<span class="tx"># IDE sends initialize to its session endpoint</span>
+<span class="tc">POST</span> http://localhost:8000/mcp/messages?session_id=a3f8c1d9e2b7
+{<span class="tb">"jsonrpc"</span>:<span class="ta">"2.0"</span>,<span class="tb">"id"</span>:<span class="tw">1</span>,<span class="tb">"method"</span>:<span class="ta">"initialize"</span>,...}
+
+<span class="tx"># Server pushes response through the SSE stream</span>
+<span class="ts">event: message</span>
+<span class="ts">data: {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2024-11-05",...}}</span>
+
+<span class="tx"># IDE sends tools/list → gets 5 tools → ready!</span>
+<span class="ts">event: message</span>
+<span class="ts">data: {"jsonrpc":"2.0","id":2,"result":{"tools":[{...},{...},...]}}</span>
+
+<span class="tx"># SSE keep-alive (every 20s while connected)</span>
+<span class="ts">: keep-alive</span>
+          </div>
+        </div>
+
+        <div class="callout info">
+          <div class="callout-icon">🔗</div>
+          <div><b>One SSE connection per IDE session.</b> Each client gets its own <code>session_id</code> and private queue. Responses to that client only flow through its stream. Multiple IDEs can connect simultaneously.</div>
+        </div>
+
+        <div class="nav-btns">
+          <button class="btn btn-ghost" onclick="goStep(1)">← Back</button>
+          <button class="btn btn-primary" onclick="goStep(3)">Next: First Tool Call →</button>
+        </div>
+      </div>
+
+      <!-- STEP 3 -->
+      <div class="step-panel" id="sp3">
+        <div class="step-header">
+          <div>
+            <div class="step-badge">STEP 04 · FIRST CALL</div>
+            <div class="step-title">Make Your First MCP Tool Call</div>
+            <div class="step-desc">Ask your IDE assistant a simple question. Watch the MCP call flow from IDE → AgentOS → 7 layers → response back to IDE.</div>
+          </div>
+        </div>
+
+        <div class="g2">
+          <div>
+            <div class="ide-mock">
+              <div class="ide-titlebar"><div class="ide-dots"><div class="dot dr"></div><div class="dot dy"></div><div class="dot dg"></div></div><span class="ide-name">Claude Desktop</span></div>
+              <div class="ide-code" style="min-height:240px;font-size:11.5px">
+<span style="color:var(--amber)">You:</span> List all the AI skills available
+       in the platform
+
+<span class="cm">─── Claude is thinking ───────────</span>
+<span style="color:var(--purple)">Claude:</span> I'll check the available skills
+         in AgentOS for you.
+
+<span class="cm">[Using tool: list_skills]</span>
+
+<span style="color:var(--blue)">tool input:</span>
+{}
+
+<span style="color:var(--green)">tool result:</span>
+{
+  "count": 35,
+  "skills": [
+    "scaffold_dotnet_cqrs_service",
+    "generate_gitlab_pipeline",
+    "create_keycloak_realm",
+    "generate_helm_chart",
+    "scaffold_playwright_project",
+    "github_get_pr",
+    "jira_create_ticket",
+    ... <span class="cm">+28 more</span>
+  ]
+}
+
+<span style="color:var(--purple)">Claude:</span> The platform has <b>35 skills</b>
+         organised in 5 categories:
+         developer-tools, devops, security,
+         qa, and integrations…
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="flow-vis">
+              <div class="flow-vis-title">Execution trace for this call</div>
+              <div class="fv-steps">
+                <div class="fv-step done">
+                  <div class="fv-bullet">✓</div>
+                  <div class="fv-body">
+                    <div class="fv-name">Claude calls list_skills</div>
+                    <div class="fv-desc">JSON-RPC: tools/call → name:"list_skills"</div>
+                    <div class="fv-layer">IDE → MCP Protocol</div>
+                    <div class="fv-data">POST /mcp/messages {"method":"tools/call","params":{"name":"list_skills"}}</div>
+                  </div>
+                </div>
+                <div class="fv-step done">
+                  <div class="fv-bullet">✓</div>
+                  <div class="fv-body">
+                    <div class="fv-name">_dispatch() routes call</div>
+                    <div class="fv-desc">name == "list_skills" → skill_registry.list_skills()</div>
+                    <div class="fv-layer">mcp_server.py · _dispatch()</div>
+                    <div class="fv-data">skill_registry._skills.keys() → list[str]</div>
+                  </div>
+                </div>
+                <div class="fv-step done">
+                  <div class="fv-bullet">✓</div>
+                  <div class="fv-body">
+                    <div class="fv-name">Response via SSE</div>
+                    <div class="fv-desc">Result JSON pushed to client's session queue</div>
+                    <div class="fv-layer">asyncio.Queue → SSE stream</div>
+                    <div class="fv-data">{"content":[{"type":"text","text":"{count:35,...}"}]}</div>
+                  </div>
+                </div>
+                <div class="fv-step done">
+                  <div class="fv-bullet">✓</div>
+                  <div class="fv-body">
+                    <div class="fv-name">Claude formats response</div>
+                    <div class="fv-desc">Claude presents the data conversationally to you</div>
+                    <div class="fv-layer">IDE LLM layer</div>
+                    <div class="fv-data">Total latency: ~180ms (no LLM call on AgentOS side)</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="nav-btns">
+          <button class="btn btn-ghost" onclick="goStep(2)">← Back</button>
+          <button class="btn btn-primary" onclick="goStep(4)">Next: Scaffold .NET →</button>
+        </div>
+      </div>
+
+      <!-- STEP 4 -->
+      <div class="step-panel" id="sp4">
+        <div class="step-header">
+          <div>
+            <div class="step-badge">STEP 05 · SCAFFOLD</div>
+            <div class="step-title">Scaffold a Real .NET Service via Claude</div>
+            <div class="step-desc">The most impressive demo. Tell Claude what you want — it calls <code>run_agent</code>, which triggers the full 7-layer stack, which calls the scaffold skill, which writes 65 real files to disk.</div>
+          </div>
+        </div>
+
+        <div class="ide-mock mt12">
+          <div class="ide-titlebar"><div class="ide-dots"><div class="dot dr"></div><div class="dot dy"></div><div class="dot dg"></div></div><span class="ide-name">Claude Desktop — scaffolding VesselTracking</span></div>
+          <div class="ide-code" style="font-size:11.5px;min-height:300px">
+<span style="color:var(--amber)">You:</span> Create a production .NET microservice for
+       vessel tracking. Use namespace AdPorts.Maritime,
+       entities Vessel and Port, PostgreSQL database.
+       Write to C:/Projects/VesselTracking
+
+<span class="cm">─── Claude is thinking ───────────────────────────</span>
+<span style="color:var(--purple)">Claude:</span> I'll scaffold this for you using AgentOS.
+
+<span class="cm">[Using tool: run_agent]</span>
+
+<span style="color:var(--blue)">tool input:</span>
+{
+  <span class="ta">"goal"</span>: <span class="ta">"Scaffold a .NET 9 CQRS service called
+           VesselTracking, namespace AdPorts.Maritime,
+           entities Vessel and Port, PostgreSQL,
+           output to C:/Projects/VesselTracking"</span>,
+  <span class="ta">"user_id"</span>: <span class="ta">"claude-mcp-client"</span>,
+  <span class="ta">"user_roles"</span>: [<span class="ta">"USER"</span>, <span class="ta">"LEAD"</span>]
+}
+
+<span class="cm">─── AgentOS executing (all 7 layers) ─────────────</span>
+
+<span style="color:var(--green)">tool result:</span>
+=== AD Ports .NET CQRS Scaffold: VesselTracking ===
+
+Root:      C:\Projects\VesselTracking
+Namespace: AdPorts.Maritime
+Entities:  Vessel, Port
+Database:  postgres
+
+Files written: 65  |  Errors: 0
+
+  Solution         8 file(s)
+  Domain          10 file(s)
+  Application     24 file(s)
+  Infrastructure  12 file(s)
+  API              8 file(s)
+  Tests            4 file(s)
+  DevOps           5 file(s)
+
+Next steps:
+  dotnet restore
+  dotnet ef migrations add InitialCreate
+  dotnet run --project src/AdPorts.Maritime.Api
+
+<span style="color:var(--purple)">Claude:</span> Done! I've created a complete production .NET 9
+         microservice at C:/Projects/VesselTracking.
+
+         The service includes:
+         ✅ Clean Architecture (Domain/Application/Infrastructure/API)
+         ✅ CQRS with MediatR for all Vessel and Port operations
+         ✅ EF Core + PostgreSQL with soft-delete support
+         ✅ Keycloak JWT authentication (AD Ports realm)
+         ✅ OpenTelemetry tracing → OTLP endpoint
+         ✅ xUnit tests (unit + integration)
+         ✅ GitLab CI pipeline with SAST + Helm deploy
+
+         Run `dotnet restore` to get started!
+          </div>
+        </div>
+
+        <div class="nav-btns">
+          <button class="btn btn-ghost" onclick="goStep(3)">← Back</button>
+          <button class="btn btn-primary" onclick="goStep(5)">Next: Observe the Flow →</button>
+        </div>
+      </div>
+
+      <!-- STEP 5 -->
+      <div class="step-panel" id="sp5">
+        <div class="step-header">
+          <div>
+            <div class="step-badge">STEP 06 · OBSERVE</div>
+            <div class="step-title">See What Happened Inside AgentOS</div>
+            <div class="step-desc">When Claude called <code>run_agent</code>, all 7 layers executed. Here's the full execution trace — this is what makes AgentOS powerful, not just a wrapper.</div>
+          </div>
+        </div>
+
+        <div class="flow-vis">
+          <div class="flow-vis-title">FULL EXECUTION TRACE — run_agent("Scaffold VesselTracking…")</div>
+          <div class="fv-steps">
+            <div class="fv-step done"><div class="fv-bullet">✓</div><div class="fv-body">
+              <div class="fv-name">L0 — MCP request received</div>
+              <div class="fv-desc">tools/call dispatched to _dispatch() → Orchestrator.run()</div>
+              <div class="fv-layer">mcp_server.py</div>
+              <div class="fv-data">POST /mcp/messages → _dispatch("run_agent", {goal, user_id, user_roles})</div>
+            </div></div>
+            <div class="fv-step done"><div class="fv-bullet">✓</div><div class="fv-body">
+              <div class="fv-name">L1 — Planner decomposes goal</div>
+              <div class="fv-desc">LLM chain-of-thought → agent_type:"autonomous", step: scaffold_dotnet_cqrs_service</div>
+              <div class="fv-layer">orchestrator.py · Planner</div>
+              <div class="fv-data">TaskPlan{agent_type:"autonomous", steps:[{id:"step1", description:"scaffold…"}]}</div>
+            </div></div>
+            <div class="fv-step done"><div class="fv-bullet">✓</div><div class="fv-body">
+              <div class="fv-name">L4 — Pre-hooks fire</div>
+              <div class="fv-desc">Auth check, rate limiter, PII redaction scan — all pass</div>
+              <div class="fv-layer">hook_engine.py · fire("pre", ctx)</div>
+              <div class="fv-data">policy.allowed=True, pii_redacted=False, hooks_fired=["auth_check"]</div>
+            </div></div>
+            <div class="fv-step done"><div class="fv-bullet">✓</div><div class="fv-body">
+              <div class="fv-name">L5 — Policy + PII check</div>
+              <div class="fv-desc">Goal text scanned for prohibited patterns and PII — clean</div>
+              <div class="fv-layer">policy_engine.py</div>
+              <div class="fv-data">PolicyResult{allowed:True, reason:None, modified_input:None}</div>
+            </div></div>
+            <div class="fv-step done"><div class="fv-bullet">✓</div><div class="fv-body">
+              <div class="fv-name">L2 — AutonomousAgent agentic loop</div>
+              <div class="fv-desc">LLM reasons → decides to call scaffold_dotnet_cqrs_service → skill executes → 65 files written → LLM observes "done" → loop ends</div>
+              <div class="fv-layer">base_agent.py · AutonomousAgent · iteration 1</div>
+              <div class="fv-data">iterations=1, skill_used="scaffold_dotnet_cqrs_service", files_written=65</div>
+            </div></div>
+            <div class="fv-step done"><div class="fv-bullet">✓</div><div class="fv-body">
+              <div class="fv-name">L3 — scaffold_dotnet_cqrs_service executes</div>
+              <div class="fv-desc">7 internal helpers run: solution files, domain, application, infrastructure, API, tests, devops. All written to disk.</div>
+              <div class="fv-layer">dotnet_cqrs_adports_skills.py</div>
+              <div class="fv-data">65 files written | 0 errors | ~780ms total</div>
+            </div></div>
+            <div class="fv-step done"><div class="fv-bullet">✓</div><div class="fv-body">
+              <div class="fv-name">L4 — Post-hooks fire</div>
+              <div class="fv-desc">NESA audit trail logged, OpenTelemetry span closed</div>
+              <div class="fv-layer">hook_engine.py · fire("post", ctx)</div>
+              <div class="fv-data">audit_log written, trace_id: a3f8c1d9, cost_usd: 0.024</div>
+            </div></div>
+            <div class="fv-step done"><div class="fv-bullet">✓</div><div class="fv-body">
+              <div class="fv-name">L5 — Metrics recorded</div>
+              <div class="fv-desc">Run stored: tokens=1842, cost=$0.024, latency=1.2s, status=done</div>
+              <div class="fv-layer">tracer.py · metrics_collector</div>
+              <div class="fv-data">GET /api/v1/metrics to see aggregated stats</div>
+            </div></div>
+            <div class="fv-step done"><div class="fv-bullet">✓</div><div class="fv-body">
+              <div class="fv-name">L0 — MCP result pushed to IDE</div>
+              <div class="fv-desc">Result queued to session, SSE stream delivers to Claude Desktop</div>
+              <div class="fv-layer">mcp_server.py · asyncio.Queue</div>
+              <div class="fv-data">event:message data:{result:"65 files written…"} → Claude formats + responds</div>
+            </div></div>
+          </div>
+        </div>
+
+        <div class="callout tip mt20">
+          <div class="callout-icon">🎉</div>
+          <div><b>Total time:</b> ~1.2 seconds from IDE request to 65 files on disk. All 7 layers executed. No manual steps. The IDE user just typed a sentence in English.</div>
+        </div>
+
+        <div class="nav-btns">
+          <button class="btn btn-ghost" onclick="goStep(4)">← Back</button>
+          <button class="btn btn-primary" onclick="goSec('live-flow')">Chapter 4: Live Flow →</button>
+        </div>
+      </div>
+
+    </div><!-- /step-content-area -->
+  </div><!-- /tutorial-wrap -->
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+  SECTION 4 — LIVE FLOW VISUALISER
+══════════════════════════════════════════════════════════════════════════ -->
+<section id="live-flow">
+  <div class="sec-label">Chapter 04</div>
+  <h2>Live MCP Message Flow</h2>
+  <p class="sec-sub">Simulate the real-time packet exchange between your IDE and AgentOS. Watch the JSON-RPC messages flow, the SSE events, and the internal layer activations.</p>
+
+  <div class="g2 mt28">
+    <div>
+      <div class="mcp-live">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+          <div class="mcp-live-title" style="margin:0">MCP Packet Stream</div>
+          <div class="live-badge"><div class="live-dot"></div>SIMULATING</div>
+          <button class="copy-btn" id="sim-btn" onclick="toggleSim()" style="margin-left:auto">⏸ Pause</button>
+        </div>
+        <div class="packet-stream" id="pstream"></div>
+      </div>
+    </div>
+    <div>
+      <div class="flow-vis">
+        <div class="flow-vis-title">Active Layer</div>
+        <div class="fv-steps" id="layer-vis">
+          <div class="fv-step" id="lv0"><div class="fv-bullet">0</div><div class="fv-body"><div class="fv-name">Layer 0 — Interface</div><div class="fv-desc">MCP server, FastAPI, SSE transport</div></div></div>
+          <div class="fv-step" id="lv1"><div class="fv-bullet">1</div><div class="fv-body"><div class="fv-name">Layer 1 — Orchestration</div><div class="fv-desc">Planner, goal decomposition</div></div></div>
+          <div class="fv-step" id="lv2"><div class="fv-bullet">2</div><div class="fv-body"><div class="fv-name">Layer 2 — Agents</div><div class="fv-desc">AutonomousAgent, agentic loop</div></div></div>
+          <div class="fv-step" id="lv3"><div class="fv-bullet">3</div><div class="fv-body"><div class="fv-name">Layer 3 — Skills</div><div class="fv-desc">Skill execution, tool dispatch</div></div></div>
+          <div class="fv-step" id="lv4"><div class="fv-bullet">4</div><div class="fv-body"><div class="fv-name">Layer 4 — Hooks</div><div class="fv-desc">Pre/post lifecycle, audit trail</div></div></div>
+          <div class="fv-step" id="lv5"><div class="fv-bullet">5</div><div class="fv-body"><div class="fv-name">Layer 5 — Observability</div><div class="fv-desc">Metrics, policy, OTEL traces</div></div></div>
+          <div class="fv-step" id="lv6"><div class="fv-bullet">6</div><div class="fv-body"><div class="fv-name">Layer 6 — Infrastructure</div><div class="fv-desc">LLM call, Redis, Postgres</div></div></div>
+        </div>
+      </div>
+
+      <div class="json-block mt20" id="live-json" style="min-height:100px;font-size:11px">
+<span style="color:var(--muted)">// Packet detail will appear here…</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+  SECTION 5 — REAL SCENARIOS
+══════════════════════════════════════════════════════════════════════════ -->
+<section id="scenarios">
+  <div class="sec-label">Chapter 05</div>
+  <h2>Real AD Ports Use Case Scenarios</h2>
+  <p class="sec-sub">Exact prompts you can paste into any connected IDE right now. Each shows a different agent and skill combination.</p>
+
+  <div class="scenario-sel">
+    <button class="ssel on" onclick="showScen('sc1')">🏗️ .NET Scaffold</button>
+    <button class="ssel" onclick="showScen('sc2')">🔍 PR Review</button>
+    <button class="ssel" onclick="showScen('sc3')">📋 BA Stories</button>
+    <button class="ssel" onclick="showScen('sc4')">🛡️ CVE Scan</button>
+    <button class="ssel" onclick="showScen('sc5')">🚀 GitLab CI</button>
+    <button class="ssel" onclick="showScen('sc6')">🔐 Keycloak</button>
+  </div>
+
+  <!-- .NET Scaffold -->
+  <div class="scenario-pane on" id="sc1">
+    <div class="g2">
+      <div>
+        <h3 style="margin-bottom:12px">Paste this into Claude / Cursor / VS Code</h3>
+        <div class="config-card">
+          <div class="config-header"><span>💬</span><span>IDE Prompt — .NET CQRS Scaffold</span><button class="copy-btn" onclick="copyText('p1')">Copy</button></div>
+          <div class="config-code" id="p1">Scaffold a production .NET 9 CQRS microservice using AgentOS.
+
+Service details:
+- service_name: DangerousGoodsDeclaration
+- namespace: AdPorts.Cargo.DGD
+- entities: Declaration, Consignment, HazardClass
+- database: postgres
+- output_dir: C:/Projects/DangerousGoods
+
+Include Keycloak JWT auth, OpenTelemetry, xUnit tests, GitLab CI pipeline.</div>
+        </div>
+        <div class="callout tip mt12">
+          <div class="callout-icon">✅</div>
+          <div><b>Result:</b> 65 files written to disk in ~1s. Open VS Code in C:/Projects/DangerousGoods, run <code>dotnet restore && dotnet run</code>.</div>
+        </div>
+      </div>
+      <div>
+        <h3 style="margin-bottom:12px">What AgentOS does</h3>
+        <div class="flow-vis">
+          <div class="fv-steps">
+            <div class="fv-step done"><div class="fv-bullet">1</div><div class="fv-body"><div class="fv-name">Orchestrator routes to BackendAgent</div><div class="fv-layer">L1 Planner → L2 AutonomousAgent</div><div class="fv-data">agent_type: autonomous, skill: scaffold_dotnet_cqrs_service</div></div></div>
+            <div class="fv-step done"><div class="fv-bullet">2</div><div class="fv-body"><div class="fv-name">Skill generates 65 real files</div><div class="fv-layer">L3 dotnet_cqrs_adports_skills.py</div><div class="fv-data">Domain + Application + Infrastructure + API + Tests + DevOps</div></div></div>
+            <div class="fv-step done"><div class="fv-bullet">3</div><div class="fv-body"><div class="fv-name">Files written to disk</div><div class="fv-layer">os.makedirs + open() per file</div><div class="fv-data">C:/Projects/DangerousGoods/ — 65 files, 0 errors</div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PR Review -->
+  <div class="scenario-pane" id="sc2">
+    <div class="g2">
+      <div>
+        <div class="config-card">
+          <div class="config-header"><span>💬</span><span>IDE Prompt — PR Security Review</span><button class="copy-btn" onclick="copyText('p2')">Copy</button></div>
+          <div class="config-code" id="p2">Using AgentOS, review the following code diff for security issues, focusing on OWASP Top 10.
+
+```csharp
+public async Task<IActionResult> Login(string username, string password)
+{
+    var query = $"SELECT * FROM Users WHERE Username='{username}' AND Password='{password}'";
+    var user = await _db.ExecuteRawSqlAsync(query);
+    if (user != null) return Ok(new { token = GenerateToken(user) });
+    return Unauthorized();
+}
+```
+
+Rate security: correctness, security, performance, maintainability, style (0-10 each).</div>
+        </div>
+        <div class="callout warn mt12">
+          <div class="callout-icon">⚠️</div>
+          <div><b>Expected result:</b> PRReviewAgent flags SQL injection (CVSS 9.8), no parameterised query, plaintext password comparison. Score: security 1/10, overall 2/10. Provides fixed code.</div>
+        </div>
+      </div>
+      <div>
+        <div class="flow-vis">
+          <div class="fv-steps">
+            <div class="fv-step done"><div class="fv-bullet">1</div><div class="fv-body"><div class="fv-name">Orchestrator routes to PRReviewAgent</div><div class="fv-layer">L1 → L2 PRReviewAgent</div></div></div>
+            <div class="fv-step done"><div class="fv-bullet">2</div><div class="fv-body"><div class="fv-name">5-dimension LLM analysis</div><div class="fv-layer">L6 LLM call → structured review</div><div class="fv-data">correctness, security, performance, maintainability, style</div></div></div>
+            <div class="fv-step done"><div class="fv-bullet">3</div><div class="fv-body"><div class="fv-name">Security: SQL injection detected</div><div class="fv-layer">OWASP A03:2021</div><div class="fv-data">score: 1/10, BLOCK threshold triggered</div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BA Stories -->
+  <div class="scenario-pane" id="sc3">
+    <div class="g2">
+      <div>
+        <div class="config-card">
+          <div class="config-header"><span>💬</span><span>IDE Prompt — Jira Story Generation</span><button class="copy-btn" onclick="copyText('p3')">Copy</button></div>
+          <div class="config-code" id="p3">Using AgentOS BAStoryAgent, decompose this requirement into Jira-ready epics and stories:
+
+"AD Ports needs a dangerous goods declaration system. Port operators must be able to create, review and approve declarations for hazardous cargo. The system must integrate with the existing Port Community System, support PDF report generation, and maintain a full audit trail for NESA compliance. Role-based access: operator, supervisor, admin."
+
+Generate epics, stories with acceptance criteria, and quality scores. Jira project: CARGO</div>
+        </div>
+        <div class="callout tip mt12">
+          <div class="callout-icon">✅</div>
+          <div><b>Result:</b> ~4 epics, ~16 stories with acceptance criteria, each scored 0-10 for completeness. If JIRA_TOKEN set, published directly to Jira.</div>
+        </div>
+      </div>
+      <div>
+        <div class="flow-vis">
+          <div class="fv-steps">
+            <div class="fv-step done"><div class="fv-bullet">1</div><div class="fv-body"><div class="fv-name">BAStoryAgent activated</div><div class="fv-layer">L2 BAStoryAgent</div></div></div>
+            <div class="fv-step done"><div class="fv-bullet">2</div><div class="fv-body"><div class="fv-name">LLM decomposes into Epics + Stories</div><div class="fv-layer">L6 Anthropic Claude</div><div class="fv-data">~4 epics, ~16 stories with acceptance criteria</div></div></div>
+            <div class="fv-step done"><div class="fv-bullet">3</div><div class="fv-body"><div class="fv-name">Quality scoring</div><div class="fv-layer">L3 jira_create_story skill</div><div class="fv-data">Score 0-10 per story, publish to Jira if token configured</div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CVE Scan -->
+  <div class="scenario-pane" id="sc4">
+    <div class="g2">
+      <div>
+        <div class="config-card">
+          <div class="config-header"><span>💬</span><span>IDE Prompt — CVE Vulnerability Scan</span><button class="copy-btn" onclick="copyText('p4')">Copy</button></div>
+          <div class="config-code" id="p4">Using AgentOS VulnerabilityRadar, scan these packages for CVEs and create Jira tickets for anything HIGH or CRITICAL:
+
+Packages:
+- Newtonsoft.Json 12.0.3 (nuget)
+- Microsoft.AspNetCore 6.0.1 (nuget)
+- lodash 4.17.15 (npm)
+- requests 2.26.0 (pypi)
+- log4j 2.14.1 (maven)
+
+Jira project: SECURITY. Assign to: jaison.joseph@adports.ae</div>
+        </div>
+        <div class="callout warn mt12">
+          <div class="callout-icon">🚨</div>
+          <div><b>Expected:</b> log4j 2.14.1 = Log4Shell (CVE-2021-44228, CVSS 10.0 CRITICAL), lodash 4.17.15 multiple CVEs. Jira tickets auto-created if token configured.</div>
+        </div>
+      </div>
+      <div>
+        <div class="flow-vis">
+          <div class="fv-steps">
+            <div class="fv-step done"><div class="fv-bullet">1</div><div class="fv-body"><div class="fv-name">VulnerabilityRadar activated</div><div class="fv-layer">L2 VulnerabilityRadar</div></div></div>
+            <div class="fv-step done"><div class="fv-bullet">2</div><div class="fv-body"><div class="fv-name">NVD API queried per package</div><div class="fv-layer">L3 nvd_cve skill</div><div class="fv-data">https://services.nvd.nist.gov/rest/json/cves/2.0</div></div></div>
+            <div class="fv-step done"><div class="fv-bullet">3</div><div class="fv-body"><div class="fv-name">Jira tickets for HIGH/CRITICAL</div><div class="fv-layer">L3 jira_create_ticket skill</div><div class="fv-data">Priority=Critical, label=security-cve, assignee set</div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GitLab CI -->
+  <div class="scenario-pane" id="sc5">
+    <div class="g2">
+      <div>
+        <div class="config-card">
+          <div class="config-header"><span>💬</span><span>IDE Prompt — GitLab CI Pipeline</span><button class="copy-btn" onclick="copyText('p5')">Copy</button></div>
+          <div class="config-code" id="p5">Using AgentOS, generate a GitLab CI/CD pipeline for my .NET 9 microservice.
+
+Requirements:
+- Service name: VesselTracking
+- Stages: build, unit-tests, integration-tests, sonarqube, docker-build, deploy-staging, deploy-production
+- Deploy to Kubernetes via Helm
+- Run SAST security scan
+- Publish test coverage report
+- Manual gate on production deploy
+- Use AD Ports container registry: registry.adports.ae
+
+Output as .gitlab-ci.yml</div>
+        </div>
+      </div>
+      <div>
+        <div class="flow-vis">
+          <div class="fv-steps">
+            <div class="fv-step done"><div class="fv-bullet">1</div><div class="fv-body"><div class="fv-name">DevOpsAgent activated</div><div class="fv-layer">L2 DevOpsAgent</div></div></div>
+            <div class="fv-step done"><div class="fv-bullet">2</div><div class="fv-body"><div class="fv-name">generate_gitlab_pipeline skill</div><div class="fv-layer">L3 gitlab_ci_skills.py</div><div class="fv-data">Multi-stage YAML with all specified requirements</div></div></div>
+            <div class="fv-step done"><div class="fv-bullet">3</div><div class="fv-body"><div class="fv-name">.gitlab-ci.yml written to disk</div><div class="fv-layer">L3 write_file skill</div><div class="fv-data">build→test→SAST→docker→staging→prod(manual)</div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Keycloak -->
+  <div class="scenario-pane" id="sc6">
+    <div class="g2">
+      <div>
+        <div class="config-card">
+          <div class="config-header"><span>💬</span><span>IDE Prompt — Keycloak Realm Setup</span><button class="copy-btn" onclick="copyText('p6')">Copy</button></div>
+          <div class="config-code" id="p6">Using AgentOS, scaffold Keycloak realm configuration for the AD Ports Cargo team.
+
+Realm: adports-cargo
+Clients: cargo-api, cargo-ui
+Roles: viewer, declaration-operator, supervisor, admin
+Groups: cargo-ops-team, cargo-management
+Token lifespan: 8 hours
+Authority: https://auth.adports.ae
+
+Generate: realm JSON + .NET appsettings.json JWT config + KeycloakClaimsTransformer</div>
+        </div>
+      </div>
+      <div>
+        <div class="flow-vis">
+          <div class="fv-steps">
+            <div class="fv-step done"><div class="fv-bullet">1</div><div class="fv-body"><div class="fv-name">create_keycloak_realm skill</div><div class="fv-layer">L3 keycloak_skills.py</div></div></div>
+            <div class="fv-step done"><div class="fv-bullet">2</div><div class="fv-body"><div class="fv-name">Realm JSON generated</div><div class="fv-layer">L3 → disk</div><div class="fv-data">realm.json with clients, roles, groups, token settings</div></div></div>
+            <div class="fv-step done"><div class="fv-bullet">3</div><div class="fv-body"><div class="fv-name">.NET config + transformer</div><div class="fv-layer">L3 scaffold_dotnet_cqrs_service</div><div class="fv-data">appsettings.json + KeycloakClaimsTransformer.cs</div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+</div><!-- /wrap -->
+
+<footer>
+  AgentOS — AD Ports Group · MCP Interactive Tutorial · April 2026<br>
+  <span style="color:var(--border)">────────────────────────────────────────</span><br>
+  MCP SSE: <code>http://localhost:8000/mcp/sse</code> &nbsp;·&nbsp;
+  JSON-RPC: <code>POST http://localhost:8000/mcp/</code> &nbsp;·&nbsp;
+  Swagger: <code>http://localhost:8000/docs</code>
+</footer>
+
+<!-- ══ JAVASCRIPT ══════════════════════════════════════════════════════════ -->
+<script>
+// ── Navigation ──────────────────────────────────────────────────────────────
+function goSec(id){
+  document.getElementById(id).scrollIntoView({behavior:'smooth',block:'start'});
+  setTimeout(()=>updateChaps(),300);
+}
+function updateChaps(){
+  const secs=['how-mcp','ide-connect','tutorial','live-flow','scenarios'];
+  const chaps=document.querySelectorAll('.chap');
+  secs.forEach((s,i)=>{
+    const el=document.getElementById(s);
+    if(!el)return;
+    const r=el.getBoundingClientRect();
+    if(r.top<=200&&r.bottom>0){chaps.forEach(c=>c.classList.remove('on'));chaps[i].classList.add('on');}
+  });
+}
+window.addEventListener('scroll',updateChaps);
+
+// ── IDE selector ─────────────────────────────────────────────────────────────
+function selectIDE(id){
+  document.querySelectorAll('.ide-badge').forEach(b=>b.classList.remove('sel'));
+  document.querySelectorAll('.ide-config-pane').forEach(p=>p.classList.remove('show'));
+  document.getElementById('ib-'+id).classList.add('sel');
+  document.getElementById('cfg-'+id).classList.add('show');
+}
+
+// ── Tutorial stepper ─────────────────────────────────────────────────────────
+let curStep=0;
+function goStep(n){
+  document.querySelectorAll('.step-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.snav-item').forEach((s,i)=>{
+    s.classList.remove('active');
+    if(i<n)s.classList.add('done');
+    else s.classList.remove('done');
+  });
+  document.getElementById('sp'+n).classList.add('active');
+  document.getElementById('sn'+n).classList.add('active');
+  document.getElementById('prog').style.width=((n+1)/6*100)+'%';
+  curStep=n;
+}
+
+// ── Scenario selector ─────────────────────────────────────────────────────────
+function showScen(id){
+  document.querySelectorAll('.scenario-pane').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.ssel').forEach(b=>b.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+  event.target.classList.add('on');
+}
+
+// ── Copy helpers ──────────────────────────────────────────────────────────────
+function copyCode(id){
+  const el=document.getElementById(id);
+  navigator.clipboard.writeText(el.innerText).then(()=>{
+    const btn=el.previousElementSibling||el.parentElement.querySelector('.copy-btn');
+    if(btn){btn.textContent='Copied!';btn.classList.add('copied');setTimeout(()=>{btn.textContent='Copy';btn.classList.remove('copied')},2000);}
+  });
+}
+function copyText(id){
+  const el=document.getElementById(id);
+  navigator.clipboard.writeText(el.innerText).then(()=>{
+    const btn=el.previousElementSibling;
+    if(btn&&btn.classList.contains('copy-btn')){btn.textContent='Copied!';btn.classList.add('copied');setTimeout(()=>{btn.textContent='Copy';btn.classList.remove('copied')},2000);}
+  });
+}
+
+// ── Live MCP packet simulation ─────────────────────────────────────────────────
+const packets=[
+  {t:'sent',  method:'initialize',    detail:'{"protocolVersion":"2024-11-05","clientInfo":{"name":"claude-desktop"}}'},
+  {t:'recv',  method:'initialized',   detail:'{"capabilities":{"tools":{}},"serverInfo":{"name":"agentos","version":"1.0.0"}}'},
+  {t:'sent',  method:'tools/list',    detail:'{}'},
+  {t:'recv',  method:'tools/list ←',  detail:'{"tools":[{"name":"run_agent"},{"name":"list_skills"},{"name":"get_metrics"},{"name":"generate_dotnet_app"},{"name":"get_task_status"}]}'},
+  {t:'evt',   method:'SSE keep-alive',detail:': keep-alive (every 20s)'},
+  {t:'sent',  method:'tools/call',    detail:'{"name":"run_agent","arguments":{"goal":"Scaffold VesselTracking .NET service to C:/Projects","user_id":"claude-mcp"}}'},
+  {t:'recv',  method:'202 Accepted',  detail:'Request queued for async processing via SSE stream'},
+  {t:'evt',   method:'L0 routing',    detail:'_dispatch("run_agent") → Orchestrator.run()'},
+  {t:'evt',   method:'L1 planning',   detail:'Planner: agent_type=autonomous, skill=scaffold_dotnet_cqrs_service'},
+  {t:'evt',   method:'L4 pre-hooks',  detail:'auth_check=PASS, rate_limit=PASS, pii_scan=CLEAN'},
+  {t:'evt',   method:'L5 policy',     detail:'PolicyResult{allowed:True, pii_redacted:False}'},
+  {t:'evt',   method:'L2 agent loop', detail:'AutonomousAgent iteration 1: calling scaffold_dotnet_cqrs_service'},
+  {t:'evt',   method:'L6 LLM call',   detail:'Anthropic claude-opus-4-5 → 842 input tokens, 310 output tokens'},
+  {t:'evt',   method:'L3 skill exec', detail:'scaffold_dotnet_cqrs_service(VesselTracking, AdPorts.Maritime, C:/Projects)'},
+  {t:'evt',   method:'files writing', detail:'65 files → Domain:10, Application:24, Infra:12, API:8, Tests:4, DevOps:5, Solution:2'},
+  {t:'evt',   method:'L4 post-hooks', detail:'NESA audit trail written, OTEL span closed'},
+  {t:'evt',   method:'L5 metrics',    detail:'cost_usd:0.024, tokens:1152, latency:1.2s, status:done'},
+  {t:'recv',  method:'tools/call ←',  detail:'{"content":[{"type":"text","text":"65 files written | 0 errors | Next: dotnet restore"}]}'},
+  {t:'evt',   method:'SSE message',   detail:'event:message data:{result sent to IDE session queue}'},
+];
+
+let simRunning=true;
+let pIdx=0;
+let simTimer;
+const stream=document.getElementById('pstream');
+const liveJson=document.getElementById('live-json');
+const layerMap={
+  'L0 routing':0,'L1 planning':1,'L2 agent loop':2,'L3 skill exec':3,'L4 pre-hooks':4,'L4 post-hooks':4,'L5 policy':5,'L5 metrics':5,'L6 LLM call':6
+};
+
+function addPacket(){
+  const p=packets[pIdx%packets.length];
+  pIdx++;
+  const now=new Date();
+  const t=`${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}:${now.getSeconds().toString().padStart(2,'0')}.${now.getMilliseconds().toString().padStart(3,'0')}`;
+  const dir=p.t==='sent'?'→':p.t==='recv'?'←':'◈';
+  const el=document.createElement('div');
+  el.className=`packet ${p.t}`;
+  el.innerHTML=`<span class="pkt-time">${t}</span><span class="pkt-dir">${dir}</span><span class="pkt-method">${p.method}</span><span class="pkt-detail"> ${p.detail.substring(0,80)}${p.detail.length>80?'…':''}</span>`;
+  stream.appendChild(el);
+  stream.scrollTop=stream.scrollHeight;
+
+  // update layer vis
+  document.querySelectorAll('#layer-vis .fv-step').forEach(s=>{s.classList.remove('active','done')});
+  for(const [key,idx] of Object.entries(layerMap)){
+    if(p.method.includes(key.split(' ')[0])){
+      document.getElementById('lv'+idx).classList.add('active');
+      break;
+    }
+  }
+
+  // update json detail
+  liveJson.innerHTML=`<span class="jk">"method"</span>: <span class="jv">"${p.method}"</span>,\n<span class="jk">"direction"</span>: <span class="jv">"${p.t==='sent'?'IDE → AgentOS':p.t==='recv'?'AgentOS → IDE':'internal'}"</span>,\n<span class="jk">"detail"</span>: <span class="jv">"${p.detail.replace(/"/g,"'").substring(0,120)}"</span>`;
+
+  const delay=p.t==='evt'?700:p.t==='sent'?1200:900;
+  if(simRunning)simTimer=setTimeout(addPacket,delay);
+}
+
+function toggleSim(){
+  const btn=document.getElementById('sim-btn');
+  if(simRunning){simRunning=false;clearTimeout(simTimer);btn.textContent='▶ Resume';}
+  else{simRunning=true;btn.textContent='⏸ Pause';addPacket();}
+}
+
+// start simulation when section scrolls into view
+const simObs=new IntersectionObserver(entries=>{
+  if(entries[0].isIntersecting&&pIdx===0){addPacket();}
+},{threshold:.3});
+const simSec=document.getElementById('live-flow');
+if(simSec)simObs.observe(simSec);
+
+// ── Animate cards on scroll ───────────────────────────────────────────────────
+const animObs=new IntersectionObserver(entries=>{
+  entries.forEach((e,i)=>{
+    if(e.isIntersecting){
+      setTimeout(()=>{e.target.style.opacity='1';e.target.style.transform='none';},i*50);
+      animObs.unobserve(e.target);
+    }
+  });
+},{threshold:.1});
+document.querySelectorAll('.ide-badge,.config-card,.flow-vis,.mcp-live,.d-box').forEach(el=>{
+  el.style.opacity='0';el.style.transform='translateY(10px)';el.style.transition='opacity .4s,transform .4s';
+  animObs.observe(el);
+});
+</script>
+</body>
+</html>

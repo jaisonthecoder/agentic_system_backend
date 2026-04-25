@@ -133,3 +133,46 @@ async def slack_send_message(channel: str, message: str) -> str:
         )
         data = r.json()
         return "ok" if data.get("ok") else f"Error: {data.get('error')}"
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Skill Groups
+# ─────────────────────────────────────────────────────────────────────────────
+
+from src.layer3_skills.registry import skill_group_registry, SkillGroup  # noqa
+
+skill_group_registry.register(SkillGroup(
+    id="github-legacy",
+    label="GitHub (Legacy)",
+    icon="🐙",
+    description="Legacy GitHub skills using .env token. Use the GitHub Integration group for the full connector-based suite.",
+    category="developer-tools",
+    connector_type="github",
+    members=["github_get_pr", "github_post_review"],
+    tags=["github", "source-control", "legacy"],
+    source="python",
+))
+
+skill_group_registry.register(SkillGroup(
+    id="jira",
+    label="Jira",
+    icon="🎫",
+    description="Atlassian Jira integration — fetch tickets and create new ones.",
+    category="communication",
+    connector_type="jira",
+    members=["jira_get_ticket", "jira_create_ticket"],
+    tags=["jira", "atlassian", "project-management", "tickets"],
+    source="python",
+))
+
+skill_group_registry.register(SkillGroup(
+    id="slack",
+    label="Slack",
+    icon="💬",
+    description="Slack messaging — post messages to any channel.",
+    category="communication",
+    connector_type="slack",
+    members=["slack_send_message"],
+    tags=["slack", "messaging", "notification"],
+    source="python",
+))

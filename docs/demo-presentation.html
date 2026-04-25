@@ -1,0 +1,1644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgentOS — Developer Demo | AD Ports AI Platform</title>
+<style>
+  /* ── Reset & Base ─────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:       #0d1117;
+    --bg2:      #161b22;
+    --panel:    #1c2128;
+    --panel2:   #21262d;
+    --border:   #30363d;
+    --text:     #e6edf3;
+    --muted:    #8b949e;
+    --blue:     #58a6ff;
+    --green:    #3fb950;
+    --amber:    #d29922;
+    --red:      #f85149;
+    --purple:   #bc8cff;
+    --teal:     #39d353;
+    --accent:   #1f6feb;
+    --tag-bg:   #1f3d5e;
+    --r:        10px;
+    --font-mono: 'Cascadia Code','Fira Code','JetBrains Mono',Consolas,monospace;
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.6;
+    font-size: 15px;
+  }
+
+  /* ── Top bar ─────────────────────────────────────────── */
+  .topbar {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(13,17,23,.95); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    display: flex; align-items: center; height: 56px; gap: 24px;
+  }
+  .logo { font-size: 16px; font-weight: 800; color: var(--blue); letter-spacing: -0.5px; }
+  .logo span { color: var(--muted); font-weight: 400; }
+  .nav-pills { display: flex; gap: 4px; margin-left: auto; }
+  .nav-pill {
+    padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 600;
+    cursor: pointer; border: none; background: transparent;
+    color: var(--muted); transition: all .15s;
+  }
+  .nav-pill:hover, .nav-pill.active { background: var(--accent); color: #fff; }
+  .badge-live {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(63,185,80,.15); border: 1px solid rgba(63,185,80,.3);
+    color: var(--green); padding: 3px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 700;
+  }
+  .badge-live::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  /* ── Hero ────────────────────────────────────────────── */
+  .hero {
+    padding: 80px 32px 60px;
+    background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(31,111,235,.25), transparent);
+    text-align: center; border-bottom: 1px solid var(--border);
+  }
+  .hero-eyebrow {
+    display: inline-block; margin-bottom: 16px;
+    background: rgba(88,166,255,.1); border: 1px solid rgba(88,166,255,.3);
+    color: var(--blue); padding: 4px 14px; border-radius: 20px;
+    font-size: 12px; font-weight: 700; letter-spacing: 1px;
+  }
+  .hero h1 {
+    font-size: clamp(28px, 5vw, 52px); font-weight: 900;
+    letter-spacing: -2px; line-height: 1.1;
+    background: linear-gradient(135deg, #e6edf3 40%, var(--blue));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 16px;
+  }
+  .hero p { font-size: 17px; color: var(--muted); max-width: 700px; margin: 0 auto 32px; }
+  .hero-stats { display: flex; gap: 32px; justify-content: center; flex-wrap: wrap; margin-top: 40px; }
+  .stat { text-align: center; }
+  .stat-val { font-size: 32px; font-weight: 900; color: var(--blue); line-height: 1; }
+  .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 4px; letter-spacing: .5px; }
+
+  /* ── Main layout ─────────────────────────────────────── */
+  .container { max-width: 1280px; margin: 0 auto; padding: 0 32px; }
+  section { padding: 64px 0; border-bottom: 1px solid var(--border); }
+  section:last-child { border-bottom: none; }
+  .section-label {
+    font-size: 11px; font-weight: 700; letter-spacing: 2px;
+    color: var(--blue); text-transform: uppercase; margin-bottom: 10px;
+  }
+  h2 { font-size: 28px; font-weight: 800; letter-spacing: -1px; margin-bottom: 8px; }
+  h3 { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
+  .subtitle { color: var(--muted); margin-bottom: 36px; max-width: 680px; }
+
+  /* ── Architecture diagram ────────────────────────────── */
+  .arch-grid {
+    display: grid; grid-template-columns: 1fr; gap: 8px;
+    margin-top: 32px;
+  }
+  .layer-row {
+    display: grid; grid-template-columns: 80px 1fr;
+    gap: 12px; align-items: center;
+  }
+  .layer-num {
+    font-size: 11px; font-weight: 800; letter-spacing: 1px;
+    color: var(--muted); text-align: right;
+  }
+  .layer-card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--r); padding: 14px 20px;
+    display: flex; align-items: center; gap: 14px;
+    transition: border-color .2s, transform .2s;
+    cursor: default;
+  }
+  .layer-card:hover { border-color: var(--blue); transform: translateX(4px); }
+  .layer-icon { font-size: 22px; flex-shrink: 0; }
+  .layer-name { font-weight: 700; font-size: 14px; }
+  .layer-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .layer-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .tag {
+    font-size: 10px; font-weight: 600; padding: 2px 8px;
+    border-radius: 10px; background: var(--tag-bg); color: var(--blue);
+  }
+  .tag.green { background: rgba(63,185,80,.15); color: var(--green); }
+  .tag.purple { background: rgba(188,140,255,.15); color: var(--purple); }
+  .tag.amber { background: rgba(210,153,34,.15); color: var(--amber); }
+  .tag.red { background: rgba(248,81,73,.15); color: var(--red); }
+
+  /* ── Reality check grid ──────────────────────────────── */
+  .reality-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 28px; }
+  .reality-card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--r); padding: 20px;
+  }
+  .reality-card.works { border-color: rgba(63,185,80,.3); }
+  .reality-card.partial { border-color: rgba(210,153,34,.3); }
+  .reality-card.needs { border-color: rgba(248,81,73,.3); }
+  .reality-head {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 700; margin-bottom: 12px;
+  }
+  .reality-card.works .reality-head { color: var(--green); }
+  .reality-card.partial .reality-head { color: var(--amber); }
+  .reality-card.needs .reality-head { color: var(--red); }
+  .reality-list { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+  .reality-list li { font-size: 13px; color: var(--muted); display: flex; gap: 8px; }
+  .reality-list li::before { flex-shrink: 0; }
+  .reality-card.works .reality-list li::before { content: '✓'; color: var(--green); }
+  .reality-card.partial .reality-list li::before { content: '⚠'; color: var(--amber); }
+  .reality-card.needs .reality-list li::before { content: '✗'; color: var(--red); }
+
+  /* ── Demo scenarios ──────────────────────────────────── */
+  .scenario-tabs { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
+  .stab {
+    padding: 8px 18px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    cursor: pointer; border: 1px solid var(--border);
+    background: var(--panel); color: var(--muted);
+    transition: all .15s;
+  }
+  .stab.active, .stab:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .scenario { display: none; }
+  .scenario.active { display: block; }
+
+  .scenario-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media(max-width: 900px){ .scenario-layout { grid-template-columns: 1fr; } }
+
+  .scenario-card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--r); overflow: hidden;
+  }
+  .card-header {
+    padding: 14px 18px; background: var(--panel2);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+    font-size: 13px; font-weight: 700;
+  }
+  .card-header .dots { display: flex; gap: 5px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot-r { background: #ff5f57; }
+  .dot-y { background: #febc2e; }
+  .dot-g { background: #28c840; }
+
+  /* ── Terminal / code blocks ─────────────────────────── */
+  .terminal {
+    background: #0a0e13; border: 1px solid var(--border);
+    border-radius: var(--r); overflow: hidden;
+  }
+  .term-bar {
+    background: #1a1f26; padding: 8px 14px;
+    display: flex; align-items: center; gap: 8px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px; color: var(--muted);
+  }
+  .term-body { padding: 16px; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.8; }
+  .cmd { color: var(--green); }
+  .c-blue { color: var(--blue); }
+  .c-amber { color: var(--amber); }
+  .c-purple { color: var(--purple); }
+  .c-muted { color: var(--muted); }
+  .c-red { color: var(--red); }
+  .c-teal { color: var(--teal); }
+  .c-white { color: #fff; }
+  .prompt { color: var(--muted); }
+
+  pre.code {
+    background: #0a0e13; border: 1px solid var(--border);
+    border-radius: var(--r); padding: 20px;
+    font-family: var(--font-mono); font-size: 12.5px;
+    line-height: 1.8; overflow-x: auto;
+    white-space: pre;
+  }
+  .kw { color: var(--purple); }
+  .str { color: var(--amber); }
+  .fn { color: var(--blue); }
+  .cm { color: #6e7681; font-style: italic; }
+  .num { color: var(--teal); }
+
+  /* ── Step flows ──────────────────────────────────────── */
+  .flow {
+    display: flex; flex-direction: column; gap: 0; margin-top: 8px;
+  }
+  .flow-step {
+    display: flex; gap: 14px; position: relative;
+  }
+  .flow-step::before {
+    content: '';
+    position: absolute; left: 15px; top: 34px; bottom: -2px;
+    width: 2px; background: var(--border);
+  }
+  .flow-step:last-child::before { display: none; }
+  .step-bullet {
+    width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 800; background: var(--panel2);
+    border: 2px solid var(--border); margin-top: 4px;
+  }
+  .step-bullet.done { background: rgba(63,185,80,.15); border-color: var(--green); color: var(--green); }
+  .step-bullet.active { background: rgba(88,166,255,.15); border-color: var(--blue); color: var(--blue); }
+  .step-content { flex: 1; padding-bottom: 24px; }
+  .step-title { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+  .step-desc { font-size: 12px; color: var(--muted); }
+  .step-layer { display: inline-block; font-size: 10px; font-weight: 700; color: var(--purple); margin-top: 4px; }
+
+  /* ── API Reference table ─────────────────────────────── */
+  .api-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+  .api-table th {
+    text-align: left; padding: 10px 14px; font-size: 11px;
+    font-weight: 700; color: var(--muted); letter-spacing: .5px;
+    border-bottom: 1px solid var(--border);
+  }
+  .api-table td { padding: 11px 14px; font-size: 13px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .api-table tr:last-child td { border-bottom: none; }
+  .api-table tr:hover td { background: var(--panel2); }
+  .method { font-family: var(--font-mono); font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; }
+  .GET  { background: rgba(63,185,80,.15);  color: var(--green);  }
+  .POST { background: rgba(88,166,255,.15); color: var(--blue);   }
+  .PUT  { background: rgba(210,153,34,.15); color: var(--amber);  }
+  .DEL  { background: rgba(248,81,73,.15);  color: var(--red);    }
+  .endpoint { font-family: var(--font-mono); font-size: 12px; color: var(--text); }
+  .ep-desc { color: var(--muted); font-size: 12px; }
+
+  /* ── Enhancement roadmap ─────────────────────────────── */
+  .roadmap { display: flex; flex-direction: column; gap: 16px; margin-top: 28px; }
+  .road-row {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--r); padding: 16px 20px;
+    display: grid; grid-template-columns: 80px 200px 1fr auto;
+    gap: 16px; align-items: center;
+  }
+  @media(max-width: 800px){ .road-row { grid-template-columns: 1fr; } }
+  .road-priority {
+    font-size: 10px; font-weight: 800; letter-spacing: 1px;
+    padding: 3px 8px; border-radius: 6px; text-align: center;
+  }
+  .P0 { background: rgba(248,81,73,.2); color: var(--red); }
+  .P1 { background: rgba(210,153,34,.2); color: var(--amber); }
+  .P2 { background: rgba(88,166,255,.2); color: var(--blue); }
+  .P3 { background: rgba(63,185,80,.2); color: var(--green); }
+  .road-title { font-weight: 700; font-size: 14px; }
+  .road-desc { font-size: 13px; color: var(--muted); }
+  .road-effort {
+    font-size: 11px; font-weight: 700; color: var(--muted);
+    white-space: nowrap;
+  }
+
+  /* ── Skill catalogue ─────────────────────────────────── */
+  .skill-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-top: 24px; }
+  .skill-card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--r); padding: 16px;
+  }
+  .skill-card:hover { border-color: var(--blue); }
+  .skill-icon { font-size: 24px; margin-bottom: 8px; }
+  .skill-name { font-weight: 700; font-size: 13px; margin-bottom: 4px; }
+  .skill-desc { font-size: 12px; color: var(--muted); }
+  .skill-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 8px; }
+
+  /* ── Quick copy blocks ───────────────────────────────── */
+  .copy-block {
+    background: var(--panel2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 14px 18px;
+    font-family: var(--font-mono); font-size: 13px;
+    color: var(--green); margin: 8px 0;
+    position: relative;
+  }
+  .copy-block::before { content: '$ '; color: var(--muted); }
+
+  /* ── Info callouts ───────────────────────────────────── */
+  .callout {
+    border-radius: var(--r); padding: 16px 20px;
+    margin: 16px 0; display: flex; gap: 12px; align-items: flex-start;
+    font-size: 13px;
+  }
+  .callout.info { background: rgba(88,166,255,.08); border: 1px solid rgba(88,166,255,.2); }
+  .callout.warn { background: rgba(210,153,34,.08); border: 1px solid rgba(210,153,34,.2); }
+  .callout.tip  { background: rgba(63,185,80,.08);  border: 1px solid rgba(63,185,80,.2);  }
+  .callout-icon { font-size: 18px; flex-shrink: 0; }
+  .callout-body { flex: 1; }
+  .callout-title { font-weight: 700; margin-bottom: 4px; }
+
+  /* ── JSON response viewer ────────────────────────────── */
+  .json-viewer {
+    background: #0a0e13; border: 1px solid var(--border);
+    border-radius: var(--r); padding: 18px;
+    font-family: var(--font-mono); font-size: 12px;
+    line-height: 1.9; overflow-x: auto;
+  }
+  .jk { color: var(--blue); }
+  .jv { color: var(--amber); }
+  .jn { color: var(--teal); }
+  .jb { color: var(--purple); }
+
+  /* ── Misc helpers ────────────────────────────────────── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media(max-width: 700px){ .grid-2 { grid-template-columns: 1fr; } }
+  .mt16 { margin-top: 16px; }
+  .mt24 { margin-top: 24px; }
+  .mt32 { margin-top: 32px; }
+  hr.dim { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+  .chip {
+    display: inline-block; font-size: 11px; font-weight: 700;
+    padding: 3px 10px; border-radius: 20px; margin: 2px;
+  }
+  .chip-blue { background: rgba(88,166,255,.15); color: var(--blue); }
+  .chip-green { background: rgba(63,185,80,.15); color: var(--green); }
+  .chip-amber { background: rgba(210,153,34,.15); color: var(--amber); }
+  .chip-red { background: rgba(248,81,73,.15); color: var(--red); }
+  .chip-purple { background: rgba(188,140,255,.15); color: var(--purple); }
+
+  /* ── Agent cards ─────────────────────────────────────── */
+  .agent-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; margin-top: 24px; }
+  .agent-card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--r); padding: 18px;
+  }
+  .agent-card:hover { border-color: var(--purple); }
+  .agent-head { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; }
+  .agent-emoji { font-size: 28px; }
+  .agent-name { font-weight: 800; font-size: 14px; }
+  .agent-type { font-size: 11px; color: var(--purple); font-weight: 700; }
+  .agent-desc { font-size: 12px; color: var(--muted); }
+
+  /* ── Tabs for code ───────────────────────────────────── */
+  .code-tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: -1px; }
+  .ctab {
+    padding: 8px 16px; font-size: 12px; font-weight: 600;
+    color: var(--muted); cursor: pointer; border: none; background: transparent;
+    border-bottom: 2px solid transparent;
+  }
+  .ctab.active { color: var(--blue); border-bottom-color: var(--blue); }
+  .ctab-pane { display: none; }
+  .ctab-pane.active { display: block; }
+
+  /* ── Footer ──────────────────────────────────────────── */
+  footer {
+    padding: 40px 32px; text-align: center;
+    color: var(--muted); font-size: 13px;
+    border-top: 1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════
+  TOP BAR
+══════════════════════════════════════════════════════ -->
+<nav class="topbar">
+  <div class="logo">AgentOS <span>/ AD Ports AI Platform</span></div>
+  <div class="nav-pills">
+    <button class="nav-pill active" onclick="scrollTo('#architecture')">Architecture</button>
+    <button class="nav-pill" onclick="scrollTo('#reality')">Reality Check</button>
+    <button class="nav-pill" onclick="scrollTo('#demos')">Live Demos</button>
+    <button class="nav-pill" onclick="scrollTo('#api')">API Reference</button>
+    <button class="nav-pill" onclick="scrollTo('#agents')">Agents</button>
+    <button class="nav-pill" onclick="scrollTo('#roadmap')">Roadmap</button>
+  </div>
+  <div class="badge-live">Backend Running :8000</div>
+</nav>
+
+<!-- ══════════════════════════════════════════════════════
+  HERO
+══════════════════════════════════════════════════════ -->
+<div class="hero">
+  <div class="hero-eyebrow">AD PORTS GROUP · INTERNAL AI PLATFORM</div>
+  <h1>AgentOS<br>Developer Demo</h1>
+  <p>A 7-layer production agentic AI platform — autonomous agents, skill orchestration, MCP integration, .NET scaffolding, GitLab CI/CD, and a full React UI. Built for real AD Ports engineering workflows.</p>
+  <div class="hero-stats">
+    <div class="stat"><div class="stat-val">7</div><div class="stat-lbl">Architecture Layers</div></div>
+    <div class="stat"><div class="stat-val">60+</div><div class="stat-lbl">REST API Endpoints</div></div>
+    <div class="stat"><div class="stat-val">35+</div><div class="stat-lbl">Registered Skills</div></div>
+    <div class="stat"><div class="stat-val">10</div><div class="stat-lbl">Specialist Agents</div></div>
+    <div class="stat"><div class="stat-val">4</div><div class="stat-lbl">LLM Providers</div></div>
+    <div class="stat"><div class="stat-val">54</div><div class="stat-lbl">Python Source Files</div></div>
+  </div>
+</div>
+
+<div class="container">
+
+<!-- ══════════════════════════════════════════════════════
+  SECTION 1 — ARCHITECTURE
+══════════════════════════════════════════════════════ -->
+<section id="architecture">
+  <div class="section-label">01 · SYSTEM DESIGN</div>
+  <h2>7-Layer Architecture</h2>
+  <p class="subtitle">Each layer has a single responsibility and communicates only with adjacent layers. Agents at Layer 2 never know about infrastructure at Layer 6 — they only call skills.</p>
+
+  <div class="arch-grid">
+    <div class="layer-row">
+      <div class="layer-num">LAYER 0</div>
+      <div class="layer-card">
+        <div class="layer-icon">🌐</div>
+        <div>
+          <div class="layer-name">Developer Interface</div>
+          <div class="layer-sub">REST API (FastAPI) · React UI · CLI · MCP Server (SSE) · Webhooks</div>
+          <div class="layer-tags">
+            <span class="tag">FastAPI</span><span class="tag">React + Vite</span>
+            <span class="tag">MCP SSE</span><span class="tag">GitLab Webhook</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="layer-row">
+      <div class="layer-num">LAYER 1</div>
+      <div class="layer-card">
+        <div class="layer-icon">🧠</div>
+        <div>
+          <div class="layer-name">Orchestration Engine</div>
+          <div class="layer-sub">Goal Planner · Agent Router · Intent Schema · Document Intelligence · 8-Stage Workflow Engine</div>
+          <div class="layer-tags">
+            <span class="tag">Chain-of-Thought Planner</span><span class="tag">Structured Intent</span>
+            <span class="tag green">Stage Machine</span><span class="tag green">PDF/Word Parser</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="layer-row">
+      <div class="layer-num">LAYER 2</div>
+      <div class="layer-card">
+        <div class="layer-icon">🤖</div>
+        <div>
+          <div class="layer-name">Agent Runtime</div>
+          <div class="layer-sub">Autonomous · Assistant · Pipeline · Event-Driven · 10 Specialist Agents</div>
+          <div class="layer-tags">
+            <span class="tag">BackendAgent</span><span class="tag">DevOpsAgent</span>
+            <span class="tag">PRReviewAgent</span><span class="tag">BAStoryAgent</span>
+            <span class="tag">VulnerabilityRadar</span><span class="tag purple">+5 more</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="layer-row">
+      <div class="layer-num">LAYER 3</div>
+      <div class="layer-card">
+        <div class="layer-icon">🔧</div>
+        <div>
+          <div class="layer-name">Skills & Tools</div>
+          <div class="layer-sub">Built-ins · Custom connectors · AD Ports skill fabric · MCP bridge · Skill Store UI</div>
+          <div class="layer-tags">
+            <span class="tag">.NET CQRS Scaffold</span><span class="tag">GitLab CI Gen</span>
+            <span class="tag">Keycloak</span><span class="tag">Helm/K8s</span>
+            <span class="tag">Playwright/k6</span><span class="tag amber">GitHub/Jira/Slack</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="layer-row">
+      <div class="layer-num">LAYER 4</div>
+      <div class="layer-card">
+        <div class="layer-icon">🪝</div>
+        <div>
+          <div class="layer-name">Hook System</div>
+          <div class="layer-sub">Pre-hooks (auth/rate-limit) · Mid-hooks (context injection) · Post-hooks (audit) · Error hooks</div>
+          <div class="layer-tags">
+            <span class="tag">AgentContext</span><span class="tag">Lifecycle Events</span>
+            <span class="tag green">NESA Audit Trail</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="layer-row">
+      <div class="layer-num">LAYER 5</div>
+      <div class="layer-card">
+        <div class="layer-icon">📊</div>
+        <div>
+          <div class="layer-name">Observability & Policy</div>
+          <div class="layer-sub">OpenTelemetry traces · Cost metrics · PII redaction · Policy engine · Run history</div>
+          <div class="layer-tags">
+            <span class="tag">OTEL traces</span><span class="tag">Cost per run</span>
+            <span class="tag red">PII guard</span><span class="tag red">Policy blocker</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="layer-row">
+      <div class="layer-num">LAYER 6</div>
+      <div class="layer-card">
+        <div class="layer-icon">⚙️</div>
+        <div>
+          <div class="layer-name">Infrastructure</div>
+          <div class="layer-sub">LLM providers (Claude/GPT-4/Gemini/Ollama) · Redis cache · PostgreSQL · Artifact Store · MCP client</div>
+          <div class="layer-tags">
+            <span class="tag">Anthropic SDK</span><span class="tag">Redis</span>
+            <span class="tag">PostgreSQL</span><span class="tag purple">MCP SSE + stdio</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════
+  SECTION 2 — REALITY CHECK
+══════════════════════════════════════════════════════ -->
+<section id="reality">
+  <div class="section-label">02 · HONEST ASSESSMENT</div>
+  <h2>What Works Today vs. What Needs Work</h2>
+  <p class="subtitle">A transparent view for developers — what is production-ready, what is a solid scaffold, and what still needs real integration before going live.</p>
+
+  <div class="reality-grid">
+    <div class="reality-card works">
+      <div class="reality-head">✅ Works Right Now (No Config Needed)</div>
+      <ul class="reality-list">
+        <li>REST API starts and all 60+ endpoints respond correctly</li>
+        <li>React UI compiles and renders — all views functional</li>
+        <li>Skill registry — register, invoke, and test any skill</li>
+        <li>7-layer hook system executes in correct order</li>
+        <li>Policy engine blocks prohibited goals, redacts PII</li>
+        <li>MCP server exposes tools via SSE (Claude Desktop connects)</li>
+        <li>MCP client connects to external servers (filesystem etc.)</li>
+        <li>Agentic loop: reason → tool-call → observe (up to 10 iter.)</li>
+        <li>.NET CQRS scaffold writes 65 real files to disk</li>
+        <li>GitLab CI pipeline YAML generation skill</li>
+        <li>OpenTelemetry span structure and cost tracking</li>
+      </ul>
+    </div>
+
+    <div class="reality-card partial">
+      <div class="reality-head">⚠ Works but Needs Config / Real Keys</div>
+      <ul class="reality-list">
+        <li>LLM calls — need ANTHROPIC_API_KEY or OPENAI_API_KEY</li>
+        <li>GitHub skill — needs GITHUB_TOKEN with repo:write scope</li>
+        <li>Jira skill — needs JIRA_TOKEN + JIRA_URL + JIRA_EMAIL</li>
+        <li>GitLab MCP — needs GITLAB_TOKEN</li>
+        <li>Slack skill — needs SLACK_BOT_TOKEN</li>
+        <li>Redis cache — degrades gracefully (no crash, just no cache)</li>
+        <li>PostgreSQL — DB is optional; tasks stored in-memory fallback</li>
+        <li>Document Intelligence (PDF/Word → intent) needs LLM key</li>
+        <li>PR Review Agent — needs GitLab/GitHub tokens + LLM key</li>
+        <li>Portfolio health — aggregates but needs Postgres for history</li>
+        <li>BA Story Agent — generates stories but Jira publish needs token</li>
+      </ul>
+    </div>
+
+    <div class="reality-card needs">
+      <div class="reality-head">✗ Needs Production Work Before Going Live</div>
+      <ul class="reality-list">
+        <li>Keycloak auth — middleware written but no live realm configured</li>
+        <li>CVE/NVD scanning — API integration stubbed, rate limits apply</li>
+        <li>MPay OAuth2 — scaffold generated, real credentials needed</li>
+        <li>Framework migration — plan generated, execution is manual</li>
+        <li>Vector store / RAG — not yet wired to a real Chroma/Pinecone</li>
+        <li>Multi-tenant isolation — single-tenant today</li>
+        <li>Job queue for long runs — using asyncio.create_task (not Celery)</li>
+        <li>Kubernetes / Helm deployment manifests — scaffolded, not deployed</li>
+        <li>Production secret management — env vars only, no Vault/Key Vault</li>
+        <li>Evaluation harness — metrics structure exists, LLM eval not wired</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout info mt24">
+    <div class="callout-icon">ℹ️</div>
+    <div class="callout-body">
+      <div class="callout-title">Practical readiness rating: 7/10 for internal demos, 4/10 for production</div>
+      The platform is an excellent working scaffold with real intelligence wired in. Connecting real credentials (Anthropic key, GitLab token, Jira) instantly enables 80% of the value propositions. The remaining 20% requires production hardening (secrets management, auth, multi-tenancy).
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════
+  SECTION 3 — DEMO SCENARIOS
+══════════════════════════════════════════════════════ -->
+<section id="demos">
+  <div class="section-label">03 · DEMONSTRATION FLOWS</div>
+  <h2>Live Demo Scenarios</h2>
+  <p class="subtitle">Walk developers through these 5 scenarios in order. Each one builds on the previous and shows a different layer of the platform.</p>
+
+  <div class="scenario-tabs">
+    <button class="stab active" onclick="showScenario('s1')">1 · Hello Agent</button>
+    <button class="stab" onclick="showScenario('s2')">2 · Skill Store</button>
+    <button class="stab" onclick="showScenario('s3')">3 · .NET Scaffold</button>
+    <button class="stab" onclick="showScenario('s4')">4 · AI Project Pipeline</button>
+    <button class="stab" onclick="showScenario('s5')">5 · MCP + Claude Desktop</button>
+  </div>
+
+  <!-- ── SCENARIO 1 ────────────────── -->
+  <div class="scenario active" id="s1">
+    <div class="callout tip">
+      <div class="callout-icon">💡</div>
+      <div class="callout-body">
+        <div class="callout-title">What this demo shows</div>
+        The agentic loop from REST call → goal decomposition → skill execution → result. No frontend needed. Ideal opening for a developer audience — shows the raw intelligence.
+      </div>
+    </div>
+    <div class="scenario-layout mt24">
+      <div>
+        <h3>Step-by-step flow</h3>
+        <div class="flow mt16">
+          <div class="flow-step">
+            <div class="step-bullet done">1</div>
+            <div class="step-content">
+              <div class="step-title">Start the backend</div>
+              <div class="step-desc">uvicorn boots on :8000. Layer 6 initialises LLM, Redis (optional), Postgres (optional). MCP servers auto-connect if configured.</div>
+              <div class="step-layer">→ Layer 6 Infrastructure</div>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="step-bullet done">2</div>
+            <div class="step-content">
+              <div class="step-title">POST /api/v1/run</div>
+              <div class="step-desc">Send a natural-language goal. Layer 0 validates, Layer 1 Planner decomposes into steps, routes to autonomous agent.</div>
+              <div class="step-layer">→ Layer 0 → Layer 1</div>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="step-bullet done">3</div>
+            <div class="step-content">
+              <div class="step-title">Pre-hooks fire</div>
+              <div class="step-desc">Auth check, rate-limit, PII redaction policy scan. Goal modified if PII detected. Blocked if policy violated.</div>
+              <div class="step-layer">→ Layer 4 + Layer 5</div>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="step-bullet active">4</div>
+            <div class="step-content">
+              <div class="step-title">Agentic loop runs</div>
+              <div class="step-desc">LLM reasons, decides which skill to call, skill executes, LLM observes result, continues until goal met or 10 iterations.</div>
+              <div class="step-layer">→ Layer 2 + Layer 3</div>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="step-bullet">5</div>
+            <div class="step-content">
+              <div class="step-title">Post-hooks + metrics</div>
+              <div class="step-desc">NESA audit trail written, OTEL span closed, token cost calculated, result persisted to DB.</div>
+              <div class="step-layer">→ Layer 4 + Layer 5</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <h3>Live curl commands</h3>
+        <div class="terminal mt16">
+          <div class="term-bar">
+            <div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div>
+            bash — POST /api/v1/run
+          </div>
+          <div class="term-body">
+<span class="c-muted"># 1. Check the system is up</span>
+<span class="cmd">curl</span> http://localhost:8000/health
+<span class="c-teal">→ {"status":"ok","layers":{"llm":"configured","redis":"connected",...}}</span>
+
+<span class="c-muted"># 2. Run a simple agent goal</span>
+<span class="cmd">curl</span> -X POST http://localhost:8000/api/v1/run \
+  -H <span class="c-amber">'Content-Type: application/json'</span> \
+  -d <span class="c-amber">'{"goal":"List the top 3 AD Ports business units and suggest one AI use case each","user_id":"demo-dev"}'</span>
+
+<span class="c-muted"># 3. Run with streaming (watch it think)</span>
+<span class="cmd">curl</span> -X POST http://localhost:8000/api/v1/run/stream \
+  -H <span class="c-amber">'Content-Type: application/json'</span> \
+  -d <span class="c-amber">'{"goal":"Explain CQRS in 3 bullet points"}'</span>
+
+<span class="c-muted"># 4. View metrics after the run</span>
+<span class="cmd">curl</span> http://localhost:8000/api/v1/metrics
+          </div>
+        </div>
+
+        <h3 class="mt24">Expected response shape</h3>
+        <div class="json-viewer">
+{
+  <span class="jk">"status"</span>: <span class="jv">"done"</span>,
+  <span class="jk">"result"</span>: <span class="jv">"..."</span>,            <span class="c-muted">// agent output</span>
+  <span class="jk">"iterations"</span>: <span class="jn">3</span>,
+  <span class="jk">"skills_used"</span>: [<span class="jv">"summarise_text"</span>],
+  <span class="jk">"cost_usd"</span>: <span class="jn">0.012</span>,
+  <span class="jk">"tokens"</span>: { <span class="jk">"input"</span>: <span class="jn">842</span>, <span class="jk">"output"</span>: <span class="jn">310</span> },
+  <span class="jk">"trace_id"</span>: <span class="jv">"a3f7c1d9"</span>,
+  <span class="jk">"hooks_fired"</span>: [<span class="jv">"auth_check"</span>, <span class="jv">"audit_log"</span>],
+  <span class="jk">"policy"</span>: { <span class="jk">"allowed"</span>: <span class="jb">true</span>, <span class="jk">"pii_redacted"</span>: <span class="jb">false</span> }
+}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SCENARIO 2 ────────────────── -->
+  <div class="scenario" id="s2">
+    <div class="callout tip">
+      <div class="callout-icon">💡</div>
+      <div class="callout-body">
+        <div class="callout-title">What this demo shows</div>
+        Skills are the atomic units of capability. The Skill Store lets you browse, test, and build new skills without restarting the server. Show how a developer adds a custom skill in 30 seconds.
+      </div>
+    </div>
+
+    <div class="grid-2 mt24">
+      <div>
+        <h3>Browsing skills via API</h3>
+        <div class="terminal mt16">
+          <div class="term-bar">
+            <div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div>
+            bash — Skill Store API
+          </div>
+          <div class="term-body">
+<span class="c-muted"># List all skills in the store (non-internal)</span>
+<span class="cmd">curl</span> http://localhost:8000/api/v1/store/skills | python -m json.tool
+
+<span class="c-muted"># Test a skill directly (Skill Store sandbox)</span>
+<span class="cmd">curl</span> -X POST http://localhost:8000/api/v1/store/skills/scaffold_dotnet_cqrs_service/test \
+  -H <span class="c-amber">'Content-Type: application/json'</span> \
+  -d <span class="c-amber">'{
+    "service_name": "CargoService",
+    "namespace": "AdPorts.Cargo",
+    "output_dir": "C:/Projects/CargoService",
+    "entities": "Declaration,Manifest",
+    "database": "postgres"
+  }'</span>
+
+<span class="c-muted"># Build a new skill from plain English description</span>
+<span class="cmd">curl</span> -X POST http://localhost:8000/api/v1/store/build/from-description \
+  -H <span class="c-amber">'Content-Type: application/json'</span> \
+  -d <span class="c-amber">'{"description":"Fetch vessel arrival schedule from PortCommunity System API"}'</span>
+          </div>
+        </div>
+
+        <h3 class="mt24">Register a skill in Python (30 sec)</h3>
+        <pre class="code">
+<span class="c-muted"># src/layer3_skills/user_skills/vessel_skills.py</span>
+<span class="kw">from</span> src.layer3_skills.registry <span class="kw">import</span> skill
+
+<span class="fn">@skill</span>(
+    name=<span class="str">"get_vessel_eta"</span>,
+    description=<span class="str">"Get ETA for a vessel by IMO number from PCS"</span>,
+    category=<span class="str">"port-operations"</span>,
+    icon=<span class="str">"🚢"</span>,
+)
+<span class="kw">async def</span> <span class="fn">get_vessel_eta</span>(imo: str, terminal: str = <span class="str">"KIZAD"</span>) -> str:
+    <span class="cm"># Hit the Port Community System API</span>
+    <span class="kw">import</span> httpx
+    <span class="kw">async with</span> httpx.AsyncClient() <span class="kw">as</span> c:
+        r = <span class="kw">await</span> c.get(f<span class="str">"https://pcs.adports.ae/vessels/{imo}/eta"</span>)
+    <span class="kw">return</span> r.json()[<span class="str">"eta"</span>]
+</pre>
+      </div>
+      <div>
+        <h3>AD Ports skill catalogue</h3>
+        <div class="skill-grid" style="grid-template-columns:1fr 1fr">
+          <div class="skill-card">
+            <div class="skill-icon">🏗️</div>
+            <div class="skill-name">scaffold_dotnet_cqrs_service</div>
+            <div class="skill-desc">Writes 65 real .NET 9 files to disk — Domain, CQRS, API, tests, Docker, GitLab CI</div>
+            <div class="skill-tags"><span class="tag">developer-tools</span></div>
+          </div>
+          <div class="skill-card">
+            <div class="skill-icon">🚀</div>
+            <div class="skill-name">generate_gitlab_pipeline</div>
+            <div class="skill-desc">Full multi-stage GitLab CI YAML with test, SAST, Docker build, Helm deploy</div>
+            <div class="skill-tags"><span class="tag">devops</span></div>
+          </div>
+          <div class="skill-card">
+            <div class="skill-icon">🔐</div>
+            <div class="skill-name">create_keycloak_realm</div>
+            <div class="skill-desc">Keycloak realm + client + role scaffolding via Admin REST API</div>
+            <div class="skill-tags"><span class="tag">security</span></div>
+          </div>
+          <div class="skill-card">
+            <div class="skill-icon">☸️</div>
+            <div class="skill-name">generate_helm_chart</div>
+            <div class="skill-desc">Helm chart values, templates, ingress, HPA for any microservice</div>
+            <div class="skill-tags"><span class="tag">devops</span></div>
+          </div>
+          <div class="skill-card">
+            <div class="skill-icon">🎭</div>
+            <div class="skill-name">scaffold_playwright_project</div>
+            <div class="skill-desc">Playwright E2E test project with Page Object Model and CI integration</div>
+            <div class="skill-tags"><span class="tag">qa</span></div>
+          </div>
+          <div class="skill-card">
+            <div class="skill-icon">📋</div>
+            <div class="skill-name">jira_create_ticket</div>
+            <div class="skill-desc">Create Jira issue with epic link, labels, story points</div>
+            <div class="skill-tags"><span class="tag">integrations</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SCENARIO 3 ────────────────── -->
+  <div class="scenario" id="s3">
+    <div class="callout tip">
+      <div class="callout-icon">💡</div>
+      <div class="callout-body">
+        <div class="callout-title">What this demo shows</div>
+        The most visually impressive demo. Run the scaffold skill, then show VS Code or Windows Explorer with 65 generated files — Domain entities, CQRS handlers, controllers, Dockerfile, GitLab CI pipeline — all compiling .NET 9 code following AD Ports conventions.
+      </div>
+    </div>
+
+    <div class="scenario-layout mt24">
+      <div>
+        <h3>Run the scaffold (one API call)</h3>
+        <div class="terminal mt16">
+          <div class="term-bar">
+            <div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div>
+            bash — .NET CQRS Scaffold
+          </div>
+          <div class="term-body">
+<span class="cmd">curl</span> -X POST \
+  http://localhost:8000/api/v1/store/skills/scaffold_dotnet_cqrs_service/test \
+  -H <span class="c-amber">'Content-Type: application/json'</span> \
+  -d <span class="c-amber">'{
+    "service_name":  "DangerousGoodsDeclaration",
+    "namespace":     "AdPorts.Cargo.DGD",
+    "output_dir":    "C:/Projects/DangerousGoods",
+    "entities":      "Declaration,Consignment,HazardClass",
+    "database":      "postgres"
+  }'</span>
+          </div>
+        </div>
+
+        <h3 class="mt24">What gets created</h3>
+        <pre class="code" style="font-size:11.5px">
+C:/Projects/DangerousGoods/
+├── DangerousGoodsDeclaration.sln
+├── global.json                 <span class="c-muted">← .NET 9.0</span>
+├── .editorconfig
+├── .gitignore
+├── Dockerfile                  <span class="c-muted">← multi-stage, non-root</span>
+├── docker-compose.yml          <span class="c-muted">← Postgres + Keycloak</span>
+├── .gitlab-ci.yml              <span class="c-muted">← build/test/SAST/deploy</span>
+├── README.md
+├── src/
+│   ├── AdPorts.Cargo.DGD.Domain/
+│   │   ├── Common/
+│   │   │   ├── BaseEntity.cs   <span class="c-muted">← NESA audit fields</span>
+│   │   │   └── Result.cs
+│   │   ├── Entities/
+│   │   │   ├── Declaration.cs
+│   │   │   ├── Consignment.cs
+│   │   │   └── HazardClass.cs
+│   │   ├── Interfaces/         <span class="c-muted">← repository contracts</span>
+│   │   └── Exceptions/
+│   ├── AdPorts.Cargo.DGD.Application/
+│   │   └── {Entity}/
+│   │       ├── DTOs/           <span class="c-muted">← record types</span>
+│   │       ├── Queries/        <span class="c-muted">← GetAll + GetById</span>
+│   │       └── Commands/       <span class="c-muted">← Create + Update + Delete</span>
+│   ├── AdPorts.Cargo.DGD.Infrastructure/
+│   │   ├── Persistence/
+│   │   │   ├── AppDbContext.cs <span class="c-muted">← EF Core, soft delete</span>
+│   │   │   ├── Repositories/
+│   │   │   └── Configurations/
+│   │   └── Identity/
+│   │       └── KeycloakClaimsTransformer.cs
+│   └── AdPorts.Cargo.DGD.Api/
+│       ├── Controllers/        <span class="c-muted">← full CRUD per entity</span>
+│       ├── Middleware/         <span class="c-muted">← global exception handler</span>
+│       └── Program.cs          <span class="c-muted">← Keycloak JWT + OTEL + Swagger</span>
+└── tests/
+    └── AdPorts.Cargo.DGD.Tests/
+        ├── Unit/               <span class="c-muted">← Moq + FluentAssertions</span>
+        └── Integration/        <span class="c-muted">← WebApplicationFactory</span>
+
+<span class="c-teal">✓ 65 files written in &lt;1 second</span>
+</pre>
+      </div>
+      <div>
+        <h3>Generated code highlights</h3>
+
+        <div style="font-size:12px; color: var(--muted); margin: 8px 0 4px; font-weight:700;">Declaration.cs — Domain Entity</div>
+        <pre class="code" style="font-size:11px">
+<span class="kw">public class</span> <span class="fn">Declaration</span> : BaseEntity
+{
+  <span class="kw">public string</span> Name { <span class="kw">get</span>; <span class="kw">private set</span>; }
+  <span class="kw">public</span> DeclarationStatus Status { <span class="kw">get</span>; <span class="kw">private set</span>; }
+
+  <span class="kw">public static</span> Declaration <span class="fn">Create</span>(
+    <span class="kw">string</span> name, <span class="kw">string</span> desc, <span class="kw">string</span> createdBy)
+  {
+    ArgumentException.<span class="fn">ThrowIfNullOrWhiteSpace</span>(name);
+    <span class="kw">return new</span> Declaration {
+      Name = name, Description = desc, CreatedBy = createdBy
+    };
+  }
+}
+</pre>
+
+        <div style="font-size:12px; color: var(--muted); margin: 16px 0 4px; font-weight:700;">Program.cs — Keycloak + OTEL + Swagger</div>
+        <pre class="code" style="font-size:11px">
+<span class="cm">// Keycloak JWT (AD Ports realm)</span>
+builder.Services.<span class="fn">AddAuthentication</span>(JwtBearerDefaults.AuthenticationScheme)
+  .<span class="fn">AddJwtBearer</span>(o => {
+    o.Authority = config[<span class="str">"Keycloak:Authority"</span>];
+    o.Audience  = config[<span class="str">"Keycloak:Audience"</span>];
+  });
+
+<span class="cm">// OpenTelemetry → Jaeger/OTLP</span>
+builder.Services.<span class="fn">AddOpenTelemetry</span>()
+  .<span class="fn">WithTracing</span>(t => t
+    .<span class="fn">AddAspNetCoreInstrumentation</span>()
+    .<span class="fn">AddOtlpExporter</span>());
+</pre>
+
+        <div class="callout info mt16">
+          <div class="callout-icon">⚡</div>
+          <div class="callout-body">
+            <div class="callout-title">From zero to runnable service</div>
+            After scaffold: <code>docker-compose up -d && dotnet ef database update && dotnet run</code> — Swagger UI opens with all CRUD endpoints, protected by Keycloak JWT.
+          </div>
+        </div>
+
+        <h3 class="mt16">Run via the Agent goal instead</h3>
+        <div class="terminal">
+          <div class="term-bar"><div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div> Agent-driven scaffold</div>
+          <div class="term-body">
+<span class="cmd">curl</span> -X POST http://localhost:8000/api/v1/run \
+  -H <span class="c-amber">'Content-Type: application/json'</span> \
+  -d <span class="c-amber">'{
+    "goal": "Scaffold a .NET CQRS service called VesselTracking with namespace AdPorts.Maritime.VT, entities Vessel and Port, output to C:/Projects/VesselTracking",
+    "user_id": "demo-dev",
+    "user_roles": ["USER","LEAD"]
+  }'</span>
+
+<span class="c-muted"># The orchestrator routes this to the scaffold skill automatically</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SCENARIO 4 ────────────────── -->
+  <div class="scenario" id="s4">
+    <div class="callout tip">
+      <div class="callout-icon">💡</div>
+      <div class="callout-body">
+        <div class="callout-title">What this demo shows</div>
+        The full AI Project Pipeline — upload a BRD PDF, the platform extracts structured intent, runs the 8-stage workflow, generates Jira stories, reviews PRs, and scans for CVEs. End-to-end project management automation.
+      </div>
+    </div>
+
+    <div class="scenario-layout mt24">
+      <div>
+        <h3>Complete pipeline flow</h3>
+        <div class="flow mt16">
+          <div class="flow-step">
+            <div class="step-bullet done">1</div>
+            <div class="step-content">
+              <div class="step-title">Upload BRD / Requirements doc</div>
+              <div class="step-desc">POST /api/v1/projects/analyze — upload PDF, Word, or markdown. Document Intelligence Engine (Layer 1) extracts text.</div>
+              <div class="step-layer">→ DocumentIntelligenceEngine · PyPDF · python-docx</div>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="step-bullet done">2</div>
+            <div class="step-content">
+              <div class="step-title">Intent extraction</div>
+              <div class="step-desc">LLM extracts StructuredIntent: goal, entities, non-functionals, architectural pattern recommendation (MFE, CQRS, Event-Driven...).</div>
+              <div class="step-layer">→ StructuredIntent schema · ArchitecturalPatterns catalog</div>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="step-bullet done">3</div>
+            <div class="step-content">
+              <div class="step-title">Human review + approval</div>
+              <div class="step-desc">GET /api/v1/projects/{id}/intent — Tech lead reviews extracted intent in UI. PUT to modify. POST /approve to proceed.</div>
+              <div class="step-layer">→ React IntentReviewPanel · Human-in-the-loop</div>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="step-bullet done">4</div>
+            <div class="step-content">
+              <div class="step-title">Workflow engine fans out</div>
+              <div class="step-desc">8 stages run concurrently where possible: Architecture Design → Proposal Generation → BackendAgent → DevOpsAgent → BAStoryAgent → PRReview → CVE Scan.</div>
+              <div class="step-layer">→ WorkflowEngine · ArtifactStore</div>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="step-bullet active">5</div>
+            <div class="step-content">
+              <div class="step-title">Jira stories auto-created</div>
+              <div class="step-desc">BAStoryAgent decomposes intent into Epics + Stories + acceptance criteria. Scores story quality 0-10. Publishes to Jira if token configured.</div>
+              <div class="step-layer">→ BAStoryAgent · Jira MCP skills</div>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="step-bullet">6</div>
+            <div class="step-content">
+              <div class="step-title">CVE scan + framework check</div>
+              <div class="step-desc">VulnerabilityRadar scans declared packages against NVD. FrameworkMigrationAgent checks .NET/Angular/Postgres versions against lifecycle policy.</div>
+              <div class="step-layer">→ VulnerabilityRadar · FrameworkMigrationAgent</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <h3>API walkthrough</h3>
+        <div class="terminal mt16">
+          <div class="term-bar"><div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div> Full pipeline</div>
+          <div class="term-body">
+<span class="c-muted"># 1. Analyze a document (form upload)</span>
+<span class="cmd">curl</span> -X POST http://localhost:8000/api/v1/projects/analyze \
+  -F <span class="c-amber">"file=@cargo-system-brd.pdf"</span> \
+  -F <span class="c-amber">"project_name=Cargo Tracking System"</span> \
+  -F <span class="c-amber">"project_type=microservice"</span>
+
+<span class="c-teal">→ {"project_id":"proj_abc123","status":"intent_review"}</span>
+
+<span class="c-muted"># 2. View extracted intent</span>
+<span class="cmd">curl</span> http://localhost:8000/api/v1/projects/proj_abc123/intent
+
+<span class="c-muted"># 3. Approve intent → triggers pipeline</span>
+<span class="cmd">curl</span> -X POST http://localhost:8000/api/v1/projects/proj_abc123/approve \
+  -H <span class="c-amber">'Content-Type: application/json'</span> \
+  -d <span class="c-amber">'{"approved_by":"jaison.joseph","notes":"looks good"}'</span>
+
+<span class="c-muted"># 4. Generate Jira stories</span>
+<span class="cmd">curl</span> -X POST \
+  http://localhost:8000/api/v1/projects/proj_abc123/generate-stories \
+  -H <span class="c-amber">'Content-Type: application/json'</span> \
+  -d <span class="c-amber">'{"jira_project_key":"CARGO","publish":false}'</span>
+
+<span class="c-muted"># 5. Run CVE vulnerability scan</span>
+<span class="cmd">curl</span> -X POST \
+  http://localhost:8000/api/v1/projects/proj_abc123/vulnerability-scan \
+  -H <span class="c-amber">'Content-Type: application/json'</span> \
+  -d <span class="c-amber">'{"packages":[
+    {"name":"Newtonsoft.Json","version":"12.0.3","ecosystem":"nuget"},
+    {"name":"lodash","version":"4.17.15","ecosystem":"npm"}
+  ]}'</span>
+
+<span class="c-muted"># 6. Portfolio health across all projects</span>
+<span class="cmd">curl</span> http://localhost:8000/api/v1/portfolio/health
+          </div>
+        </div>
+
+        <div class="callout warn mt16">
+          <div class="callout-icon">⚠️</div>
+          <div class="callout-body">
+            <div class="callout-title">For this demo without LLM keys</div>
+            The document upload and project creation endpoints work and return structured responses. Intent extraction and story generation return placeholder content without a real API key. Set <code>ANTHROPIC_API_KEY</code> in config/.env for full results.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SCENARIO 5 ────────────────── -->
+  <div class="scenario" id="s5">
+    <div class="callout tip">
+      <div class="callout-icon">💡</div>
+      <div class="callout-body">
+        <div class="callout-title">What this demo shows</div>
+        The MCP integration makes this system a first-class tool for Claude Desktop, VS Code Copilot, and Cursor. Any MCP-compatible AI client can call your agents and see your skills without writing any code.
+      </div>
+    </div>
+
+    <div class="scenario-layout mt24">
+      <div>
+        <h3>Connect Claude Desktop in 3 steps</h3>
+        <div class="flow mt16">
+          <div class="flow-step">
+            <div class="step-bullet done">1</div>
+            <div class="step-content">
+              <div class="step-title">Backend is your MCP server</div>
+              <div class="step-desc">The SSE endpoint at /mcp/sse speaks the MCP protocol (2024-11-05). No additional setup needed — it starts with the backend.</div>
+              <div class="step-layer">→ mcp_server.py · Layer 0</div>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="step-bullet done">2</div>
+            <div class="step-content">
+              <div class="step-title">Add to Claude Desktop config</div>
+              <div class="step-desc">Edit claude_desktop_config.json with the SSE URL. Restart Claude. The AgentOS tools appear in Claude's tool panel.</div>
+              <div class="step-layer">→ SSE transport · JSON-RPC 2.0</div>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="step-bullet active">3</div>
+            <div class="step-content">
+              <div class="step-title">Chat to trigger agents</div>
+              <div class="step-desc">"Scaffold a .NET service for vessel tracking" → Claude calls run_agent tool → your backend executes the scaffold → 65 files written to disk.</div>
+              <div class="step-layer">→ All 7 layers execute under the hood</div>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="mt24">MCP tools exposed</h3>
+        <table class="api-table mt16">
+          <tr><th>Tool</th><th>What it does in Claude</th></tr>
+          <tr><td class="endpoint">run_agent</td><td class="ep-desc">Send any goal, all agents available</td></tr>
+          <tr><td class="endpoint">get_task_status</td><td class="ep-desc">Poll background task by ID</td></tr>
+          <tr><td class="endpoint">list_skills</td><td class="ep-desc">Show all registered skills</td></tr>
+          <tr><td class="endpoint">get_metrics</td><td class="ep-desc">Live cost, latency, success rate</td></tr>
+          <tr><td class="endpoint">generate_dotnet_app</td><td class="ep-desc">Full Clean Architecture app to disk</td></tr>
+        </table>
+      </div>
+      <div>
+        <h3>Configuration files</h3>
+
+        <div style="font-size:12px; color:var(--muted); margin:16px 0 6px; font-weight:700">
+          %AppData%/Claude/claude_desktop_config.json
+        </div>
+        <pre class="code">
+{
+  <span class="jk">"mcpServers"</span>: {
+    <span class="jk">"agentos"</span>: {
+      <span class="jk">"type"</span>: <span class="jv">"sse"</span>,
+      <span class="jk">"url"</span>: <span class="jv">"http://localhost:8000/mcp/sse"</span>
+    }
+  }
+}
+</pre>
+
+        <div style="font-size:12px; color:var(--muted); margin:16px 0 6px; font-weight:700">
+          .vscode/mcp.json (VS Code Copilot)
+        </div>
+        <pre class="code">
+{
+  <span class="jk">"servers"</span>: {
+    <span class="jk">"agentos"</span>: {
+      <span class="jk">"type"</span>: <span class="jv">"sse"</span>,
+      <span class="jk">"url"</span>: <span class="jv">"http://localhost:8000/mcp/sse"</span>
+    }
+  }
+}
+</pre>
+
+        <div style="font-size:12px; color:var(--muted); margin:16px 0 6px; font-weight:700">
+          Test MCP directly with curl
+        </div>
+        <div class="terminal">
+          <div class="term-bar"><div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div>bash — MCP JSON-RPC</div>
+          <div class="term-body">
+<span class="c-muted"># List MCP tools</span>
+<span class="cmd">curl</span> -X POST http://localhost:8000/mcp/ \
+  -H <span class="c-amber">'Content-Type: application/json'</span> \
+  -d <span class="c-amber">'{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'</span>
+
+<span class="c-muted"># Call run_agent via MCP</span>
+<span class="cmd">curl</span> -X POST http://localhost:8000/mcp/ \
+  -H <span class="c-amber">'Content-Type: application/json'</span> \
+  -d <span class="c-amber">'{
+    "jsonrpc":"2.0","id":2,
+    "method":"tools/call",
+    "params":{
+      "name":"run_agent",
+      "arguments":{"goal":"List registered skills"}
+    }
+  }'</span>
+          </div>
+        </div>
+
+        <div class="callout info mt16">
+          <div class="callout-icon">🔗</div>
+          <div class="callout-body">
+            <div class="callout-title">Outbound MCP (your agents USE external servers)</div>
+            Add <code>MCP_SERVERS=[{"name":"filesystem","transport":"stdio","command":"npx","args":["-y","@modelcontextprotocol/server-filesystem","/tmp"]}]</code> to .env and agents automatically get file system, GitHub, or Postgres capabilities.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════
+  SECTION 4 — API REFERENCE
+══════════════════════════════════════════════════════ -->
+<section id="api">
+  <div class="section-label">04 · REST API SURFACE</div>
+  <h2>Key API Endpoints</h2>
+  <p class="subtitle">All 60+ endpoints are documented at <code>http://localhost:8000/docs</code> (Swagger UI). These are the most useful for a developer demo.</p>
+
+  <table class="api-table mt24">
+    <tr>
+      <th>Method</th><th>Endpoint</th><th>Description</th>
+    </tr>
+    <!-- Core -->
+    <tr><td colspan="3" style="font-size:10px;font-weight:800;color:var(--muted);letter-spacing:1px;padding:14px 14px 6px">CORE AGENT EXECUTION</td></tr>
+    <tr><td><span class="method GET">GET</span></td><td class="endpoint">/health</td><td class="ep-desc">System health — LLM, Redis, Postgres, MCP server status</td></tr>
+    <tr><td><span class="method POST">POST</span></td><td class="endpoint">/api/v1/run</td><td class="ep-desc">Run agent with a goal. Returns full result + cost + trace ID</td></tr>
+    <tr><td><span class="method POST">POST</span></td><td class="endpoint">/api/v1/run/stream</td><td class="ep-desc">Streaming SSE — watch the agent think in real time</td></tr>
+    <tr><td><span class="method GET">GET</span></td><td class="endpoint">/api/v1/metrics</td><td class="ep-desc">Run count, success rate, avg latency, total cost</td></tr>
+    <!-- Agents -->
+    <tr><td colspan="3" style="font-size:10px;font-weight:800;color:var(--muted);letter-spacing:1px;padding:14px 14px 6px">AGENT MANAGEMENT</td></tr>
+    <tr><td><span class="method GET">GET</span></td><td class="endpoint">/api/v1/agents</td><td class="ep-desc">List all registered agents (10 specialists + dynamic)</td></tr>
+    <tr><td><span class="method POST">POST</span></td><td class="endpoint">/api/v1/agents/{id}/run</td><td class="ep-desc">Run a specific specialist agent by ID</td></tr>
+    <tr><td><span class="method POST">POST</span></td><td class="endpoint">/api/v1/agents</td><td class="ep-desc">Create a custom agent with system prompt + allowed skills</td></tr>
+    <!-- Skills -->
+    <tr><td colspan="3" style="font-size:10px;font-weight:800;color:var(--muted);letter-spacing:1px;padding:14px 14px 6px">SKILL STORE</td></tr>
+    <tr><td><span class="method GET">GET</span></td><td class="endpoint">/api/v1/store/skills</td><td class="ep-desc">Browse all skills with categories, params, descriptions</td></tr>
+    <tr><td><span class="method POST">POST</span></td><td class="endpoint">/api/v1/store/skills/{name}/test</td><td class="ep-desc">Execute any skill with a payload from the UI sandbox</td></tr>
+    <tr><td><span class="method POST">POST</span></td><td class="endpoint">/api/v1/store/build/from-description</td><td class="ep-desc">Generate a new skill from plain English — AI writes the code</td></tr>
+    <tr><td><span class="method POST">POST</span></td><td class="endpoint">/api/v1/store/build/from-openapi</td><td class="ep-desc">Auto-generate skills from an OpenAPI spec URL</td></tr>
+    <!-- Projects -->
+    <tr><td colspan="3" style="font-size:10px;font-weight:800;color:var(--muted);letter-spacing:1px;padding:14px 14px 6px">AI PROJECT PIPELINE</td></tr>
+    <tr><td><span class="method POST">POST</span></td><td class="endpoint">/api/v1/projects/analyze</td><td class="ep-desc">Upload BRD/PDF → extract structured intent</td></tr>
+    <tr><td><span class="method GET">GET</span></td><td class="endpoint">/api/v1/projects</td><td class="ep-desc">List all projects with stage and status</td></tr>
+    <tr><td><span class="method POST">POST</span></td><td class="endpoint">/api/v1/projects/{id}/approve</td><td class="ep-desc">Human approves intent → pipeline continues</td></tr>
+    <tr><td><span class="method POST">POST</span></td><td class="endpoint">/api/v1/projects/{id}/generate-stories</td><td class="ep-desc">BAStoryAgent → Jira epics + stories with quality score</td></tr>
+    <tr><td><span class="method POST">POST</span></td><td class="endpoint">/api/v1/projects/{id}/vulnerability-scan</td><td class="ep-desc">NVD CVE scan for declared packages</td></tr>
+    <tr><td><span class="method GET">GET</span></td><td class="endpoint">/api/v1/portfolio/health</td><td class="ep-desc">Cross-project: CVE counts, avg PR scores, stage distribution</td></tr>
+    <!-- PR Review -->
+    <tr><td colspan="3" style="font-size:10px;font-weight:800;color:var(--muted);letter-spacing:1px;padding:14px 14px 6px">PR REVIEW + DEVOPS</td></tr>
+    <tr><td><span class="method POST">POST</span></td><td class="endpoint">/api/v1/pr-review</td><td class="ep-desc">PRReviewAgent — 5-dimension review, auto-block if score &lt; threshold</td></tr>
+    <tr><td><span class="method POST">POST</span></td><td class="endpoint">/api/v1/webhooks/gitlab</td><td class="ep-desc">GitLab MR webhook → auto-trigger PR review on open</td></tr>
+    <!-- MCP -->
+    <tr><td colspan="3" style="font-size:10px;font-weight:800;color:var(--muted);letter-spacing:1px;padding:14px 14px 6px">MCP PROTOCOL</td></tr>
+    <tr><td><span class="method GET">GET</span></td><td class="endpoint">/mcp/sse</td><td class="ep-desc">SSE stream — Claude Desktop / VS Code / Cursor connects here</td></tr>
+    <tr><td><span class="method POST">POST</span></td><td class="endpoint">/mcp/</td><td class="ep-desc">Direct JSON-RPC (curl testing)</td></tr>
+    <tr><td><span class="method POST">POST</span></td><td class="endpoint">/api/v1/mcp/connect</td><td class="ep-desc">Connect a new external MCP server at runtime</td></tr>
+  </table>
+</section>
+
+<!-- ══════════════════════════════════════════════════════
+  SECTION 5 — AGENTS
+══════════════════════════════════════════════════════ -->
+<section id="agents">
+  <div class="section-label">05 · SPECIALIST AGENTS</div>
+  <h2>10 Built-in Specialist Agents</h2>
+  <p class="subtitle">Each agent has a fixed system prompt, allowed skill set, and can be triggered by name via the API or from the React UI. Developers can create additional custom agents at runtime.</p>
+
+  <div class="agent-grid">
+    <div class="agent-card">
+      <div class="agent-head">
+        <div class="agent-emoji">⚙️</div>
+        <div>
+          <div class="agent-name">Backend Agent</div>
+          <div class="agent-type">AUTONOMOUS · .NET Expert</div>
+        </div>
+      </div>
+      <div class="agent-desc">Scaffolds .NET 9 CQRS microservices. Generates Domain/Application/Infrastructure/API layers, writes all files to disk. Triggered by goal or skill invocation.</div>
+      <div class="skill-tags mt16">
+        <span class="tag">scaffold_dotnet_cqrs</span><span class="tag">write_file</span>
+      </div>
+    </div>
+    <div class="agent-card">
+      <div class="agent-head">
+        <div class="agent-emoji">🚀</div>
+        <div>
+          <div class="agent-name">DevOps Agent</div>
+          <div class="agent-type">AUTONOMOUS · GitLab CI/CD</div>
+        </div>
+      </div>
+      <div class="agent-desc">Generates GitLab CI pipelines, Helm charts, Dockerfile, Kubernetes manifests following AD Ports deployment standards. Writes files to disk.</div>
+      <div class="skill-tags mt16">
+        <span class="tag">generate_gitlab_pipeline</span><span class="tag">generate_helm_chart</span>
+      </div>
+    </div>
+    <div class="agent-card">
+      <div class="agent-head">
+        <div class="agent-emoji">📋</div>
+        <div>
+          <div class="agent-name">BA / PM Story Agent</div>
+          <div class="agent-type">AUTONOMOUS · Requirements</div>
+        </div>
+      </div>
+      <div class="agent-desc">Decomposes structured intent into Epics + Stories with acceptance criteria. Scores quality 0-10. Publishes to Jira when token configured.</div>
+      <div class="skill-tags mt16">
+        <span class="tag">jira_create_epic</span><span class="tag">jira_create_story</span>
+      </div>
+    </div>
+    <div class="agent-card">
+      <div class="agent-head">
+        <div class="agent-emoji">🔍</div>
+        <div>
+          <div class="agent-name">PR Review Agent</div>
+          <div class="agent-type">AUTONOMOUS · Governance</div>
+        </div>
+      </div>
+      <div class="agent-desc">Reviews pull requests across 5 dimensions: correctness, security, performance, maintainability, style. 3 modes: advisory, partial-block, full-gate.</div>
+      <div class="skill-tags mt16">
+        <span class="tag">gitlab_create_mr_comment</span>
+      </div>
+    </div>
+    <div class="agent-card">
+      <div class="agent-head">
+        <div class="agent-emoji">🛡️</div>
+        <div>
+          <div class="agent-name">Vulnerability Radar</div>
+          <div class="agent-type">AUTONOMOUS · Security</div>
+        </div>
+      </div>
+      <div class="agent-desc">Scans package manifests against NVD CVE database. Classifies by CVSS severity. Creates Jira tickets for HIGH/CRITICAL findings automatically.</div>
+      <div class="skill-tags mt16">
+        <span class="tag">nvd_api</span><span class="tag">jira_create_ticket</span>
+      </div>
+    </div>
+    <div class="agent-card">
+      <div class="agent-head">
+        <div class="agent-emoji">🔄</div>
+        <div>
+          <div class="agent-name">Framework Migration</div>
+          <div class="agent-type">AUTONOMOUS · Modernization</div>
+        </div>
+      </div>
+      <div class="agent-desc">Analyses framework versions (.NET, Angular, Postgres) against lifecycle policy. Generates upgrade playbooks with CLI commands, breaking changes, testing strategy.</div>
+      <div class="skill-tags mt16">
+        <span class="tag">framework-scan</span><span class="tag">upgrade-playbook</span>
+      </div>
+    </div>
+    <div class="agent-card">
+      <div class="agent-head">
+        <div class="agent-emoji">💳</div>
+        <div>
+          <div class="agent-name">MPay Integration Agent</div>
+          <div class="agent-type">AUTONOMOUS · Ecosystem</div>
+        </div>
+      </div>
+      <div class="agent-desc">Scaffolds MPay payment gateway integration: OAuth2 token flow, webhook with HMAC validation, reconciliation job, circuit breaker, NESA audit trail.</div>
+      <div class="skill-tags mt16">
+        <span class="tag">mpay</span><span class="tag">payment</span>
+      </div>
+    </div>
+    <div class="agent-card">
+      <div class="agent-head">
+        <div class="agent-emoji">🔁</div>
+        <div>
+          <div class="agent-name">Legacy Migration Agent</div>
+          <div class="agent-type">AUTONOMOUS · Modernization</div>
+        </div>
+      </div>
+      <div class="agent-desc">Plans Strangler Fig migration of legacy systems. Sequences components by coupling, generates phased plans with cutover strategy and rollback per phase.</div>
+      <div class="skill-tags mt16">
+        <span class="tag">strangler-fig</span><span class="tag">blue-green</span>
+      </div>
+    </div>
+    <div class="agent-card">
+      <div class="agent-head">
+        <div class="agent-emoji">💬</div>
+        <div>
+          <div class="agent-name">Assistant Agent</div>
+          <div class="agent-type">INTERACTIVE · Chat</div>
+        </div>
+      </div>
+      <div class="agent-desc">Interactive multi-turn conversation. Context-aware, supports clarification. Used in the Chat UI view. Backed by any configured LLM provider.</div>
+      <div class="skill-tags mt16">
+        <span class="tag">summarise_text</span><span class="tag">web_search</span>
+      </div>
+    </div>
+    <div class="agent-card">
+      <div class="agent-head">
+        <div class="agent-emoji">🔔</div>
+        <div>
+          <div class="agent-name">Event-Driven Agent</div>
+          <div class="agent-type">REACTIVE · Triggers</div>
+        </div>
+      </div>
+      <div class="agent-desc">Responds to system events — GitLab webhook fires → PR Review auto-triggers. Configurable trigger patterns and action chains.</div>
+      <div class="skill-tags mt16">
+        <span class="tag">webhook</span><span class="tag">gitlab-mr</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════
+  SECTION 6 — ENHANCEMENT ROADMAP
+══════════════════════════════════════════════════════ -->
+<section id="roadmap">
+  <div class="section-label">06 · ENHANCEMENT ROADMAP</div>
+  <h2>What to Build Next for Production</h2>
+  <p class="subtitle">Prioritised by impact vs. effort. P0 = blockers for any production use. P1 = required within 60 days. P2 = high value, can be phased.</p>
+
+  <div class="roadmap">
+
+    <div class="road-row">
+      <div class="road-priority P0">P0<br>BLOCKER</div>
+      <div>
+        <div class="road-title">🔐 Real Authentication</div>
+        <div class="chip chip-red">Security</div>
+      </div>
+      <div class="road-desc">Wire Keycloak JWT middleware to the FastAPI backend. All API endpoints currently have no auth. Implement realm_access role mapping, refresh token handling, and per-endpoint RBAC policies.</div>
+      <div class="road-effort">2–3 days</div>
+    </div>
+
+    <div class="road-row">
+      <div class="road-priority P0">P0<br>BLOCKER</div>
+      <div>
+        <div class="road-title">🔑 Secret Management</div>
+        <div class="chip chip-red">Security</div>
+      </div>
+      <div class="road-desc">Move all API keys from .env to Azure Key Vault or HashiCorp Vault. Implement secret rotation. Never store LLM keys or token in git or container images.</div>
+      <div class="road-effort">1–2 days</div>
+    </div>
+
+    <div class="road-row">
+      <div class="road-priority P1">P1<br>HIGH</div>
+      <div>
+        <div class="road-title">⚡ Async Job Queue</div>
+        <div class="chip chip-amber">Reliability</div>
+      </div>
+      <div class="road-desc">Replace asyncio.create_task with Celery + Redis or Azure Service Bus. Long-running agent runs (10–300s) need durable queuing with retry, dead-letter, and progress streaming via WebSocket.</div>
+      <div class="road-effort">1 week</div>
+    </div>
+
+    <div class="road-row">
+      <div class="road-priority P1">P1<br>HIGH</div>
+      <div>
+        <div class="road-title">🏢 Multi-Tenancy</div>
+        <div class="chip chip-amber">Architecture</div>
+      </div>
+      <div class="road-desc">Row-level tenant isolation in Postgres (tenant_id on all tables). Per-tenant LLM cost budgets, skill whitelists, and agent permissions. Required for AD Ports BU isolation.</div>
+      <div class="road-effort">1–2 weeks</div>
+    </div>
+
+    <div class="road-row">
+      <div class="road-priority P1">P1<br>HIGH</div>
+      <div>
+        <div class="road-title">🧠 RAG / Knowledge Base</div>
+        <div class="chip chip-amber">AI Quality</div>
+      </div>
+      <div class="road-desc">Wire ChromaDB or Azure AI Search as a vector store. Index AD Ports architecture docs, coding standards, API specs. Agents retrieve relevant context before generating code — dramatically improves output quality.</div>
+      <div class="road-effort">1 week</div>
+    </div>
+
+    <div class="road-row">
+      <div class="road-priority P1">P1<br>HIGH</div>
+      <div>
+        <div class="road-title">🔌 Live Connector Credentials</div>
+        <div class="chip chip-amber">Integration</div>
+      </div>
+      <div class="road-desc">GitLab token, Jira token, Slack token — store in Key Vault, surface in the UI Connectors view with real test-connection feedback. This unlocks PR Review, story creation, and Slack notifications.</div>
+      <div class="road-effort">2–3 days</div>
+    </div>
+
+    <div class="road-row">
+      <div class="road-priority P2">P2<br>MED</div>
+      <div>
+        <div class="road-title">☸️ Kubernetes Deployment</div>
+        <div class="chip chip-blue">Infrastructure</div>
+      </div>
+      <div class="road-desc">Helm chart for backend + React UI + Postgres + Redis. Horizontal pod autoscaling on agent load. Ingress with TLS. GitLab CI deploy stage already scaffolded — just needs the Helm chart values.</div>
+      <div class="road-effort">3–5 days</div>
+    </div>
+
+    <div class="road-row">
+      <div class="road-priority P2">P2<br>MED</div>
+      <div>
+        <div class="road-title">📊 LLM Evaluation Harness</div>
+        <div class="chip chip-blue">Quality</div>
+      </div>
+      <div class="road-desc">Wire Langfuse for prompt tracing, A/B model comparison, and quality scoring. Run automated evals on each agent output: correctness, safety, cost. Regression test suite for prompt changes.</div>
+      <div class="road-effort">1 week</div>
+    </div>
+
+    <div class="road-row">
+      <div class="road-priority P2">P2<br>MED</div>
+      <div>
+        <div class="road-title">🤝 AD Ports System Integration</div>
+        <div class="chip chip-blue">Value</div>
+      </div>
+      <div class="road-desc">Port Community System API skill, ERP connector (SAP/Oracle), VESSEL AIS feed integration, CRM API skill. These create real AD Ports-specific intelligence unavailable anywhere else.</div>
+      <div class="road-effort">2–4 weeks</div>
+    </div>
+
+    <div class="road-row">
+      <div class="road-priority P3">P3<br>NICE</div>
+      <div>
+        <div class="road-title">🔄 Agent-to-Agent Collaboration</div>
+        <div class="chip chip-green">Innovation</div>
+      </div>
+      <div class="road-desc">Orchestrated multi-agent workflows: BackendAgent output → DevOpsAgent → PRReviewAgent as a pipeline. Critic-actor patterns for self-correcting code generation. Fully wired through the 7-layer stack.</div>
+      <div class="road-effort">2 weeks</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════
+  SECTION 7 — QUICK START CHECKLIST
+══════════════════════════════════════════════════════ -->
+<section>
+  <div class="section-label">07 · GET STARTED NOW</div>
+  <h2>Demo Setup Checklist</h2>
+  <p class="subtitle">Everything you need to run a live developer demonstration in the next 30 minutes.</p>
+
+  <div class="grid-2 mt24">
+    <div>
+      <h3>Minimum setup (no real keys)</h3>
+      <div class="copy-block">cd agentic-system</div>
+      <div class="copy-block">pip install -r requirements.txt</div>
+      <div class="copy-block">python -m uvicorn src.layer0_interface.api:app --reload --port 8000</div>
+      <div class="callout tip mt16">
+        <div class="callout-icon">✅</div>
+        <div class="callout-body">
+          Works immediately. All endpoints respond. Skill store browsable. MCP server active. Agent runs use fallback LLM responses.
+        </div>
+      </div>
+
+      <h3 class="mt24">With LLM key (full intelligence)</h3>
+      <pre class="code" style="font-size:12px">
+<span class="c-muted"># config/.env</span>
+LLM_PROVIDER=anthropic
+ANTHROPIC_API_KEY=sk-ant-...
+
+<span class="c-muted"># Optional — unlock connectors</span>
+GITLAB_TOKEN=glpat-...
+JIRA_URL=https://adports.atlassian.net
+JIRA_TOKEN=...
+JIRA_EMAIL=jaison.joseph@adports.ae
+</pre>
+
+      <h3 class="mt24">Run the React UI</h3>
+      <div class="copy-block">cd react-ui && npm install && npm run dev</div>
+      <div style="font-size:13px; color:var(--muted); margin-top:8px">Open http://localhost:5173 — Projects, Chat, Tasks, Skill Store, Dashboard all functional.</div>
+    </div>
+    <div>
+      <h3>30-minute demo script</h3>
+      <div class="flow mt16">
+        <div class="flow-step">
+          <div class="step-bullet done">0:00</div>
+          <div class="step-content">
+            <div class="step-title">Open Swagger UI at :8000/docs</div>
+            <div class="step-desc">Show 60+ endpoints. Point out the 7 groups. Explains the layered design.</div>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="step-bullet done">0:05</div>
+          <div class="step-content">
+            <div class="step-title">POST /api/v1/run with a goal</div>
+            <div class="step-desc">Show agentic loop, policy engine, cost/trace in response. Use /run/stream to show real-time thinking.</div>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="step-bullet done">0:10</div>
+          <div class="step-content">
+            <div class="step-title">Open React UI — Skill Store</div>
+            <div class="step-desc">Browse skills, hit Test Sandbox for scaffold_dotnet_cqrs_service. Show 65 files written to disk in VS Code.</div>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="step-bullet done">0:17</div>
+          <div class="step-content">
+            <div class="step-title">Projects view — upload a doc</div>
+            <div class="step-desc">Upload any PDF. Show intent extraction. Approve and show the pipeline stages running.</div>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="step-bullet done">0:23</div>
+          <div class="step-content">
+            <div class="step-title">MCP demo with Claude Desktop</div>
+            <div class="step-desc">Ask Claude "scaffold a vessel tracking service" — Claude calls run_agent, files written to disk, no backend change.</div>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="step-bullet">0:28</div>
+          <div class="step-content">
+            <div class="step-title">Q&A — show the code</div>
+            <div class="step-desc">Show base_agent.py agentic loop. Show the @skill decorator. Show MCP server SSE handler. Answer architecture questions.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div><!-- /container -->
+
+<footer>
+  AgentOS — AD Ports Group · Internal AI Platform · April 2026<br>
+  <span style="color:var(--border)">──────────────────────────────────────────</span><br>
+  Backend: <code>http://localhost:8000</code> &nbsp;·&nbsp;
+  Swagger: <code>http://localhost:8000/docs</code> &nbsp;·&nbsp;
+  UI: <code>http://localhost:5173</code> &nbsp;·&nbsp;
+  MCP SSE: <code>http://localhost:8000/mcp/sse</code>
+</footer>
+
+<script>
+  function showScenario(id) {
+    document.querySelectorAll('.scenario').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.stab').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    event.target.classList.add('active');
+  }
+
+  function scrollTo(id) {
+    document.querySelector(id).scrollIntoView({ behavior: 'smooth' });
+    document.querySelectorAll('.nav-pill').forEach(p => p.classList.remove('active'));
+    event.target.classList.add('active');
+  }
+
+  // Auto-highlight nav based on scroll
+  const sections = document.querySelectorAll('section[id]');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const id = e.target.id;
+        const map = { architecture:0, reality:1, demos:2, api:3, agents:4, roadmap:5 };
+        if (id in map) {
+          document.querySelectorAll('.nav-pill').forEach((p,i) => p.classList.toggle('active', i===map[id]));
+        }
+      }
+    });
+  }, { threshold: 0.3 });
+  sections.forEach(s => observer.observe(s));
+
+  // Animate layer cards on scroll
+  const cards = document.querySelectorAll('.layer-card, .reality-card, .agent-card, .skill-card');
+  const cardObs = new IntersectionObserver(entries => {
+    entries.forEach((e,i) => {
+      if (e.isIntersecting) {
+        setTimeout(() => e.target.style.opacity = '1', i * 40);
+        cardObs.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.1 });
+  cards.forEach(c => { c.style.opacity = '0'; c.style.transition = 'opacity .4s'; cardObs.observe(c); });
+</script>
+</body>
+</html>

@@ -12,6 +12,116 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, get_type_hints
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# SkillGroup — display/organisation container for related skills
+# ─────────────────────────────────────────────────────────────────────────────
+
+@dataclass
+class SkillGroup:
+    """
+    A named group of related skills shown as a single collapsible card in the UI.
+    Groups are display-only: agents still call individual skill names.
+    Define one per skill file and register via skill_group_registry.register().
+    """
+    id: str               # unique key, e.g. "github", "keycloak"
+    label: str            # display label, e.g. "GitHub Integration"
+    icon: str             # emoji icon
+    description: str = ""
+    category: str = "custom"        # developer-tools | communication | data | ai | cloud | custom | builtin
+    connector_type: str = ""        # "github" | "jira" | "" — links to connector template
+    members: list = field(default_factory=list)    # ordered list of skill names
+    tags: list = field(default_factory=list)
+    source: str = "python"          # python | user-defined
+    version: str = "1.0.0"
+
+    def to_dict(self) -> dict:
+        return {
+            "id":             self.id,
+            "label":          self.label,
+            "icon":           self.icon,
+            "description":    self.description,
+            "category":       self.category,
+            "connector_type": self.connector_type,
+            "members":        self.members,
+            "tags":           self.tags,
+            "source":         self.source,
+            "version":        self.version,
+        }
+
+
+class SkillGroupRegistry:
+    """
+    Central registry for all SkillGroups.
+    Singleton exposed as skill_group_registry.
+    """
+
+    def __init__(self):
+        self._groups: dict[str, SkillGroup] = {}
+
+    def register(self, group: SkillGroup):
+        self._groups[group.id] = group
+
+    def get(self, group_id: str) -> SkillGroup | None:
+        return self._groups.get(group_id)
+
+    def list_groups(self) -> list[dict]:
+        return [g.to_dict() for g in self._groups.values()]
+
+    def group_for_skill(self, skill_name: str) -> str | None:
+        """Return the group id that owns skill_name, or None."""
+        for g in self._groups.values():
+            if skill_name in g.members:
+                return g.id
+        return None
+
+    def as_grouped(self, skills: list[dict]) -> list[dict]:
+        """
+        Given a flat list of skill dicts, return a list of group dicts each
+        carrying a 'skills' list of its members (in declaration order).
+        Skills not in any group are collected into __ungrouped__.
+        """
+        skill_map = {s["name"]: s for s in skills}
+        result = []
+        accounted: set[str] = set()
+
+        for g in self._groups.values():
+            member_skills = [skill_map[m] for m in g.members if m in skill_map]
+            if not member_skills:
+                continue
+            d = g.to_dict()
+            d["skills"]      = member_skills
+            d["skill_count"] = len(member_skills)
+            result.append(d)
+            accounted.update(g.members)
+
+        # Ungrouped skills — shown at bottom of UI
+        ungrouped = [s for s in skills if s["name"] not in accounted]
+        if ungrouped:
+            result.append({
+                "id":             "__ungrouped__",
+                "label":          "Other Skills",
+                "icon":           "⚙️",
+                "description":    "Skills not assigned to a group",
+                "category":       "custom",
+                "connector_type": "",
+                "members":        [s["name"] for s in ungrouped],
+                "tags":           [],
+                "source":         "mixed",
+                "version":        "—",
+                "skills":         ungrouped,
+                "skill_count":    len(ungrouped),
+            })
+        return result
+
+
+# Singleton
+skill_group_registry = SkillGroupRegistry()
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# SkillDefinition
+# ─────────────────────────────────────────────────────────────────────────────
+
 @dataclass
 class SkillDefinition:
     name: str
@@ -25,6 +135,7 @@ class SkillDefinition:
     source_type: str = "python"   # python | ui-built | openapi | doc-extracted | ai-generated | mcp
     icon: str = "⚙️"
     connector_id: str | None = None
+    group_id: str | None = None    # which SkillGroup this belongs to
     tags: list = None
     status: str = "active"   # active | draft | deprecated
 
@@ -101,6 +212,7 @@ class SkillRegistry:
                 "source_type":  s.source_type,
                 "icon":         s.icon,
                 "connector_id": s.connector_id,
+                "group_id":     s.group_id or skill_group_registry.group_for_skill(s.name),
                 "tags":         s.tags or [],
                 "status":       s.status,
                 "params":       list(properties.keys()),       # flat list (legacy)
@@ -127,6 +239,7 @@ def skill(
     category: str = "custom",
     icon: str = "⚙️",
     internal: bool = False,   # True = hidden from Skill Store UI; still callable by agents
+    group: str | None = None, # SkillGroup id, e.g. "github", "keycloak"
     tags: list | None = None,
 ):
     """
@@ -151,6 +264,7 @@ def skill(
             version=version,
             category=category,
             icon=icon,
+            group_id=group,
             tags=tags or [],
             status="internal" if internal else "active",
         )

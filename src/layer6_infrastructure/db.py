@@ -86,10 +86,26 @@ CREATE TABLE IF NOT EXISTS skill_catalog (
     version         TEXT        NOT NULL DEFAULT '1.0.0',
     status          TEXT        NOT NULL DEFAULT 'active',
     connector_id    TEXT,
+    group_id        TEXT,
     tags            JSONB       NOT NULL DEFAULT '[]',
     parameters      JSONB       NOT NULL DEFAULT '[]',
     implementation  JSONB       NOT NULL DEFAULT '{}',
     install_count   INT         NOT NULL DEFAULT 0,
+    created_at      FLOAT       NOT NULL DEFAULT EXTRACT(EPOCH FROM NOW()),
+    updated_at      FLOAT       NOT NULL DEFAULT EXTRACT(EPOCH FROM NOW())
+);
+
+CREATE TABLE IF NOT EXISTS skill_groups (
+    id              TEXT        PRIMARY KEY,
+    label           TEXT        NOT NULL,
+    icon            TEXT        NOT NULL DEFAULT '⚙️',
+    description     TEXT        NOT NULL DEFAULT '',
+    category        TEXT        NOT NULL DEFAULT 'custom',
+    connector_type  TEXT        NOT NULL DEFAULT '',
+    members         JSONB       NOT NULL DEFAULT '[]',
+    tags            JSONB       NOT NULL DEFAULT '[]',
+    source          TEXT        NOT NULL DEFAULT 'python',
+    version         TEXT        NOT NULL DEFAULT '1.0.0',
     created_at      FLOAT       NOT NULL DEFAULT EXTRACT(EPOCH FROM NOW()),
     updated_at      FLOAT       NOT NULL DEFAULT EXTRACT(EPOCH FROM NOW())
 );
@@ -137,6 +153,140 @@ CREATE TABLE IF NOT EXISTS agents (
 CREATE INDEX IF NOT EXISTS idx_catalog_source   ON skill_catalog (source_type);
 CREATE INDEX IF NOT EXISTS idx_catalog_category ON skill_catalog (category);
 CREATE INDEX IF NOT EXISTS idx_agents_active    ON agents (is_active);
+
+-- ═══════════════════════════════════════════════════════════════════
+-- PHASE 1 — AI PORTAL PROJECT & ARTIFACT TABLES
+-- ═══════════════════════════════════════════════════════════════════
+
+CREATE TABLE IF NOT EXISTS projects (
+    id               TEXT    PRIMARY KEY,
+    name             TEXT    NOT NULL,
+    description      TEXT    NOT NULL DEFAULT '',
+    pattern          TEXT    NOT NULL DEFAULT '',
+    team             TEXT    NOT NULL DEFAULT '',
+    compliance_scope JSONB   NOT NULL DEFAULT '[]',
+    tech_stack       JSONB   NOT NULL DEFAULT '[]',
+    current_stage    TEXT    NOT NULL DEFAULT 'intent_extraction',
+    status           TEXT    NOT NULL DEFAULT 'active',
+    created_by       TEXT    NOT NULL DEFAULT 'system',
+    created_at       FLOAT   NOT NULL DEFAULT EXTRACT(EPOCH FROM NOW()),
+    updated_at       FLOAT   NOT NULL DEFAULT EXTRACT(EPOCH FROM NOW())
+);
+
+CREATE TABLE IF NOT EXISTS project_stages (
+    id           SERIAL  PRIMARY KEY,
+    project_id   TEXT    NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    stage_name   TEXT    NOT NULL,
+    status       TEXT    NOT NULL DEFAULT 'pending',
+    version      INT     NOT NULL DEFAULT 1,
+    entered_by   TEXT    NOT NULL DEFAULT 'system',
+    created_at   FLOAT   NOT NULL DEFAULT EXTRACT(EPOCH FROM NOW()),
+    updated_at   FLOAT   NOT NULL DEFAULT EXTRACT(EPOCH FROM NOW())
+);
+
+CREATE TABLE IF NOT EXISTS project_artifacts (
+    id             TEXT    PRIMARY KEY,
+    project_id     TEXT    NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    stage_id       INT     REFERENCES project_stages(id),
+    artifact_type  TEXT    NOT NULL,
+    filename       TEXT    NOT NULL DEFAULT '',
+    content        JSONB   NOT NULL DEFAULT '{}',
+    content_text   TEXT    NOT NULL DEFAULT '',
+    version        INT     NOT NULL DEFAULT 1,
+    content_hash   TEXT    NOT NULL DEFAULT '',
+    created_by     TEXT    NOT NULL DEFAULT 'system',
+    created_at     FLOAT   NOT NULL DEFAULT EXTRACT(EPOCH FROM NOW())
+);
+
+CREATE TABLE IF NOT EXISTS artifact_approvals (
+    id            SERIAL  PRIMARY KEY,
+    artifact_id   TEXT    NOT NULL REFERENCES project_artifacts(id) ON DELETE CASCADE,
+    approver_id   TEXT    NOT NULL,
+    decision      TEXT    NOT NULL,
+    comment       TEXT    NOT NULL DEFAULT '',
+    created_at    FLOAT   NOT NULL DEFAULT EXTRACT(EPOCH FROM NOW())
+);
+
+CREATE TABLE IF NOT EXISTS review_comments (
+    id           SERIAL  PRIMARY KEY,
+    artifact_id  TEXT    NOT NULL REFERENCES project_artifacts(id) ON DELETE CASCADE,
+    author       TEXT    NOT NULL,
+    content      TEXT    NOT NULL,
+    resolved     BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at   FLOAT   NOT NULL DEFAULT EXTRACT(EPOCH FROM NOW())
+);
+
+CREATE TABLE IF NOT EXISTS jira_stories (
+    id              TEXT    PRIMARY KEY,
+    project_id      TEXT    NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    jira_key        TEXT    NOT NULL DEFAULT '',
+    epic_id         TEXT    NOT NULL DEFAULT '',
+    title           TEXT    NOT NULL,
+    description     TEXT    NOT NULL DEFAULT '',
+    acceptance_criteria TEXT NOT NULL DEFAULT '',
+    story_points    INT     NOT NULL DEFAULT 0,
+    quality_score   FLOAT   NOT NULL DEFAULT 0.0,
+    status          TEXT    NOT NULL DEFAULT 'draft',
+    labels          JSONB   NOT NULL DEFAULT '[]',
+    brd_reference   TEXT    NOT NULL DEFAULT '',
+    created_at      FLOAT   NOT NULL DEFAULT EXTRACT(EPOCH FROM NOW()),
+    updated_at      FLOAT   NOT NULL DEFAULT EXTRACT(EPOCH FROM NOW())
+);
+
+CREATE TABLE IF NOT EXISTS framework_inventory (
+    id             SERIAL  PRIMARY KEY,
+    project_id     TEXT    NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    framework_name TEXT    NOT NULL,
+    current_version TEXT   NOT NULL,
+    latest_version  TEXT   NOT NULL DEFAULT '',
+    eol_date        TEXT   NOT NULL DEFAULT '',
+    risk_level      TEXT   NOT NULL DEFAULT 'unknown',
+    last_scanned    FLOAT  NOT NULL DEFAULT EXTRACT(EPOCH FROM NOW())
+);
+
+CREATE TABLE IF NOT EXISTS cve_findings (
+    id             TEXT    PRIMARY KEY,
+    project_id     TEXT    NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    cve_id         TEXT    NOT NULL,
+    severity       TEXT    NOT NULL DEFAULT 'unknown',
+    package_name   TEXT    NOT NULL,
+    affected_version TEXT  NOT NULL,
+    fixed_version   TEXT   NOT NULL DEFAULT '',
+    cvss_score      FLOAT  NOT NULL DEFAULT 0.0,
+    status          TEXT   NOT NULL DEFAULT 'open',
+    jira_ticket     TEXT   NOT NULL DEFAULT '',
+    created_at      FLOAT  NOT NULL DEFAULT EXTRACT(EPOCH FROM NOW()),
+    updated_at      FLOAT  NOT NULL DEFAULT EXTRACT(EPOCH FROM NOW())
+);
+
+CREATE TABLE IF NOT EXISTS pr_reviews (
+    id                TEXT    PRIMARY KEY,
+    project_id        TEXT    REFERENCES projects(id),
+    pr_url            TEXT    NOT NULL,
+    pr_number         INT     NOT NULL DEFAULT 0,
+    repo              TEXT    NOT NULL DEFAULT '',
+    score_total       FLOAT   NOT NULL DEFAULT 0.0,
+    score_correctness FLOAT   NOT NULL DEFAULT 0.0,
+    score_coverage    FLOAT   NOT NULL DEFAULT 0.0,
+    score_architecture FLOAT  NOT NULL DEFAULT 0.0,
+    score_security    FLOAT   NOT NULL DEFAULT 0.0,
+    score_docs        FLOAT   NOT NULL DEFAULT 0.0,
+    decision          TEXT    NOT NULL DEFAULT 'pending',
+    review_comment    TEXT    NOT NULL DEFAULT '',
+    threshold         FLOAT   NOT NULL DEFAULT 7.0,
+    auto_blocked      BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at        FLOAT   NOT NULL DEFAULT EXTRACT(EPOCH FROM NOW())
+);
+
+CREATE INDEX IF NOT EXISTS idx_projects_status    ON projects (status);
+CREATE INDEX IF NOT EXISTS idx_projects_stage     ON projects (current_stage);
+CREATE INDEX IF NOT EXISTS idx_stages_project     ON project_stages (project_id);
+CREATE INDEX IF NOT EXISTS idx_artifacts_project  ON project_artifacts (project_id);
+CREATE INDEX IF NOT EXISTS idx_artifacts_stage    ON project_artifacts (stage_id);
+CREATE INDEX IF NOT EXISTS idx_stories_project    ON jira_stories (project_id);
+CREATE INDEX IF NOT EXISTS idx_cve_project        ON cve_findings (project_id);
+CREATE INDEX IF NOT EXISTS idx_cve_severity       ON cve_findings (severity);
+CREATE INDEX IF NOT EXISTS idx_pr_reviews_project ON pr_reviews (project_id);
 """
 
 
@@ -589,6 +739,80 @@ PostgresClient.delete_connector     = _delete_connector
 PostgresClient.upsert_agent         = _upsert_agent
 PostgresClient.list_agents          = _list_agents
 PostgresClient.list_agent_runs      = _list_agent_runs
+
+
+# ── Skill Groups ──────────────────────────────────────────────────────────────
+
+async def _upsert_skill_group(self, group: dict):
+    """Persist a SkillGroup (user-defined only; Python groups need no DB storage)."""
+    if not self._pool:
+        return
+    try:
+        async with self._pool.acquire() as conn:
+            await conn.execute(
+                """
+                INSERT INTO skill_groups
+                    (id, label, icon, description, category, connector_type,
+                     members, tags, source, version, updated_at)
+                VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8::jsonb,$9,$10,$11)
+                ON CONFLICT (id) DO UPDATE SET
+                    label          = $2,
+                    icon           = $3,
+                    description    = $4,
+                    category       = $5,
+                    connector_type = $6,
+                    members        = $7::jsonb,
+                    tags           = $8::jsonb,
+                    source         = $9,
+                    version        = $10,
+                    updated_at     = $11
+                """,
+                group["id"], group["label"], group.get("icon", "⚙️"),
+                group.get("description", ""), group.get("category", "custom"),
+                group.get("connector_type", ""),
+                json.dumps(group.get("members", [])),
+                json.dumps(group.get("tags", [])),
+                group.get("source", "user-defined"),
+                group.get("version", "1.0.0"),
+                time.time(),
+            )
+    except Exception as exc:
+        print(f"  [DB] upsert_skill_group error: {exc}")
+
+
+async def _list_skill_groups(self) -> list[dict]:
+    """Load only user-defined groups (source='user-defined'). Python groups reload at import."""
+    if not self._pool:
+        return []
+    try:
+        async with self._pool.acquire() as conn:
+            rows = await conn.fetch(
+                "SELECT * FROM skill_groups WHERE source = 'user-defined' ORDER BY updated_at DESC"
+            )
+        result = []
+        for r in rows:
+            d = dict(r)
+            d["members"] = json.loads(d["members"]) if isinstance(d["members"], str) else (d["members"] or [])
+            d["tags"]    = json.loads(d["tags"])    if isinstance(d["tags"], str)    else (d["tags"] or [])
+            result.append(d)
+        return result
+    except Exception:
+        return []
+
+
+async def _delete_skill_group(self, group_id: str):
+    if not self._pool:
+        return
+    try:
+        async with self._pool.acquire() as conn:
+            await conn.execute("DELETE FROM skill_groups WHERE id = $1", group_id)
+    except Exception as exc:
+        print(f"  [DB] delete_skill_group error: {exc}")
+
+
+PostgresClient.upsert_skill_group = _upsert_skill_group
+PostgresClient.list_skill_groups  = _list_skill_groups
+PostgresClient.delete_skill_group = _delete_skill_group
 
 
 # ── Singleton ──────────────────────────────────────────────

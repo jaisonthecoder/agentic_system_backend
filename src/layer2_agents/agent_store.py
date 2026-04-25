@@ -199,10 +199,41 @@ SEED_AGENTS: list[AgentDefinition] = [
     ),
 ]
 
+# ─────────────────────────────────────────────────────────────────────────────
+# Phase 1-3: AI Portal Specialist Agent seeds
+# ─────────────────────────────────────────────────────────────────────────────
 
-# ─────────────────────────────────────────────────────────────────────────────
-# AgentRegistry — singleton
-# ─────────────────────────────────────────────────────────────────────────────
+from src.layer2_agents.specialists.backend_agent import BACKEND_AGENT_DEFINITION
+from src.layer2_agents.specialists.devops_agent import DEVOPS_AGENT_DEFINITION
+from src.layer2_agents.specialists.ba_story_agent import BA_STORY_AGENT_DEFINITION
+from src.layer2_agents.specialists.pr_review_agent import PR_REVIEW_AGENT_DEFINITION
+from src.layer2_agents.specialists.vulnerability_radar import VULNERABILITY_RADAR_DEFINITION
+from src.layer2_agents.specialists.framework_migration_agent import FRAMEWORK_MIGRATION_DEFINITION
+from src.layer2_agents.specialists.mpay_agent import MPAY_AGENT_DEFINITION
+from src.layer2_agents.specialists.legacy_migration_agent import LEGACY_MIGRATION_DEFINITION
+
+_SPECIALIST_DEFS = [
+    BACKEND_AGENT_DEFINITION,
+    DEVOPS_AGENT_DEFINITION,
+    BA_STORY_AGENT_DEFINITION,
+    PR_REVIEW_AGENT_DEFINITION,
+    VULNERABILITY_RADAR_DEFINITION,
+    FRAMEWORK_MIGRATION_DEFINITION,
+    MPAY_AGENT_DEFINITION,
+    LEGACY_MIGRATION_DEFINITION,
+]
+
+for _d in _SPECIALIST_DEFS:
+    SEED_AGENTS.append(AgentDefinition(
+        id=_d["id"],
+        name=_d["name"],
+        archetype=_d.get("archetype", "autonomous"),
+        icon=_d.get("icon", "🤖"),
+        description=_d.get("description", ""),
+        system_prompt=_d.get("system_prompt", ""),
+        allowed_skills=_d.get("allowed_skills", []),
+        tags=_d.get("tags", []),
+    ))
 
 class AgentRegistry:
     """
