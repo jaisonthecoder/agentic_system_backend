@@ -131,6 +131,17 @@ class BaseAgent(ABC):
                 metrics.output_tokens += response.output_tokens
                 metrics.cost_usd += response.cost_usd
 
+            # Record structured LLM generation in Langfuse (Phase 2)
+            tracer.record_llm_call(
+                trace_id=trace_id,
+                name=f"llm.call.{iteration}",
+                model=response.model_used or self.llm.provider_name,
+                input_tokens=response.input_tokens,
+                output_tokens=response.output_tokens,
+                cost_usd=response.cost_usd,
+                output_content=response.content,
+            )
+
             if response.stop_reason == "end_turn" or not response.tool_calls:
                 return response.content
 

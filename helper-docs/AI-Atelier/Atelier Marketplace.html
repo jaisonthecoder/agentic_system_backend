@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Atelier — Agent Marketplace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500;1,9..144,600&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --font-display: "Fraunces", "Times New Roman", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, monospace;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  html[data-theme="light"] {
+    --bg: #f3efe7;
+    --bg-elev: #faf6ee;
+    --bg-elev-2: #ede7da;
+    --bg-tint: rgba(31, 27, 22, 0.04);
+    --bg-tint-2: rgba(31, 27, 22, 0.08);
+    --text: #1f1b16;
+    --text-2: #3d352c;
+    --text-3: #7a6f60;
+    --text-4: #b3a692;
+    --hairline: rgba(31, 27, 22, 0.10);
+    --hairline-strong: rgba(31, 27, 22, 0.22);
+    --accent: #b54a18;
+    --accent-soft: rgba(181, 74, 24, 0.10);
+    --text-on-accent: #faf6ee;
+    --success: #4a6b3a;
+    --warning: #a87018;
+    --danger: #a83020;
+
+    --c-moss:   #4a6b3a;
+    --c-ocean:  #2c5d76;
+    --c-violet: #553978;
+    --c-coral:  #c4543d;
+    --c-rust:   #8a3a1c;
+    --c-clay:   #8b5a32;
+    --c-amber:  #a87018;
+    --c-slate:  #4a4940;
+
+    --shadow-sm: 0 1px 0 rgba(31,27,22,0.04);
+    --shadow-md: 0 6px 18px -8px rgba(31,27,22,0.18);
+    --shadow-lg: 0 30px 60px -20px rgba(31,27,22,0.30);
+    --nav-bg: rgba(243, 239, 231, 0.85);
+    --nav-blur: blur(12px) saturate(1.1);
+  }
+  html[data-theme="dark"] {
+    --bg: #1a1814;
+    --bg-elev: #221f1a;
+    --bg-elev-2: #2b2822;
+    --bg-tint: rgba(243, 239, 231, 0.04);
+    --bg-tint-2: rgba(243, 239, 231, 0.08);
+    --text: #f0ead8;
+    --text-2: #c8c0ac;
+    --text-3: #8c8270;
+    --text-4: #5a5346;
+    --hairline: rgba(243, 239, 231, 0.10);
+    --hairline-strong: rgba(243, 239, 231, 0.22);
+    --accent: #d96838;
+    --accent-soft: rgba(217, 104, 56, 0.14);
+    --text-on-accent: #1a1814;
+    --success: #7a9b6a;
+    --warning: #d4a050;
+    --danger: #d05848;
+
+    --c-moss:   #88a878;
+    --c-ocean:  #6090a8;
+    --c-violet: #9078b0;
+    --c-coral:  #e08070;
+    --c-rust:   #c87858;
+    --c-clay:   #b08868;
+    --c-amber:  #d4a050;
+    --c-slate:  #908a7c;
+
+    --shadow-sm: 0 1px 0 rgba(0,0,0,0.20);
+    --shadow-md: 0 6px 18px -8px rgba(0,0,0,0.50);
+    --shadow-lg: 0 30px 60px -20px rgba(0,0,0,0.70);
+    --nav-bg: rgba(26, 24, 20, 0.80);
+    --nav-blur: blur(12px) saturate(1.2);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: var(--font-sans);
+    font-size: 14px; line-height: 1.5;
+    background: var(--bg); color: var(--text);
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "ss01", "cv01";
+    text-rendering: optimizeLegibility;
+  }
+  button { font-family: inherit; background: none; border: none; cursor: pointer; color: inherit; padding: 0; }
+  input, select, textarea { font-family: inherit; }
+  .display { font-family: var(--font-display); font-weight: 400; font-style: italic; letter-spacing: -0.015em; }
+  .numeral { font-family: var(--font-display); font-style: italic; font-weight: 400; letter-spacing: -0.02em; }
+  .eyebrow { font-size: 10.5px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-3); font-family: var(--font-sans); }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--hairline-strong); border-radius: 999px; }
+
+  @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+  @keyframes sheetIn { from { opacity: 0; transform: translateY(20px) scale(0.98) } to { opacity: 1; transform: none } }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(-8px) } to { opacity: 1; transform: none } }
+  @keyframes spin { to { transform: rotate(360deg) } }
+  @keyframes pulse { 0%, 100% { opacity: 1 } 50% { opacity: 0.4 } }
+
+  .layout { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+  @media (max-width: 880px) {
+    .layout { grid-template-columns: 1fr; }
+    .layout > aside { display: none; }
+    .hero-cols { grid-template-columns: 1fr !important; gap: 32px !important; }
+    .search-grid { grid-template-columns: 1fr !important; }
+    .filter-rail { position: static !important; }
+    .detail-cols { grid-template-columns: 1fr !important; }
+    .installed-stats { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="icons.jsx"></script>
+<script type="text/babel" src="data.jsx"></script>
+<script type="text/babel" src="primitives.jsx"></script>
+<script type="text/babel" src="cards.jsx"></script>
+<script type="text/babel" src="install-flow.jsx"></script>
+<script type="text/babel" src="views.jsx"></script>
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+const TWEAKS_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "theme": "light",
+  "accent": "rust",
+  "density": "comfortable"
+}/*EDITMODE-END*/;
+
+const ACCENTS = {
+  rust:   { light: "#b54a18", dark: "#d96838", label: "Rust" },
+  ink:    { light: "#1f1b16", dark: "#f0ead8", label: "Ink" },
+  ocean:  { light: "#2c5d76", dark: "#6090a8", label: "Ocean" },
+  moss:   { light: "#4a6b3a", dark: "#88a878", label: "Moss" },
+  violet: { light: "#553978", dark: "#9078b0", label: "Violet" },
+};
+
+function App() {
+  const [tab, setTab] = useState("marketplace");
+  const [openAgent, setOpenAgent] = useState(null);
+  const [installAgent, setInstallAgent] = useState(null);
+  const [installed, setInstalled] = useState(window.INSTALLED);
+  const tweaks = window.useTweaks ? window.useTweaks(TWEAKS_DEFAULTS) : [TWEAKS_DEFAULTS, () => {}];
+  const [t, setT] = tweaks;
+
+  // Apply theme + accent
+  useEffect(() => {
+    document.documentElement.dataset.theme = t.theme;
+    const a = ACCENTS[t.accent] || ACCENTS.rust;
+    document.documentElement.style.setProperty("--accent", t.theme === "dark" ? a.dark : a.light);
+    document.documentElement.style.setProperty("--accent-soft", `color-mix(in oklab, ${t.theme === "dark" ? a.dark : a.light} 14%, transparent)`);
+    document.documentElement.style.setProperty("--text-on-accent", t.theme === "dark" ? "#1a1814" : "#faf6ee");
+    document.body.style.fontSize = t.density === "compact" ? "13.5px" : "14px";
+  }, [t.theme, t.accent, t.density]);
+
+  const toggleTheme = () => setT({ theme: t.theme === "dark" ? "light" : "dark" });
+
+  const openInstall = (id) => { setOpenAgent(null); setInstallAgent(id); };
+  const onInstalled = (id) => setInstalled(prev => prev.includes(id) ? prev : [...prev, id]);
+
+  const TITLES = {
+    marketplace: { kicker: "Volume Ⅸ — Spring", title: "The Atelier Index.", lede: "An editorial review of the agents worth installing this season — handpicked, ranked, annotated." },
+    search:      { kicker: "Search", title: "Find your agent.", lede: "Filter by discipline, type, or pricing. The index is small and opinionated." },
+    categories:  { kicker: "Disciplines", title: "By practice.", lede: "Eight disciplines, every agent in the volume sorted into one." },
+    skills:      { kicker: "Skill Library", title: "The atomic units.", lede: "55 skills agents call to actually do things — connectors, code, comms." },
+    installed:   { kicker: "Workshop", title: "Your agents at work.", lede: "Live activity, runs, and config for every agent you've installed." },
+  };
+  const meta = TITLES[tab];
+
+  return (
+    <div className="layout">
+      <window.Sidebar tab={tab} setTab={setTab} installedCount={installed.length} />
+      <main style={{ minWidth: 0 }}>
+        <window.TopBar
+          kicker={meta.kicker} title={meta.title} lede={meta.lede}
+          theme={t.theme} toggleTheme={toggleTheme}
+        />
+        <div style={{ paddingTop: 36 }}>
+          {tab === "marketplace" && <window.DiscoverView onOpen={setOpenAgent} />}
+          {tab === "search"      && <window.SearchView onOpen={setOpenAgent} />}
+          {tab === "categories"  && <window.CategoriesView onOpen={setOpenAgent} />}
+          {tab === "skills"      && <window.SkillsView />}
+          {tab === "installed"   && <window.InstalledView installedIds={installed} onOpen={setOpenAgent} />}
+        </div>
+        <footer style={{ padding: "60px 36px 40px", borderTop: "1px solid var(--hairline)", marginTop: 60, maxWidth: 1280, marginLeft: "auto", marginRight: "auto", display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 18 }}>
+          <div>
+            <window.Wordmark size={20} />
+            <div style={{ fontSize: 12.5, color: "var(--text-3)", marginTop: 8, maxWidth: 360, lineHeight: 1.5 }}>An editorial index of agents, skills, and connectors. Issued quarterly, opinionated by design.</div>
+          </div>
+          <div style={{ fontSize: 11, color: "var(--text-4)", fontFamily: "var(--font-mono)", letterSpacing: 0.4, textAlign: "right" }}>
+            № IX · MMXXVI<br />Set in Fraunces & Inter
+          </div>
+        </footer>
+      </main>
+
+      <window.AgentDetail
+        agentId={openAgent}
+        onClose={() => setOpenAgent(null)}
+        onInstall={openInstall}
+        installed={openAgent && installed.includes(openAgent)}
+      />
+      <window.InstallFlow
+        agentId={installAgent}
+        onClose={() => setInstallAgent(null)}
+        onComplete={onInstalled}
+      />
+
+      {window.TweaksPanel && (
+        <window.TweaksPanel title="Tweaks" defaultPosition={{ right: 20, top: 20 }}>
+          <window.TweakSection title="Appearance">
+            <window.TweakRadio label="Theme" value={t.theme} onChange={v => setT({ theme: v })}
+              options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }]} />
+            <window.TweakRadio label="Accent" value={t.accent} onChange={v => setT({ accent: v })}
+              options={Object.entries(ACCENTS).map(([k, a]) => ({ value: k, label: a.label }))} />
+            <window.TweakRadio label="Density" value={t.density} onChange={v => setT({ density: v })}
+              options={[{ value: "comfortable", label: "Comfortable" }, { value: "compact", label: "Compact" }]} />
+          </window.TweakSection>
+        </window.TweaksPanel>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>

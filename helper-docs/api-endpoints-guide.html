@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AgentOS API — Complete Endpoint Reference</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --border: #2e3250;
+      --accent: #6c63ff;
+      --accent2: #00d4ff;
+      --green: #22c55e;
+      --red: #ef4444;
+      --orange: #f97316;
+      --yellow: #eab308;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --code-bg: #0d1117;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.7;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #1a1d27 0%, #12162a 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 40px 60px;
+      position: sticky; top: 0; z-index: 100;
+    }
+    header h1 { font-size: 2rem; font-weight: 700; color: #fff; }
+    header h1 span { color: var(--accent); }
+    header p { color: var(--muted); margin-top: 6px; font-size: 0.95rem; }
+    .header-badges { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+    .badge {
+      padding: 3px 12px; border-radius: 20px; font-size: 0.78rem;
+      font-weight: 600; letter-spacing: 0.5px;
+    }
+    .badge-blue   { background: #1e3a5f; color: #60a5fa; border: 1px solid #3b82f6; }
+    .badge-purple { background: #2d1b69; color: #a78bfa; border: 1px solid #7c3aed; }
+    .badge-green  { background: #14532d; color: #86efac; border: 1px solid #22c55e; }
+
+    /* ── Layout ── */
+    .layout { display: flex; min-height: calc(100vh - 130px); }
+    nav {
+      width: 260px; min-width: 260px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 24px 0;
+      position: sticky; top: 130px;
+      height: calc(100vh - 130px);
+      overflow-y: auto;
+    }
+    nav h3 {
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 1.5px;
+      text-transform: uppercase; color: var(--muted);
+      padding: 0 20px; margin-bottom: 8px; margin-top: 18px;
+    }
+    nav h3:first-child { margin-top: 0; }
+    nav a {
+      display: block; padding: 8px 20px; color: var(--muted);
+      text-decoration: none; font-size: 0.88rem;
+      border-left: 3px solid transparent;
+      transition: all 0.15s;
+    }
+    nav a:hover { color: var(--text); background: var(--surface2); border-left-color: var(--accent); }
+    nav a .method-pill {
+      display: inline-block; padding: 1px 6px; border-radius: 4px;
+      font-size: 0.68rem; font-weight: 700; margin-right: 6px;
+    }
+    .GET    { background: #0d3d2f; color: #4ade80; }
+    .POST   { background: #1c2a4a; color: #60a5fa; }
+    .DELETE { background: #3d0d0d; color: #f87171; }
+
+    main { flex: 1; padding: 40px 50px; max-width: 1000px; }
+
+    /* ── Section Headers ── */
+    .section-header {
+      display: flex; align-items: center; gap: 14px;
+      margin: 48px 0 24px;
+      padding-bottom: 14px;
+      border-bottom: 2px solid var(--border);
+    }
+    .section-icon {
+      width: 44px; height: 44px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem; flex-shrink: 0;
+    }
+    .section-header h2 { font-size: 1.4rem; font-weight: 700; }
+    .section-header p { color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
+
+    /* ── Endpoint Card ── */
+    .endpoint-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 28px;
+      overflow: hidden;
+    }
+    .endpoint-header {
+      display: flex; align-items: center; gap: 14px;
+      padding: 18px 22px;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap; gap: 10px;
+    }
+    .method-badge {
+      padding: 4px 12px; border-radius: 6px;
+      font-size: 0.8rem; font-weight: 800;
+      font-family: 'Cascadia Code', monospace;
+      min-width: 72px; text-align: center;
+    }
+    .method-GET    { background: #052e16; color: #4ade80; border: 1px solid #16a34a; }
+    .method-POST   { background: #0c1a35; color: #60a5fa; border: 1px solid #2563eb; }
+    .method-DELETE { background: #2d0a0a; color: #f87171; border: 1px solid #dc2626; }
+    .path-code {
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 1rem; color: #e2e8f0; font-weight: 600;
+    }
+    .endpoint-title {
+      color: var(--muted); font-size: 0.88rem; margin-left: auto;
+      font-style: italic;
+    }
+    .endpoint-body { padding: 22px; }
+
+    /* ── Info Grid ── */
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .info-cell {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 15px;
+    }
+    .info-cell .label {
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 1px;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 5px;
+    }
+    .info-cell .value { font-size: 0.9rem; color: var(--text); }
+
+    /* ── Flow Box ── */
+    .flow-box {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px 20px;
+      margin: 14px 0;
+    }
+    .flow-box h4 {
+      font-size: 0.8rem; font-weight: 700; letter-spacing: 1px;
+      text-transform: uppercase; color: var(--accent2);
+      margin-bottom: 12px;
+    }
+    .flow-step {
+      display: flex; align-items: flex-start; gap: 12px;
+      margin-bottom: 10px;
+    }
+    .flow-step:last-child { margin-bottom: 0; }
+    .step-num {
+      width: 22px; height: 22px; border-radius: 50%;
+      background: var(--accent); color: #fff;
+      font-size: 0.72rem; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; margin-top: 2px;
+    }
+    .flow-step p { font-size: 0.88rem; color: var(--text); }
+    .flow-step p strong { color: var(--accent2); }
+
+    /* ── Code block ── */
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 18px;
+      overflow-x: auto;
+      margin: 12px 0;
+      font-size: 0.83rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      line-height: 1.6;
+    }
+    .code-label {
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 1px;
+      text-transform: uppercase; color: var(--muted);
+      margin-bottom: 6px; margin-top: 14px;
+    }
+    .c-key    { color: #79c0ff; }
+    .c-str    { color: #a5d6ff; }
+    .c-num    { color: #f2cc60; }
+    .c-bool   { color: #ff7b72; }
+    .c-muted  { color: #8b949e; }
+
+    /* ── Alert / Note boxes ── */
+    .note {
+      border-radius: 8px; padding: 14px 18px;
+      margin: 14px 0; font-size: 0.88rem;
+      display: flex; gap: 10px; align-items: flex-start;
+    }
+    .note-icon { font-size: 1.1rem; flex-shrink: 0; margin-top: 1px; }
+    .note-info    { background: #0c1a35; border: 1px solid #2563eb; color: #93c5fd; }
+    .note-warn    { background: #2d1a00; border: 1px solid #d97706; color: #fcd34d; }
+    .note-success { background: #052e16; border: 1px solid #16a34a; color: #86efac; }
+    .note-purple  { background: #1a0d3d; border: 1px solid #7c3aed; color: #c4b5fd; }
+
+    /* ── Layer tags ── */
+    .layer-tag {
+      display: inline-block; padding: 2px 10px; border-radius: 20px;
+      font-size: 0.75rem; font-weight: 600; margin: 2px;
+    }
+    .l0 { background: #1a0d3d; color: #c4b5fd; border: 1px solid #7c3aed; }
+    .l1 { background: #0c1a35; color: #60a5fa; border: 1px solid #2563eb; }
+    .l2 { background: #0d3d2f; color: #4ade80; border: 1px solid #16a34a; }
+    .l3 { background: #2d1800; color: #fb923c; border: 1px solid #c2410c; }
+    .l4 { background: #2d0a2d; color: #e879f9; border: 1px solid #a21caf; }
+    .l5 { background: #0d2d2d; color: #22d3ee; border: 1px solid #0e7490; }
+    .l6 { background: #2d1a00; color: #fbbf24; border: 1px solid #b45309; }
+
+    /* ── Who uses table ── */
+    .who-table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.87rem; }
+    .who-table th {
+      text-align: left; padding: 9px 14px;
+      background: var(--surface2); color: var(--muted);
+      font-size: 0.75rem; font-weight: 700; letter-spacing: 1px;
+      text-transform: uppercase; border-bottom: 1px solid var(--border);
+    }
+    .who-table td {
+      padding: 9px 14px; border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    .who-table tr:last-child td { border-bottom: none; }
+    .who-table tr:hover td { background: var(--surface2); }
+    .caller-chip {
+      display: inline-block; padding: 2px 9px; border-radius: 12px;
+      font-size: 0.75rem; font-weight: 600; margin: 1px;
+    }
+    .chip-ui     { background: #1a0d3d; color: #c4b5fd; border: 1px solid #7c3aed; }
+    .chip-dev    { background: #0c1a35; color: #60a5fa; border: 1px solid #2563eb; }
+    .chip-agent  { background: #0d3d2f; color: #4ade80; border: 1px solid #16a34a; }
+    .chip-ext    { background: #2d1800; color: #fb923c; border: 1px solid #c2410c; }
+    .chip-auto   { background: #2d1a00; color: #fbbf24; border: 1px solid #b45309; }
+
+    /* ── Architecture overview ── */
+    .arch-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(160px,1fr));
+      gap: 10px; margin: 20px 0;
+    }
+    .arch-card {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 14px; text-align: center;
+    }
+    .arch-card .arch-layer {
+      font-size: 0.72rem; color: var(--muted); margin-bottom: 4px;
+    }
+    .arch-card .arch-name { font-size: 0.9rem; font-weight: 700; }
+    .arch-card .arch-desc { font-size: 0.77rem; color: var(--muted); margin-top: 4px; }
+
+    /* ── Task lifecycle ── */
+    .lifecycle {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 4px;
+      margin: 14px 0;
+    }
+    .lc-step {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 6px; padding: 8px 14px; font-size: 0.83rem;
+    }
+    .lc-arrow { color: var(--muted); font-size: 1.2rem; }
+    .lc-running { border-color: #d97706; color: #fcd34d; background: #2d1a00; }
+    .lc-done    { border-color: #16a34a; color: #86efac; background: #052e16; }
+    .lc-failed  { border-color: #dc2626; color: #f87171; background: #2d0a0a; }
+
+    hr.divider { border: none; border-top: 1px solid var(--border); margin: 40px 0; }
+
+    /* ── TOC overview table ── */
+    .overview-table { width: 100%; border-collapse: collapse; margin: 16px 0; }
+    .overview-table th {
+      text-align: left; padding: 10px 16px;
+      background: var(--surface2); color: var(--muted);
+      font-size: 0.75rem; font-weight: 700; letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .overview-table td { padding: 10px 16px; border-bottom: 1px solid var(--border); font-size: 0.88rem; }
+    .overview-table tr:last-child td { border-bottom: none; }
+    .overview-table tr:hover td { background: #1a1d27; }
+    .overview-table a { color: var(--accent); text-decoration: none; }
+    .overview-table a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>AgentOS <span>API</span> — Complete Endpoint Reference</h1>
+  <p>Every endpoint explained: purpose, who calls it, what happens internally, and example payloads</p>
+  <div class="header-badges">
+    <span class="badge badge-blue">FastAPI 0.112</span>
+    <span class="badge badge-purple">7-Layer Architecture</span>
+    <span class="badge badge-green">21 Endpoints</span>
+  </div>
+</header>
+
+<div class="layout">
+
+<!-- ══════════════ SIDEBAR NAV ══════════════ -->
+<nav>
+  <h3>Overview</h3>
+  <a href="#overview">Architecture Overview</a>
+  <a href="#quick-table">Endpoint Quick Table</a>
+
+  <h3>System</h3>
+  <a href="#health"><span class="method-pill GET">GET</span>/health</a>
+
+  <h3>Agent Execution</h3>
+  <a href="#run"><span class="method-pill POST">POST</span>/api/v1/run</a>
+  <a href="#stream"><span class="method-pill POST">POST</span>/api/v1/run/stream</a>
+
+  <h3>Tasks</h3>
+  <a href="#tasks-list"><span class="method-pill GET">GET</span>/api/v1/tasks</a>
+  <a href="#tasks-create"><span class="method-pill POST">POST</span>/api/v1/tasks</a>
+  <a href="#tasks-get"><span class="method-pill GET">GET</span>/api/v1/tasks/{id}</a>
+  <a href="#tasks-delete"><span class="method-pill DELETE">DEL</span>/api/v1/tasks/{id}</a>
+
+  <h3>Agents</h3>
+  <a href="#agents-list"><span class="method-pill GET">GET</span>/api/v1/agents</a>
+  <a href="#agents-run"><span class="method-pill POST">POST</span>/api/v1/agents/{id}/run</a>
+
+  <h3>Skills</h3>
+  <a href="#skills"><span class="method-pill GET">GET</span>/api/v1/skills</a>
+
+  <h3>Webhook</h3>
+  <a href="#webhook"><span class="method-pill POST">POST</span>/api/v1/webhook</a>
+
+  <h3>Metrics</h3>
+  <a href="#metrics"><span class="method-pill GET">GET</span>/api/v1/metrics</a>
+
+  <h3>MCP</h3>
+  <a href="#mcp-connect"><span class="method-pill POST">POST</span>/api/v1/mcp/connect</a>
+  <a href="#mcp-servers"><span class="method-pill GET">GET</span>/api/v1/mcp/servers</a>
+  <a href="#mcp-skills"><span class="method-pill GET">GET</span>/api/v1/mcp/skills</a>
+  <a href="#mcp-endpoint"><span class="method-pill POST">POST</span>/mcp/</a>
+  <a href="#mcp-sse"><span class="method-pill GET">GET</span>/mcp/sse</a>
+  <a href="#mcp-info"><span class="method-pill GET">GET</span>/mcp/info</a>
+</nav>
+
+<!-- ══════════════ MAIN CONTENT ══════════════ -->
+<main>
+
+<!-- ── ARCHITECTURE OVERVIEW ── -->
+<div id="overview">
+  <div class="section-header">
+    <div class="section-icon" style="background:#1a0d3d">🏗️</div>
+    <div>
+      <h2>Architecture Overview</h2>
+      <p>How the 7 layers connect to the API</p>
+    </div>
+  </div>
+
+  <div class="arch-grid">
+    <div class="arch-card">
+      <div class="arch-layer">Layer 0</div>
+      <div class="arch-name" style="color:#c4b5fd">Interface</div>
+      <div class="arch-desc">REST API, CLI, Webhooks — this file (api.py)</div>
+    </div>
+    <div class="arch-card">
+      <div class="arch-layer">Layer 1</div>
+      <div class="arch-name" style="color:#60a5fa">Orchestration</div>
+      <div class="arch-desc">Plans goals, routes to agents, manages context</div>
+    </div>
+    <div class="arch-card">
+      <div class="arch-layer">Layer 2</div>
+      <div class="arch-name" style="color:#4ade80">Agents</div>
+      <div class="arch-desc">Autonomous, Pipeline, Assistant, Event-driven</div>
+    </div>
+    <div class="arch-card">
+      <div class="arch-layer">Layer 3</div>
+      <div class="arch-name" style="color:#fb923c">Skills</div>
+      <div class="arch-desc">GitHub, Jira, Slack, file ops, web search</div>
+    </div>
+    <div class="arch-card">
+      <div class="arch-layer">Layer 4</div>
+      <div class="arch-name" style="color:#e879f9">Hooks</div>
+      <div class="arch-desc">Pre/Post hooks: auth, rate limit, audit log</div>
+    </div>
+    <div class="arch-card">
+      <div class="arch-layer">Layer 5</div>
+      <div class="arch-name" style="color:#22d3ee">Observability</div>
+      <div class="arch-desc">Traces, metrics, cost tracking, policy engine</div>
+    </div>
+    <div class="arch-card">
+      <div class="arch-layer">Layer 6</div>
+      <div class="arch-name" style="color:#fbbf24">Infrastructure</div>
+      <div class="arch-desc">LLM providers, Redis cache, MCP client</div>
+    </div>
+  </div>
+
+  <div class="note note-info">
+    <span class="note-icon">ℹ️</span>
+    <div>Every API call enters at <strong>Layer 0</strong>, flows through all 7 layers, and the result bubbles back up. You never call layers directly — the Orchestrator in Layer 1 coordinates everything automatically.</div>
+  </div>
+</div>
+
+<!-- ── QUICK TABLE ── -->
+<div id="quick-table">
+  <div class="section-header">
+    <div class="section-icon" style="background:#0c1a35">📋</div>
+    <div>
+      <h2>All Endpoints at a Glance</h2>
+      <p>Click any endpoint to jump to its full explanation</p>
+    </div>
+  </div>
+  <table class="overview-table">
+    <tr>
+      <th>Method</th><th>Path</th><th>Purpose</th><th>Who Calls It</th>
+    </tr>
+    <tr><td><span class="method-badge method-GET">GET</span></td><td><a href="#health">/health</a></td><td>System health check</td><td>DevOps, monitoring tools</td></tr>
+    <tr><td><span class="method-badge method-POST">POST</span></td><td><a href="#run">/api/v1/run</a></td><td>Run agent, wait for full result</td><td>React UI, API clients</td></tr>
+    <tr><td><span class="method-badge method-POST">POST</span></td><td><a href="#stream">/api/v1/run/stream</a></td><td>Run agent with live SSE progress</td><td>React Chat UI</td></tr>
+    <tr><td><span class="method-badge method-GET">GET</span></td><td><a href="#tasks-list">/api/v1/tasks</a></td><td>List all background tasks</td><td>React Tasks Dashboard</td></tr>
+    <tr><td><span class="method-badge method-POST">POST</span></td><td><a href="#tasks-create">/api/v1/tasks</a></td><td>Create background task (fire & forget)</td><td>React UI, webhooks</td></tr>
+    <tr><td><span class="method-badge method-GET">GET</span></td><td><a href="#tasks-get">/api/v1/tasks/{id}</a></td><td>Poll a specific task's status</td><td>React UI polling loop</td></tr>
+    <tr><td><span class="method-badge method-DELETE">DELETE</span></td><td><a href="#tasks-delete">/api/v1/tasks/{id}</a></td><td>Remove task from list</td><td>React UI</td></tr>
+    <tr><td><span class="method-badge method-GET">GET</span></td><td><a href="#agents-list">/api/v1/agents</a></td><td>List available agent types</td><td>React Agents page</td></tr>
+    <tr><td><span class="method-badge method-POST">POST</span></td><td><a href="#agents-run">/api/v1/agents/{id}/run</a></td><td>Run a named agent</td><td>React Agents page</td></tr>
+    <tr><td><span class="method-badge method-GET">GET</span></td><td><a href="#skills">/api/v1/skills</a></td><td>List all registered skills/tools</td><td>React Skills page</td></tr>
+    <tr><td><span class="method-badge method-POST">POST</span></td><td><a href="#webhook">/api/v1/webhook</a></td><td>Receive external events (GitHub, alerts)</td><td>GitHub, PagerDuty, CI/CD</td></tr>
+    <tr><td><span class="method-badge method-GET">GET</span></td><td><a href="#metrics">/api/v1/metrics</a></td><td>Observability: costs, latency, runs</td><td>React Dashboard</td></tr>
+    <tr><td><span class="method-badge method-POST">POST</span></td><td><a href="#mcp-connect">/api/v1/mcp/connect</a></td><td>Hot-plug a new MCP tool server</td><td>Developers</td></tr>
+    <tr><td><span class="method-badge method-GET">GET</span></td><td><a href="#mcp-servers">/api/v1/mcp/servers</a></td><td>Show MCP server connection status</td><td>Developers</td></tr>
+    <tr><td><span class="method-badge method-GET">GET</span></td><td><a href="#mcp-skills">/api/v1/mcp/skills</a></td><td>List MCP-backed skills</td><td>Developers</td></tr>
+    <tr><td><span class="method-badge method-POST">POST</span></td><td><a href="#mcp-endpoint">/mcp/</a></td><td>MCP JSON-RPC protocol endpoint</td><td>Claude Desktop, Cursor</td></tr>
+    <tr><td><span class="method-badge method-GET">GET</span></td><td><a href="#mcp-sse">/mcp/sse</a></td><td>MCP streaming over SSE</td><td>Claude Desktop, Cursor</td></tr>
+    <tr><td><span class="method-badge method-GET">GET</span></td><td><a href="#mcp-info">/mcp/info</a></td><td>MCP server info & capabilities</td><td>MCP clients</td></tr>
+  </table>
+</div>
+
+<hr class="divider"/>
+
+<!-- ════════════════════════════════════════════════
+     SYSTEM ENDPOINTS
+════════════════════════════════════════════════ -->
+<div class="section-header">
+  <div class="section-icon" style="background:#052e16">🟢</div>
+  <div>
+    <h2>System Endpoints</h2>
+    <p>Infrastructure health and status</p>
+  </div>
+</div>
+
+<!-- /health -->
+<div class="endpoint-card" id="health">
+  <div class="endpoint-header">
+    <span class="method-badge method-GET">GET</span>
+    <span class="path-code">/health</span>
+    <span class="endpoint-title">Health Check</span>
+  </div>
+  <div class="endpoint-body">
+    <div class="info-grid">
+      <div class="info-cell"><div class="label">Purpose</div><div class="value">Tell you if the system is alive and what's loaded</div></div>
+      <div class="info-cell"><div class="label">Auth Required</div><div class="value">No — public</div></div>
+      <div class="info-cell"><div class="label">Returns</div><div class="value">JSON with skill count, task count, MCP status</div></div>
+      <div class="info-cell"><div class="label">Layer</div><div class="value"><span class="layer-tag l0">L0 Interface</span> <span class="layer-tag l5">L5 Observability</span></div></div>
+    </div>
+
+    <div class="note note-success">
+      <span class="note-icon">💡</span>
+      <div><strong>Use this first.</strong> Before running any agents, hit <code>/health</code> to confirm how many skills are registered and whether MCP servers are connected.</div>
+    </div>
+
+    <div class="code-label">Example Response</div>
+    <pre>{
+  <span class="c-key">"status"</span>: <span class="c-str">"ok"</span>,
+  <span class="c-key">"service"</span>: <span class="c-str">"AgentOS"</span>,
+  <span class="c-key">"skills"</span>: <span class="c-num">18</span>,          <span class="c-muted">// total skills registered (builtin + MCP)</span>
+  <span class="c-key">"mcp_skills"</span>: <span class="c-num">3</span>,      <span class="c-muted">// how many come from MCP servers</span>
+  <span class="c-key">"mcp_servers"</span>: {        <span class="c-muted">// connection status per server</span>
+    <span class="c-key">"filesystem"</span>: <span class="c-str">"connected"</span>
+  },
+  <span class="c-key">"tasks"</span>: <span class="c-num">4</span>            <span class="c-muted">// tasks in memory right now</span>
+}</pre>
+
+    <table class="who-table">
+      <tr><th>Caller</th><th>When</th><th>What they do with it</th></tr>
+      <tr>
+        <td><span class="caller-chip chip-dev">DevOps / Developer</span></td>
+        <td>After deployment, manually</td>
+        <td>Confirm server started correctly</td>
+      </tr>
+      <tr>
+        <td><span class="caller-chip chip-auto">Kubernetes liveness probe</span></td>
+        <td>Every 30 seconds</td>
+        <td>Auto-restart if returns non-200</td>
+      </tr>
+      <tr>
+        <td><span class="caller-chip chip-ui">React Dashboard</span></td>
+        <td>On page load</td>
+        <td>Show skill count and status indicators</td>
+      </tr>
+    </table>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     AGENT EXECUTION
+════════════════════════════════════════════════ -->
+<div class="section-header">
+  <div class="section-icon" style="background:#1a0d3d">🤖</div>
+  <div>
+    <h2>Agent Execution</h2>
+    <p>The core of the system — run AI agents with plain-English goals</p>
+  </div>
+</div>
+
+<!-- /api/v1/run -->
+<div class="endpoint-card" id="run">
+  <div class="endpoint-header">
+    <span class="method-badge method-POST">POST</span>
+    <span class="path-code">/api/v1/run</span>
+    <span class="endpoint-title">Run Agent (blocking)</span>
+  </div>
+  <div class="endpoint-body">
+    <div class="info-grid">
+      <div class="info-cell"><div class="label">Purpose</div><div class="value">Run an agent synchronously — wait for the full result</div></div>
+      <div class="info-cell"><div class="label">Response Time</div><div class="value">2–30 seconds depending on task complexity</div></div>
+      <div class="info-cell"><div class="label">When to Use</div><div class="value">Automated scripts, testing, simple single-step calls</div></div>
+      <div class="info-cell"><div class="label">Layers Touched</div><div class="value"><span class="layer-tag l0">L0</span><span class="layer-tag l1">L1</span><span class="layer-tag l2">L2</span><span class="layer-tag l3">L3</span><span class="layer-tag l4">L4</span><span class="layer-tag l5">L5</span><span class="layer-tag l6">L6</span></div></div>
+    </div>
+
+    <div class="flow-box">
+      <h4>What happens when you call this</h4>
+      <div class="flow-step"><div class="step-num">1</div><p><strong>Layer 0 (this endpoint)</strong> receives the JSON body, validates it via Pydantic, and calls <code>orchestrator.run()</code></p></div>
+      <div class="flow-step"><div class="step-num">2</div><p><strong>Layer 4 Pre-hooks</strong> run first — checks auth, org policy, and rate limits. If any fail, the request is rejected with a 403.</p></div>
+      <div class="flow-step"><div class="step-num">3</div><p><strong>Layer 1 Planner</strong> sends your goal to the LLM and asks it to decompose into steps (e.g. "fetch PR → analyse → write review").</p></div>
+      <div class="flow-step"><div class="step-num">4</div><p><strong>Layer 1 Router</strong> reads the plan and picks the best agent type — Autonomous, Pipeline, Assistant, or Event-driven.</p></div>
+      <div class="flow-step"><div class="step-num">5</div><p><strong>Layer 2 Agent</strong> executes the agentic loop — calling LLM, invoking skills, processing tool outputs, looping until done.</p></div>
+      <div class="flow-step"><div class="step-num">6</div><p><strong>Layer 3 Skills</strong> are called by the agent (e.g. <code>github_get_pr</code>, <code>summarise_text</code>, <code>web_search</code>).</p></div>
+      <div class="flow-step"><div class="step-num">7</div><p><strong>Layer 5</strong> records traces, token costs, and latency. <strong>Layer 4 Post-hooks</strong> log to audit trail and post Slack notifications.</p></div>
+      <div class="flow-step"><div class="step-num">8</div><p><strong>Result returned</strong> to caller as a JSON object with the agent output, session ID, and metrics.</p></div>
+    </div>
+
+    <div class="code-label">Request Body</div>
+    <pre>{
+  <span class="c-key">"goal"</span>: <span class="c-str">"Review GitHub PR #42 in repo acme/api-service"</span>,  <span class="c-muted">// REQUIRED</span>
+  <span class="c-key">"user_id"</span>: <span class="c-str">"alice"</span>,              <span class="c-muted">// used for auth checks and audit logs</span>
+  <span class="c-key">"user_roles"</span>: [<span class="c-str">"USER"</span>, <span class="c-str">"LEAD"</span>],  <span class="c-muted">// controls what the agent is allowed to do</span>
+  <span class="c-key">"session_id"</span>: <span class="c-bool">null</span>,              <span class="c-muted">// pass a session to continue a conversation</span>
+  <span class="c-key">"use_feedback_loop"</span>: <span class="c-bool">false</span>       <span class="c-muted">// if true: agent self-evaluates and retries if score &lt; 0.7</span>
+}</pre>
+
+    <div class="code-label">Example Response</div>
+    <pre>{
+  <span class="c-key">"session_id"</span>: <span class="c-str">"sess_a1b2c3"</span>,
+  <span class="c-key">"goal"</span>: <span class="c-str">"Review GitHub PR #42..."</span>,
+  <span class="c-key">"agent_type"</span>: <span class="c-str">"autonomous"</span>,
+  <span class="c-key">"steps"</span>: <span class="c-num">3</span>,
+  <span class="c-key">"result"</span>: <span class="c-str">"✅ Code review complete. The PR adds async support to UserService..."</span>,
+  <span class="c-key">"eval_score"</span>: <span class="c-num">0.87</span>   <span class="c-muted">// quality score (0–1) from Layer 5 eval harness</span>
+}</pre>
+
+    <table class="who-table">
+      <tr><th>Caller</th><th>Scenario</th></tr>
+      <tr><td><span class="caller-chip chip-ui">React Chat UI</span></td><td>User types a message in the chat box and hits Send</td></tr>
+      <tr><td><span class="caller-chip chip-dev">Postman / curl</span></td><td>Developer testing the system manually</td></tr>
+      <tr><td><span class="caller-chip chip-ext">External system</span></td><td>Any service that wants a one-shot agent result</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- /api/v1/run/stream -->
+<div class="endpoint-card" id="stream">
+  <div class="endpoint-header">
+    <span class="method-badge method-POST">POST</span>
+    <span class="path-code">/api/v1/run/stream</span>
+    <span class="endpoint-title">Run Agent (streaming SSE)</span>
+  </div>
+  <div class="endpoint-body">
+    <div class="info-grid">
+      <div class="info-cell"><div class="label">Purpose</div><div class="value">Same as /run but sends live progress updates as Server-Sent Events</div></div>
+      <div class="info-cell"><div class="label">Protocol</div><div class="value">HTTP/1.1 — text/event-stream (SSE)</div></div>
+      <div class="info-cell"><div class="label">When to Use</div><div class="value">Any UI that should show real-time progress to the user</div></div>
+      <div class="info-cell"><div class="label">Body</div><div class="value">Identical to /api/v1/run</div></div>
+    </div>
+
+    <div class="note note-purple">
+      <span class="note-icon">⚡</span>
+      <div><strong>This is what the React Chat UI uses.</strong> The UI connects, shows "Planning…", "Routing…", "Executing…" in real time, then renders the final answer as it arrives — exactly like ChatGPT's streaming response.</div>
+    </div>
+
+    <div class="code-label">SSE Event Stream (what the UI receives)</div>
+    <pre><span class="c-muted">// Event 1 — immediately</span>
+event: status
+data: {"message": "🧠 Planning your request…", "phase": "planning"}
+
+<span class="c-muted">// Event 2 — ~0.8s later</span>
+event: status
+data: {"message": "📋 Decomposing into steps…", "phase": "planning"}
+
+<span class="c-muted">// Event 3</span>
+event: status
+data: {"message": "🔀 Routing to best agent…", "phase": "routing"}
+
+<span class="c-muted">// Event 4</span>
+event: tool_call
+data: {"name": "orchestrator.plan", "args": "goal: Review GitHub PR #42…", "result": "agent_type=autonomous, steps=3"}
+
+<span class="c-muted">// Final event</span>
+event: complete
+data: {"result": "✅ Code review complete. The PR adds async...", "session_id": "sess_abc", "agent_type": "autonomous", "steps": 3}
+
+<span class="c-muted">// If something fails</span>
+event: error
+data: {"message": "Rate limit exceeded"}</pre>
+
+    <div class="flow-box">
+      <h4>How the React UI handles the stream</h4>
+      <div class="flow-step"><div class="step-num">1</div><p>React calls <code>fetch('/api/v1/run/stream', { method: 'POST', body: ... })</code></p></div>
+      <div class="flow-step"><div class="step-num">2</div><p>Receives <strong>status</strong> events → shows animated progress steps in the chat bubble</p></div>
+      <div class="flow-step"><div class="step-num">3</div><p>Receives <strong>tool_call</strong> events → shows "Agent used: orchestrator.plan" below the bubble</p></div>
+      <div class="flow-step"><div class="step-num">4</div><p>Receives <strong>complete</strong> event → renders the final answer, hides the progress indicator</p></div>
+      <div class="flow-step"><div class="step-num">5</div><p>If <strong>error</strong> event → shows error message in red</p></div>
+    </div>
+  </div>
+</div>
+
+<hr class="divider"/>
+
+<!-- ════════════════════════════════════════════════
+     TASKS — Deep Dive
+════════════════════════════════════════════════ -->
+<div class="section-header">
+  <div class="section-icon" style="background:#2d1800">📋</div>
+  <div>
+    <h2>Tasks — What They Are and How They Work</h2>
+    <p>Background, async, fire-and-forget agent executions</p>
+  </div>
+</div>
+
+<div class="note note-warn">
+  <span class="note-icon">🔑</span>
+  <div>
+    <strong>Key Concept — Task vs. Run:</strong><br/>
+    <code>/api/v1/run</code> blocks until the agent finishes (synchronous).<br/>
+    <code>/api/v1/tasks</code> fires the agent in the background and returns immediately (asynchronous). You can do other things while the agent works, then poll for results.
+  </div>
+</div>
+
+<div class="note note-info">
+  <span class="note-icon">🏪</span>
+  <div>
+    <strong>Where tasks live:</strong> Tasks are stored in a Python list in memory (<code>_tasks</code> in api.py). They are lost when the server restarts. The code has a comment saying "replace with Postgres in production". So this is a demo-mode store.
+  </div>
+</div>
+
+<p style="margin-bottom:16px;color:var(--muted);font-size:0.9rem;"><strong style="color:var(--text)">Task Lifecycle:</strong> A task moves through these states automatically:</p>
+<div class="lifecycle">
+  <div class="lc-step">Created</div>
+  <span class="lc-arrow">→</span>
+  <div class="lc-step lc-running">running</div>
+  <span class="lc-arrow">→</span>
+  <div class="lc-step lc-done">done ✓</div>
+  <span class="lc-arrow">or</span>
+  <div class="lc-step lc-failed">failed ✗</div>
+</div>
+
+<!-- GET /api/v1/tasks -->
+<div class="endpoint-card" id="tasks-list">
+  <div class="endpoint-header">
+    <span class="method-badge method-GET">GET</span>
+    <span class="path-code">/api/v1/tasks</span>
+    <span class="endpoint-title">List Tasks</span>
+  </div>
+  <div class="endpoint-body">
+    <div class="info-grid">
+      <div class="info-cell"><div class="label">Purpose</div><div class="value">Return all tasks, newest first</div></div>
+      <div class="info-cell"><div class="label">Auth</div><div class="value">None in demo mode</div></div>
+      <div class="info-cell"><div class="label">Used By</div><div class="value">React Tasks page on load and on interval polling</div></div>
+    </div>
+
+    <div class="code-label">Example Response</div>
+    <pre>{
+  <span class="c-key">"tasks"</span>: [
+    {
+      <span class="c-key">"id"</span>: <span class="c-num">3</span>,
+      <span class="c-key">"goal"</span>: <span class="c-str">"Review GitHub PR #42"</span>,
+      <span class="c-key">"agent_type"</span>: <span class="c-str">"autonomous"</span>,
+      <span class="c-key">"status"</span>: <span class="c-str">"done"</span>,           <span class="c-muted">// running | done | failed</span>
+      <span class="c-key">"result"</span>: <span class="c-str">"✅ Code review complete..."</span>,
+      <span class="c-key">"created_at"</span>: <span class="c-str">"14:32:01"</span>,
+      <span class="c-key">"session_id"</span>: <span class="c-str">"sess_a1b2c3"</span>,
+      <span class="c-key">"user_id"</span>: <span class="c-str">"alice"</span>
+    },
+    {
+      <span class="c-key">"id"</span>: <span class="c-num">2</span>,
+      <span class="c-key">"status"</span>: <span class="c-str">"running"</span>,     <span class="c-muted">// still in progress</span>
+      <span class="c-key">"result"</span>: <span class="c-bool">null</span>           <span class="c-muted">// null until done</span>
+    }
+  ]
+}</pre>
+  </div>
+</div>
+
+<!-- POST /api/v1/tasks -->
+<div class="endpoint-card" id="tasks-create">
+  <div class="endpoint-header">
+    <span class="method-badge method-POST">POST</span>
+    <span class="path-code">/api/v1/tasks</span>
+    <span class="endpoint-title">Create Background Task</span>
+  </div>
+  <div class="endpoint-body">
+    <div class="info-grid">
+      <div class="info-cell"><div class="label">Purpose</div><div class="value">Queue an agent run in the background — returns instantly</div></div>
+      <div class="info-cell"><div class="label">Response</div><div class="value">Returns the task object immediately with status "running"</div></div>
+      <div class="info-cell"><div class="label">Background</div><div class="value">FastAPI BackgroundTasks runs the orchestrator asynchronously</div></div>
+    </div>
+
+    <div class="flow-box">
+      <h4>What happens step by step</h4>
+      <div class="flow-step"><div class="step-num">1</div><p>Request received → new task object created with status <strong>"running"</strong> and appended to <code>_tasks</code></p></div>
+      <div class="flow-step"><div class="step-num">2</div><p><strong>Response is sent immediately</strong> to the caller with the task ID — no waiting</p></div>
+      <div class="flow-step"><div class="step-num">3</div><p>FastAPI's <code>BackgroundTasks</code> calls <code>run_bg()</code> after the response is sent — this runs all 7 layers</p></div>
+      <div class="flow-step"><div class="step-num">4</div><p>When the agent finishes, the task object in <code>_tasks</code> is updated: <code>status = "done"</code>, <code>result = "..."</code></p></div>
+      <div class="flow-step"><div class="step-num">5</div><p>The caller can poll <code>GET /api/v1/tasks/{id}</code> to check when it's done</p></div>
+    </div>
+
+    <div class="code-label">Request Body</div>
+    <pre>{
+  <span class="c-key">"goal"</span>: <span class="c-str">"Generate monthly expense report for Q1"</span>,  <span class="c-muted">// REQUIRED</span>
+  <span class="c-key">"agent_type"</span>: <span class="c-str">"auto"</span>,   <span class="c-muted">// auto | autonomous | pipeline | assistant</span>
+  <span class="c-key">"schedule"</span>: <span class="c-str">"now"</span>,      <span class="c-muted">// reserved for future cron scheduling</span>
+  <span class="c-key">"user_id"</span>: <span class="c-str">"alice"</span>
+}</pre>
+
+    <div class="code-label">Response (immediate, before agent finishes)</div>
+    <pre>{
+  <span class="c-key">"id"</span>: <span class="c-num">4</span>,
+  <span class="c-key">"goal"</span>: <span class="c-str">"Generate monthly expense report for Q1"</span>,
+  <span class="c-key">"status"</span>: <span class="c-str">"running"</span>,    <span class="c-muted">// always "running" at this point</span>
+  <span class="c-key">"result"</span>: <span class="c-bool">null</span>,         <span class="c-muted">// null — not done yet</span>
+  <span class="c-key">"created_at"</span>: <span class="c-str">"14:45:22"</span>
+}</pre>
+
+    <table class="who-table">
+      <tr><th>Caller</th><th>Scenario</th></tr>
+      <tr><td><span class="caller-chip chip-ui">React Tasks UI</span></td><td>User fills "New Task" form and clicks Submit</td></tr>
+      <tr><td><span class="caller-chip chip-ext">Webhook handler</span></td><td>When a GitHub <code>pr_opened</code> event arrives, the webhook endpoint internally calls <code>create_task()</code></td></tr>
+      <tr><td><span class="caller-chip chip-agent">Agent Run endpoint</span></td><td><code>/api/v1/agents/{id}/run</code> delegates to this endpoint internally</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- GET /api/v1/tasks/{id} -->
+<div class="endpoint-card" id="tasks-get">
+  <div class="endpoint-header">
+    <span class="method-badge method-GET">GET</span>
+    <span class="path-code">/api/v1/tasks/{task_id}</span>
+    <span class="endpoint-title">Get Task Status</span>
+  </div>
+  <div class="endpoint-body">
+    <div class="info-grid">
+      <div class="info-cell"><div class="label">Purpose</div><div class="value">Poll a specific task to see if it's done yet</div></div>
+      <div class="info-cell"><div class="label">Pattern</div><div class="value">Poll every 2–5 seconds until status ≠ "running"</div></div>
+    </div>
+
+    <div class="note note-info">
+      <span class="note-icon">🔄</span>
+      <div>The React Tasks page polls this endpoint every few seconds for tasks with status <strong>"running"</strong>. When <code>status</code> changes to <strong>"done"</strong> or <strong>"failed"</strong>, polling stops and the result is displayed.</div>
+    </div>
+
+    <div class="code-label">Response when done</div>
+    <pre>{
+  <span class="c-key">"id"</span>: <span class="c-num">4</span>,
+  <span class="c-key">"status"</span>: <span class="c-str">"done"</span>,
+  <span class="c-key">"result"</span>: <span class="c-str">"Q1 report generated. Total spend: $142,300. Top categories: Cloud ($48k), Payroll ($71k)..."</span>,
+  <span class="c-key">"agent_type"</span>: <span class="c-str">"pipeline"</span>,
+  <span class="c-key">"session_id"</span>: <span class="c-str">"sess_xyz789"</span>
+}</pre>
+  </div>
+</div>
+
+<!-- DELETE /api/v1/tasks/{id} -->
+<div class="endpoint-card" id="tasks-delete">
+  <div class="endpoint-header">
+    <span class="method-badge method-DELETE">DELETE</span>
+    <span class="path-code">/api/v1/tasks/{task_id}</span>
+    <span class="endpoint-title">Delete Task</span>
+  </div>
+  <div class="endpoint-body">
+    <div class="info-grid">
+      <div class="info-cell"><div class="label">Purpose</div><div class="value">Remove a task from the in-memory list</div></div>
+      <div class="info-cell"><div class="label">Note</div><div class="value">Does NOT cancel a running task — it just removes it from the list</div></div>
+    </div>
+
+    <div class="code-label">Response</div>
+    <pre>{ <span class="c-key">"deleted"</span>: <span class="c-num">4</span> }</pre>
+  </div>
+</div>
+
+<hr class="divider"/>
+
+<!-- ════════════════════════════════════════════════
+     WEBHOOK — Deep Dive
+════════════════════════════════════════════════ -->
+<div class="section-header">
+  <div class="section-icon" style="background:#2d1800">🪝</div>
+  <div>
+    <h2>Webhooks — How They Work in This System</h2>
+    <p>Receive events from GitHub, PagerDuty, CI/CD and auto-trigger agents</p>
+  </div>
+</div>
+
+<div class="note note-warn">
+  <span class="note-icon">🔑</span>
+  <div>
+    <strong>Key Concept:</strong> A webhook is when an <em>external service calls YOUR API</em> (not the other way around). GitHub doesn't wait for you to ask — it pushes a notification to your server the moment something happens.
+  </div>
+</div>
+
+<!-- POST /api/v1/webhook -->
+<div class="endpoint-card" id="webhook">
+  <div class="endpoint-header">
+    <span class="method-badge method-POST">POST</span>
+    <span class="path-code">/api/v1/webhook</span>
+    <span class="endpoint-title">Webhook Listener</span>
+  </div>
+  <div class="endpoint-body">
+    <div class="info-grid">
+      <div class="info-cell"><div class="label">Purpose</div><div class="value">Receive external events and auto-launch the right agent</div></div>
+      <div class="info-cell"><div class="label">Who calls it</div><div class="value">GitHub, PagerDuty, Jenkins, any system you configure</div></div>
+      <div class="info-cell"><div class="label">Internally calls</div><div class="value">create_task() — runs agent in background</div></div>
+      <div class="info-cell"><div class="label">Response</div><div class="value">Immediate — the agent runs asynchronously</div></div>
+    </div>
+
+    <div class="flow-box">
+      <h4>Full Webhook Flow — GitHub PR Example</h4>
+      <div class="flow-step"><div class="step-num">1</div><p><strong>Developer opens a PR on GitHub.</strong> GitHub sees the configured webhook URL for your repo.</p></div>
+      <div class="flow-step"><div class="step-num">2</div><p><strong>GitHub POSTs to</strong> <code>http://your-server:8000/api/v1/webhook</code> with event_type = <code>"pr_opened"</code></p></div>
+      <div class="flow-step"><div class="step-num">3</div><p>The endpoint maps <code>pr_opened</code> → goal: <em>"Review the pull request: {payload}"</em></p></div>
+      <div class="flow-step"><div class="step-num">4</div><p>Calls <code>create_task()</code> internally → background task starts → <strong>returns 200 to GitHub instantly</strong></p></div>
+      <div class="flow-step"><div class="step-num">5</div><p>Background: <strong>Code Review Agent</strong> runs — fetches the PR diff, analyses it, writes a review, posts it back to GitHub via the <code>github_post_review</code> skill.</p></div>
+      <div class="flow-step"><div class="step-num">6</div><p><strong>Layer 4 Post-hook</strong> sends a Slack notification: "Review posted for PR #42 in acme/api-service"</p></div>
+    </div>
+
+    <div class="code-label">Supported Event Types</div>
+    <pre>{
+  <span class="c-muted">// From GitHub</span>
+  <span class="c-key">"pr_opened"</span>   → <span class="c-str">"Review the pull request: {payload}"</span>
+
+  <span class="c-muted">// From PagerDuty, Datadog, etc.</span>
+  <span class="c-key">"alert_fired"</span> → <span class="c-str">"Investigate and triage this alert: {payload}"</span>
+
+  <span class="c-muted">// From CI/CD (Jenkins, GitHub Actions)</span>
+  <span class="c-key">"deploy_done"</span> → <span class="c-str">"Run smoke tests for deployment: {payload}"</span>
+
+  <span class="c-muted">// Any other event type — still handled generically</span>
+  <span class="c-key">"anything_else"</span> → <span class="c-str">"Handle event 'anything_else': {payload}"</span>
+}</pre>
+
+    <div class="code-label">Example Payload from GitHub</div>
+    <pre>{
+  <span class="c-key">"event_type"</span>: <span class="c-str">"pr_opened"</span>,
+  <span class="c-key">"source"</span>: <span class="c-str">"github"</span>,
+  <span class="c-key">"payload"</span>: {
+    <span class="c-key">"repo"</span>: <span class="c-str">"acme/api-service"</span>,
+    <span class="c-key">"pr_number"</span>: <span class="c-num">42</span>,
+    <span class="c-key">"author"</span>: <span class="c-str">"dev-alice"</span>,
+    <span class="c-key">"title"</span>: <span class="c-str">"feat: add async UserService"</span>
+  }
+}</pre>
+
+    <div class="code-label">How to configure GitHub to send webhooks to this server</div>
+    <pre><span class="c-muted"># In your GitHub repo → Settings → Webhooks → Add webhook</span>
+Payload URL:    http://your-server-ip:8000/api/v1/webhook
+Content type:   application/json
+Events:         Pull requests, Deployments</pre>
+  </div>
+</div>
+
+<hr class="divider"/>
+
+<!-- ════════════════════════════════════════════════
+     AGENTS
+════════════════════════════════════════════════ -->
+<div class="section-header">
+  <div class="section-icon" style="background:#0d3d2f">🧠</div>
+  <div>
+    <h2>Agent Catalog Endpoints</h2>
+    <p>Browse and launch named, pre-configured agent types</p>
+  </div>
+</div>
+
+<!-- GET /api/v1/agents -->
+<div class="endpoint-card" id="agents-list">
+  <div class="endpoint-header">
+    <span class="method-badge method-GET">GET</span>
+    <span class="path-code">/api/v1/agents</span>
+    <span class="endpoint-title">List Available Agents</span>
+  </div>
+  <div class="endpoint-body">
+    <div class="info-grid">
+      <div class="info-cell"><div class="label">Purpose</div><div class="value">Return the catalog of pre-built agent personas</div></div>
+      <div class="info-cell"><div class="label">Used By</div><div class="value">React Agents page — renders the agent cards grid</div></div>
+    </div>
+
+    <div class="code-label">Response — the 6 built-in agent types</div>
+    <pre>{
+  <span class="c-key">"agents"</span>: [
+    { <span class="c-key">"id"</span>: <span class="c-str">"code-reviewer"</span>,   <span class="c-key">"name"</span>: <span class="c-str">"Code Reviewer"</span>,   <span class="c-key">"type"</span>: <span class="c-str">"Autonomous"</span>,   <span class="c-key">"icon"</span>: <span class="c-str">"🔍"</span>,
+      <span class="c-key">"desc"</span>: <span class="c-str">"Reviews PRs, analyses diffs, identifies bugs and security issues"</span> },
+
+    { <span class="c-key">"id"</span>: <span class="c-str">"ticket-triager"</span>,  <span class="c-key">"name"</span>: <span class="c-str">"Ticket Triager"</span>,  <span class="c-key">"type"</span>: <span class="c-str">"Autonomous"</span>,   <span class="c-key">"icon"</span>: <span class="c-str">"🎫"</span>,
+      <span class="c-key">"desc"</span>: <span class="c-str">"Reads Jira tickets, classifies severity, assigns to engineers"</span> },
+
+    { <span class="c-key">"id"</span>: <span class="c-str">"report-builder"</span>,  <span class="c-key">"name"</span>: <span class="c-str">"Report Builder"</span>,  <span class="c-key">"type"</span>: <span class="c-str">"Pipeline"</span>,     <span class="c-key">"icon"</span>: <span class="c-str">"📊"</span>,
+      <span class="c-key">"desc"</span>: <span class="c-str">"fetch data → analyse → summarise → send report"</span> },
+
+    { <span class="c-key">"id"</span>: <span class="c-str">"chat-assistant"</span>,  <span class="c-key">"name"</span>: <span class="c-str">"Chat Assistant"</span>,  <span class="c-key">"type"</span>: <span class="c-str">"Assistant"</span>,    <span class="c-key">"icon"</span>: <span class="c-str">"💬"</span>,
+      <span class="c-key">"desc"</span>: <span class="c-str">"Interactive Q&amp;A with memory about your codebase and data"</span> },
+
+    { <span class="c-key">"id"</span>: <span class="c-str">"alert-responder"</span>, <span class="c-key">"name"</span>: <span class="c-str">"Alert Responder"</span>, <span class="c-key">"type"</span>: <span class="c-str">"Event-driven"</span>, <span class="c-key">"icon"</span>: <span class="c-str">"⚡"</span>,
+      <span class="c-key">"desc"</span>: <span class="c-str">"Wakes on alerts, investigates, auto-remediates, escalates"</span> },
+
+    { <span class="c-key">"id"</span>: <span class="c-str">"contract-analyst"</span>, <span class="c-key">"name"</span>: <span class="c-str">"Contract Analyst"</span>, <span class="c-key">"type"</span>: <span class="c-str">"Autonomous"</span>,   <span class="c-key">"icon"</span>: <span class="c-str">"⚖️"</span>,
+      <span class="c-key">"desc"</span>: <span class="c-str">"Reviews legal documents, extracts clauses, flags risk terms"</span> }
+  ]
+}</pre>
+  </div>
+</div>
+
+<!-- POST /api/v1/agents/{id}/run -->
+<div class="endpoint-card" id="agents-run">
+  <div class="endpoint-header">
+    <span class="method-badge method-POST">POST</span>
+    <span class="path-code">/api/v1/agents/{agent_id}/run</span>
+    <span class="endpoint-title">Run Specific Agent</span>
+  </div>
+  <div class="endpoint-body">
+    <div class="info-grid">
+      <div class="info-cell"><div class="label">Purpose</div><div class="value">Launch a named agent type with a specific goal</div></div>
+      <div class="info-cell"><div class="label">Internally calls</div><div class="value">create_task() — runs as background task</div></div>
+      <div class="info-cell"><div class="label">Example</div><div class="value">POST /api/v1/agents/code-reviewer/run</div></div>
+    </div>
+
+    <div class="code-label">Request Body</div>
+    <pre>{
+  <span class="c-key">"goal"</span>: <span class="c-str">"Review PR #55 in repo acme/payments-service"</span>,
+  <span class="c-key">"user_id"</span>: <span class="c-str">"alice"</span>
+}</pre>
+
+    <div class="note note-info">
+      <span class="note-icon">ℹ️</span>
+      <div>This is how the React Agents page works — user clicks "Run" on an agent card, fills in the goal, and this endpoint is called. The task ID is returned so the UI can track progress.</div>
+    </div>
+  </div>
+</div>
+
+<hr class="divider"/>
+
+<!-- ════════════════════════════════════════════════
+     SKILLS
+════════════════════════════════════════════════ -->
+<div class="section-header">
+  <div class="section-icon" style="background:#2d1800">🔧</div>
+  <div>
+    <h2>Skills Endpoint</h2>
+    <p>Skills are the tools agents use to interact with the world</p>
+  </div>
+</div>
+
+<div class="endpoint-card" id="skills">
+  <div class="endpoint-header">
+    <span class="method-badge method-GET">GET</span>
+    <span class="path-code">/api/v1/skills</span>
+    <span class="endpoint-title">List All Skills</span>
+  </div>
+  <div class="endpoint-body">
+    <div class="info-grid">
+      <div class="info-cell"><div class="label">Purpose</div><div class="value">Show every tool/function an agent can call</div></div>
+      <div class="info-cell"><div class="label">Used By</div><div class="value">React Skills page — renders the skills catalog</div></div>
+      <div class="info-cell"><div class="label">Skill Types</div><div class="value">builtin (file, search, exec) + connector (GitHub, Jira, Slack) + MCP</div></div>
+    </div>
+
+    <div class="note note-purple">
+      <span class="note-icon">🔌</span>
+      <div><strong>What is a Skill?</strong> A skill is a Python function decorated with <code>@skill</code> that an agent can invoke by name. Skills are the agent's hands — they let it read files, call APIs, search the web, run code, post to Slack, create Jira tickets, etc. The agent picks which skill to call based on the LLM's decision.</div>
+    </div>
+
+    <div class="code-label">Example Response</div>
+    <pre>{
+  <span class="c-key">"count"</span>: <span class="c-num">18</span>,
+  <span class="c-key">"skills"</span>: [
+    { <span class="c-key">"name"</span>: <span class="c-str">"github_get_pr"</span>,    <span class="c-key">"type"</span>: <span class="c-str">"connector"</span>, <span class="c-key">"enabled"</span>: <span class="c-bool">true</span>,
+      <span class="c-key">"description"</span>: <span class="c-str">"Fetch a GitHub pull request with its diff and metadata"</span>,
+      <span class="c-key">"params"</span>: [<span class="c-str">"repo"</span>, <span class="c-str">"pr_number"</span>] },
+
+    { <span class="c-key">"name"</span>: <span class="c-str">"web_search"</span>,       <span class="c-key">"type"</span>: <span class="c-str">"builtin"</span>,   <span class="c-key">"enabled"</span>: <span class="c-bool">true</span>,
+      <span class="c-key">"description"</span>: <span class="c-str">"Search the web for up-to-date information"</span>,
+      <span class="c-key">"params"</span>: [<span class="c-str">"query"</span>, <span class="c-str">"max_results"</span>] },
+
+    { <span class="c-key">"name"</span>: <span class="c-str">"mcp__filesystem__read_file"</span>, <span class="c-key">"type"</span>: <span class="c-str">"builtin"</span>, <span class="c-key">"enabled"</span>: <span class="c-bool">true</span>,
+      <span class="c-key">"description"</span>: <span class="c-str">"[MCP:filesystem] Read file contents"</span>,
+      <span class="c-key">"params"</span>: [<span class="c-str">"path"</span>] }
+    <span class="c-muted">// ... 15 more</span>
+  ]
+}</pre>
+  </div>
+</div>
+
+<hr class="divider"/>
+
+<!-- ════════════════════════════════════════════════
+     METRICS
+════════════════════════════════════════════════ -->
+<div class="section-header">
+  <div class="section-icon" style="background:#0d2d2d">📊</div>
+  <div>
+    <h2>Metrics Endpoint</h2>
+    <p>Observability — costs, performance, usage stats</p>
+  </div>
+</div>
+
+<div class="endpoint-card" id="metrics">
+  <div class="endpoint-header">
+    <span class="method-badge method-GET">GET</span>
+    <span class="path-code">/api/v1/metrics</span>
+    <span class="endpoint-title">Get Metrics</span>
+  </div>
+  <div class="endpoint-body">
+    <div class="info-grid">
+      <div class="info-cell"><div class="label">Purpose</div><div class="value">Return runtime metrics collected by Layer 5 Observability</div></div>
+      <div class="info-cell"><div class="label">Used By</div><div class="value">React Dashboard page — fills in the stat cards</div></div>
+      <div class="info-cell"><div class="label">Data Source</div><div class="value">metrics_collector from layer5_observability/tracer.py</div></div>
+    </div>
+
+    <div class="code-label">Example Response</div>
+    <pre>{
+  <span class="c-key">"total_runs"</span>: <span class="c-num">47</span>,
+  <span class="c-key">"successful_runs"</span>: <span class="c-num">44</span>,
+  <span class="c-key">"failed_runs"</span>: <span class="c-num">3</span>,
+  <span class="c-key">"success_rate"</span>: <span class="c-num">0.936</span>,
+  <span class="c-key">"avg_latency_ms"</span>: <span class="c-num">2340</span>,
+  <span class="c-key">"total_cost_usd"</span>: <span class="c-num">1.84</span>,
+  <span class="c-key">"total_tokens"</span>: <span class="c-num">128400</span>,
+  <span class="c-key">"active_tasks"</span>: <span class="c-num">2</span>,     <span class="c-muted">// injected by api.py from _tasks list</span>
+  <span class="c-key">"total_tasks"</span>: <span class="c-num">12</span>
+}</pre>
+  </div>
+</div>
+
+<hr class="divider"/>
+
+<!-- ════════════════════════════════════════════════
+     MCP ENDPOINTS
+════════════════════════════════════════════════ -->
+<div class="section-header">
+  <div class="section-icon" style="background:#2d1a00">🔌</div>
+  <div>
+    <h2>MCP Endpoints</h2>
+    <p>Model Context Protocol — plug in external tool servers AND expose this system to AI clients</p>
+  </div>
+</div>
+
+<div class="note note-warn">
+  <span class="note-icon">🔑</span>
+  <div>
+    <strong>There are TWO directions of MCP in this system:</strong><br/>
+    1. <strong>Client mode</strong> (<code>/api/v1/mcp/*</code>): This system connects TO other MCP servers (filesystem, GitHub, Postgres) and uses their tools as skills.<br/>
+    2. <strong>Server mode</strong> (<code>/mcp/*</code>): This system IS an MCP server — Claude Desktop, Cursor, and other AI clients can call it as a tool.
+  </div>
+</div>
+
+<!-- POST /api/v1/mcp/connect -->
+<div class="endpoint-card" id="mcp-connect">
+  <div class="endpoint-header">
+    <span class="method-badge method-POST">POST</span>
+    <span class="path-code">/api/v1/mcp/connect</span>
+    <span class="endpoint-title">MCP Connect</span>
+  </div>
+  <div class="endpoint-body">
+    <div class="info-grid">
+      <div class="info-cell"><div class="label">Purpose</div><div class="value">Hot-plug a new MCP server while the system is running</div></div>
+      <div class="info-cell"><div class="label">Effect</div><div class="value">Connects, discovers tools, registers them as skills — immediately available to agents</div></div>
+    </div>
+
+    <div class="code-label">Example — connect filesystem MCP server</div>
+    <pre>{
+  <span class="c-key">"name"</span>: <span class="c-str">"filesystem"</span>,
+  <span class="c-key">"transport"</span>: <span class="c-str">"stdio"</span>,
+  <span class="c-key">"command"</span>: <span class="c-str">"npx"</span>,
+  <span class="c-key">"args"</span>: [<span class="c-str">"-y"</span>, <span class="c-str">"@modelcontextprotocol/server-filesystem"</span>, <span class="c-str">"/tmp"</span>]
+}
+
+<span class="c-muted">// Response:</span>
+{ <span class="c-key">"server"</span>: <span class="c-str">"filesystem"</span>, <span class="c-key">"skills_registered"</span>: [<span class="c-str">"mcp__filesystem__read_file"</span>, <span class="c-str">"mcp__filesystem__write_file"</span>], <span class="c-key">"count"</span>: <span class="c-num">2</span> }</pre>
+  </div>
+</div>
+
+<!-- GET /api/v1/mcp/servers -->
+<div class="endpoint-card" id="mcp-servers">
+  <div class="endpoint-header">
+    <span class="method-badge method-GET">GET</span>
+    <span class="path-code">/api/v1/mcp/servers</span>
+    <span class="endpoint-title">MCP Servers</span>
+  </div>
+  <div class="endpoint-body">
+    <div class="info-cell"><div class="label">Purpose</div><div class="value">See which external MCP tool servers are connected and their status</div></div>
+    <div style="margin-top:12px">
+    <div class="code-label">Example Response</div>
+    <pre>{ <span class="c-key">"filesystem"</span>: <span class="c-str">"connected"</span>, <span class="c-key">"github"</span>: <span class="c-str">"disconnected"</span> }</pre>
+    </div>
+  </div>
+</div>
+
+<!-- GET /api/v1/mcp/skills -->
+<div class="endpoint-card" id="mcp-skills">
+  <div class="endpoint-header">
+    <span class="method-badge method-GET">GET</span>
+    <span class="path-code">/api/v1/mcp/skills</span>
+    <span class="endpoint-title">MCP Skills List</span>
+  </div>
+  <div class="endpoint-body">
+    <div class="info-cell"><div class="label">Purpose</div><div class="value">List only the skills that come from MCP servers (prefixed <code>mcp__</code>)</div></div>
+    <div style="margin-top:12px">
+    <div class="code-label">Example Response</div>
+    <pre>{ <span class="c-key">"mcp_skills"</span>: [<span class="c-str">"mcp__filesystem__read_file"</span>, <span class="c-str">"mcp__filesystem__write_file"</span>], <span class="c-key">"count"</span>: <span class="c-num">2</span> }</pre>
+    </div>
+  </div>
+</div>
+
+<!-- POST /mcp/ -->
+<div class="endpoint-card" id="mcp-endpoint">
+  <div class="endpoint-header">
+    <span class="method-badge method-POST">POST</span>
+    <span class="path-code">/mcp/</span>
+    <span class="endpoint-title">MCP Endpoint (JSON-RPC)</span>
+  </div>
+  <div class="endpoint-body">
+    <div class="info-grid">
+      <div class="info-cell"><div class="label">Purpose</div><div class="value">This system acts as an MCP server — external AI clients send JSON-RPC calls here</div></div>
+      <div class="info-cell"><div class="label">Protocol</div><div class="value">MCP JSON-RPC 2.0 over HTTP</div></div>
+      <div class="info-cell"><div class="label">Who Calls It</div><div class="value">Claude Desktop, Cursor, VS Code Copilot, other AI agents</div></div>
+    </div>
+
+    <div class="flow-box">
+      <h4>What Claude Desktop can do with this endpoint</h4>
+      <div class="flow-step"><div class="step-num">1</div><p>Claude Desktop sends <code>initialize</code> → gets back capabilities and protocol version</p></div>
+      <div class="flow-step"><div class="step-num">2</div><p>Claude Desktop sends <code>tools/list</code> → gets 4 tools: <code>run_agent</code>, <code>list_skills</code>, <code>get_metrics</code>, <code>generate_dotnet_app</code></p></div>
+      <div class="flow-step"><div class="step-num">3</div><p>User asks Claude: "Review PR #42 in acme/api-service" → Claude calls <code>tools/call</code> with <code>run_agent</code> → AgentOS runs the full 7-layer pipeline and returns the result to Claude</p></div>
+    </div>
+
+    <div class="code-label">Example: Claude calls run_agent via MCP</div>
+    <pre><span class="c-muted">// Request from Claude Desktop:</span>
+{
+  <span class="c-key">"jsonrpc"</span>: <span class="c-str">"2.0"</span>,
+  <span class="c-key">"id"</span>: <span class="c-str">"1"</span>,
+  <span class="c-key">"method"</span>: <span class="c-str">"tools/call"</span>,
+  <span class="c-key">"params"</span>: {
+    <span class="c-key">"name"</span>: <span class="c-str">"run_agent"</span>,
+    <span class="c-key">"arguments"</span>: { <span class="c-key">"goal"</span>: <span class="c-str">"Review PR #42 in acme/api-service"</span> }
+  }
+}
+
+<span class="c-muted">// Response from AgentOS:</span>
+{
+  <span class="c-key">"jsonrpc"</span>: <span class="c-str">"2.0"</span>,
+  <span class="c-key">"id"</span>: <span class="c-str">"1"</span>,
+  <span class="c-key">"result"</span>: {
+    <span class="c-key">"content"</span>: [{ <span class="c-key">"type"</span>: <span class="c-str">"text"</span>, <span class="c-key">"text"</span>: <span class="c-str">"✅ Code review complete. The PR adds async support..."</span> }],
+    <span class="c-key">"isError"</span>: <span class="c-bool">false</span>
+  }
+}</pre>
+  </div>
+</div>
+
+<!-- GET /mcp/sse -->
+<div class="endpoint-card" id="mcp-sse">
+  <div class="endpoint-header">
+    <span class="method-badge method-GET">GET</span>
+    <span class="path-code">/mcp/sse</span>
+    <span class="endpoint-title">MCP SSE Stream</span>
+  </div>
+  <div class="endpoint-body">
+    <div class="info-grid">
+      <div class="info-cell"><div class="label">Purpose</div><div class="value">MCP over Server-Sent Events — for streaming AI clients</div></div>
+      <div class="info-cell"><div class="label">Config (Claude Desktop)</div><div class="value"><code>{ "url": "http://localhost:8000/mcp/sse", "type": "sse" }</code></div></div>
+    </div>
+    <div class="note note-info">
+      <span class="note-icon">ℹ️</span>
+      <div>Use this URL in Claude Desktop's <code>claude_desktop_config.json</code> or in <code>.vscode/mcp.json</code> to connect this system as a tool to your AI client. It uses SSE transport (the MCP streaming protocol).</div>
+    </div>
+  </div>
+</div>
+
+<!-- GET /mcp/info -->
+<div class="endpoint-card" id="mcp-info">
+  <div class="endpoint-header">
+    <span class="method-badge method-GET">GET</span>
+    <span class="path-code">/mcp/info</span>
+    <span class="endpoint-title">MCP Info</span>
+  </div>
+  <div class="endpoint-body">
+    <div class="info-cell"><div class="label">Purpose</div><div class="value">Returns this system's MCP server info — name, version, available tools, and connection instructions</div></div>
+    <div style="margin-top:12px">
+    <div class="code-label">Example Response</div>
+    <pre>{
+  <span class="c-key">"name"</span>: <span class="c-str">"agentos"</span>,
+  <span class="c-key">"version"</span>: <span class="c-str">"1.0.0"</span>,
+  <span class="c-key">"protocol"</span>: <span class="c-str">"2024-11-05"</span>,
+  <span class="c-key">"tools"</span>: [<span class="c-str">"run_agent"</span>, <span class="c-str">"list_skills"</span>, <span class="c-str">"get_metrics"</span>, <span class="c-str">"generate_dotnet_app"</span>],
+  <span class="c-key">"endpoints"</span>: { <span class="c-key">"http"</span>: <span class="c-str">"/mcp/"</span>, <span class="c-key">"sse"</span>: <span class="c-str">"/mcp/sse"</span> }
+}</pre>
+    </div>
+  </div>
+</div>
+
+<hr class="divider"/>
+
+<!-- ── SUMMARY ── -->
+<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:28px;margin-top:20px;">
+  <h3 style="margin-bottom:16px;font-size:1.1rem;">Quick Summary — What Talks to What</h3>
+  <table class="who-table">
+    <tr><th>Component</th><th>Endpoints It Uses</th><th>Why</th></tr>
+    <tr><td><strong>React Chat UI</strong></td><td><code>/api/v1/run/stream</code></td><td>Streaming agent responses in real-time</td></tr>
+    <tr><td><strong>React Dashboard</strong></td><td><code>/health</code>, <code>/api/v1/metrics</code></td><td>System stats, task counts, cost tracking</td></tr>
+    <tr><td><strong>React Tasks Page</strong></td><td><code>GET/POST/DELETE /api/v1/tasks</code></td><td>Create, list, monitor, delete background jobs</td></tr>
+    <tr><td><strong>React Agents Page</strong></td><td><code>GET /api/v1/agents</code>, <code>POST /api/v1/agents/{id}/run</code></td><td>Browse and launch named agent types</td></tr>
+    <tr><td><strong>React Skills Page</strong></td><td><code>GET /api/v1/skills</code></td><td>Show what tools the agents have available</td></tr>
+    <tr><td><strong>GitHub</strong></td><td><code>POST /api/v1/webhook</code></td><td>Trigger code review agent on PR open</td></tr>
+    <tr><td><strong>PagerDuty / Datadog</strong></td><td><code>POST /api/v1/webhook</code></td><td>Trigger alert response agent on incident</td></tr>
+    <tr><td><strong>Claude Desktop / Cursor</strong></td><td><code>POST /mcp/</code>, <code>GET /mcp/sse</code></td><td>Call AgentOS as an AI tool from their UI</td></tr>
+    <tr><td><strong>Developer</strong></td><td><code>POST /api/v1/mcp/connect</code></td><td>Hot-plug new tool servers at runtime</td></tr>
+  </table>
+</div>
+
+<div style="height:60px"></div>
+</main>
+</div>
+</body>
+</html>

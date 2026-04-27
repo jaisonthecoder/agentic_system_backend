@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agentic System — Real-World Use Cases & Integration Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f0e8;
+  --ink: #0f0d09;
+  --surface: #ede8de;
+  --surface2: #e2dccf;
+  --border: #c8c0ae;
+  --border2: #b0a890;
+  --accent: #c8390a;
+  --accent2: #1a5c3a;
+  --accent3: #1a3a6b;
+  --accent4: #8b4513;
+  --muted: #6b6358;
+  --head: 'Bebas Neue', sans-serif;
+  --body: 'Barlow', sans-serif;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+/* ── NOISE TEXTURE OVERLAY ── */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 0; opacity: 0.4;
+}
+
+/* ── HEADER ── */
+header {
+  border-bottom: 3px solid var(--ink);
+  padding: 0;
+  position: relative;
+}
+.header-top {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--border2);
+}
+.header-tag {
+  padding: 10px 20px;
+  border-right: 1px solid var(--border2);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--muted);
+  display: flex; align-items: center;
+}
+.header-tag.red { background: var(--accent); color: #fff; }
+.header-hero {
+  padding: 60px 60px 50px;
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 60px;
+  align-items: end;
+  max-width: 1200px;
+  margin: 0 auto;
+  width: 100%;
+}
+.header-title {
+  font-family: var(--head);
+  font-size: clamp(72px, 10vw, 140px);
+  line-height: 0.9;
+  letter-spacing: 1px;
+}
+.header-title .red { color: var(--accent); }
+.header-right {
+  padding-bottom: 8px;
+}
+.header-desc {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.8;
+  font-weight: 300;
+  margin-bottom: 20px;
+}
+.stat-row {
+  display: flex; gap: 0;
+  border: 1px solid var(--border2);
+}
+.stat { 
+  flex: 1;
+  padding: 12px 14px;
+  border-right: 1px solid var(--border2);
+  text-align: center;
+}
+.stat:last-child { border-right: none; }
+.stat-num { font-family: var(--head); font-size: 32px; color: var(--accent); line-height: 1; }
+.stat-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+
+/* ── NAV ── */
+.sticky-nav {
+  position: sticky; top: 0; z-index: 100;
+  background: var(--ink);
+  display: flex; overflow-x: auto;
+  border-bottom: 2px solid var(--accent);
+}
+.nav-item {
+  padding: 14px 22px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.5);
+  cursor: pointer;
+  border-right: 1px solid rgba(255,255,255,0.08);
+  white-space: nowrap;
+  transition: color 0.2s, background 0.2s;
+  text-decoration: none;
+}
+.nav-item:hover, .nav-item.active { color: #fff; background: var(--accent); }
+
+/* ── MAIN ── */
+main { max-width: 1200px; margin: 0 auto; padding: 0 60px 120px; position: relative; z-index: 1; }
+
+/* ── SECTION ── */
+.section {
+  padding: 80px 0 0;
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.6s, transform 0.6s;
+}
+.section.vis { opacity: 1; transform: none; }
+
+.sec-label {
+  display: flex; align-items: center; gap: 14px;
+  margin-bottom: 12px;
+}
+.sec-num {
+  font-family: var(--head);
+  font-size: 14px;
+  letter-spacing: 3px;
+  color: var(--accent);
+}
+.sec-tag {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.sec-rule { flex: 1; height: 1px; background: var(--border2); }
+.sec-title {
+  font-family: var(--head);
+  font-size: clamp(42px, 5vw, 72px);
+  line-height: 0.95;
+  letter-spacing: 1px;
+  margin-bottom: 16px;
+}
+.sec-desc {
+  color: var(--muted);
+  font-size: 15px;
+  max-width: 700px;
+  margin-bottom: 48px;
+  font-weight: 300;
+  line-height: 1.8;
+}
+
+/* ── INDUSTRY CARDS ── */
+.industry-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+  border: 2px solid var(--ink);
+}
+.industry-card {
+  padding: 28px 28px 32px;
+  border-right: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  position: relative;
+  overflow: hidden;
+  transition: background 0.25s;
+  cursor: default;
+}
+.industry-card:hover { background: var(--surface2); }
+.industry-card:nth-child(3n) { border-right: none; }
+.industry-card:nth-last-child(-n+3) { border-bottom: none; }
+.ind-icon { font-size: 28px; margin-bottom: 14px; display: block; }
+.ind-sector {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+.ind-title {
+  font-family: var(--head);
+  font-size: 22px;
+  letter-spacing: 0.5px;
+  margin-bottom: 10px;
+  line-height: 1.1;
+}
+.ind-desc {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+  font-weight: 300;
+  margin-bottom: 14px;
+}
+.ind-examples {
+  display: flex; flex-wrap: wrap; gap: 6px;
+}
+.ind-tag {
+  padding: 3px 8px;
+  border: 1px solid var(--border2);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+/* ── INTEGRATION PATTERNS ── */
+.pattern-list {
+  display: flex; flex-direction: column; gap: 0;
+  border: 2px solid var(--ink);
+}
+.pattern-row {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  border-bottom: 1px solid var(--border2);
+  transition: background 0.2s;
+}
+.pattern-row:last-child { border-bottom: none; }
+.pattern-row:hover { background: var(--surface2); }
+.pattern-left {
+  padding: 24px 28px;
+  border-right: 1px solid var(--border2);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.pattern-type {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+.pattern-name {
+  font-family: var(--head);
+  font-size: 22px;
+  letter-spacing: 0.5px;
+  line-height: 1.1;
+}
+.pattern-when { font-size: 12px; font-weight: 300; color: var(--muted); }
+.pattern-right { padding: 24px 28px; }
+.pattern-desc { font-size: 14px; font-weight: 300; color: var(--muted); line-height: 1.7; margin-bottom: 14px; }
+.code-snip {
+  background: var(--ink);
+  color: #e8e0cc;
+  font-family: 'Courier New', monospace;
+  font-size: 11px;
+  padding: 14px 18px;
+  line-height: 1.8;
+  overflow-x: auto;
+  border-radius: 2px;
+}
+.c-grn { color: #7ec8a0; }
+.c-yel { color: #e8c97a; }
+.c-blu { color: #7eb8e8; }
+.c-red { color: #e87a7a; }
+.c-mut { color: #6b7280; }
+.c-wht { color: #f0ead8; }
+
+/* ── RECIPE CARDS ── */
+.recipe-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.recipe-card {
+  border: 2px solid var(--ink);
+  overflow: hidden;
+}
+.recipe-header {
+  background: var(--ink);
+  color: var(--bg);
+  padding: 16px 20px;
+  display: flex; align-items: center; gap: 12px;
+}
+.recipe-icon { font-size: 20px; }
+.recipe-title { font-family: var(--head); font-size: 20px; letter-spacing: 0.5px; }
+.recipe-subtitle { font-size: 11px; font-weight: 300; opacity: 0.6; margin-left: auto; }
+.recipe-body { padding: 20px; }
+.recipe-step {
+  display: flex; gap: 12px; margin-bottom: 14px;
+  padding-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.recipe-step:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+.rs-num {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--accent); color: #fff;
+  font-size: 11px; font-weight: 600;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 1px;
+}
+.rs-text { font-size: 13px; font-weight: 300; color: var(--muted); line-height: 1.6; }
+.rs-text strong { color: var(--ink); font-weight: 500; }
+
+/* ── COMPARISON TABLE ── */
+.compare-table {
+  width: 100%;
+  border: 2px solid var(--ink);
+  border-collapse: collapse;
+}
+.compare-table th {
+  background: var(--ink);
+  color: var(--bg);
+  padding: 14px 18px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.compare-table td {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 300;
+  vertical-align: top;
+}
+.compare-table tr:last-child td { border-bottom: none; }
+.compare-table tr:hover td { background: var(--surface2); }
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  font-size: 10px; font-weight: 600;
+  letter-spacing: 1px; text-transform: uppercase;
+}
+.badge.red { background: var(--accent); color: #fff; }
+.badge.grn { background: var(--accent2); color: #fff; }
+.badge.blu { background: var(--accent3); color: #fff; }
+
+/* ── CALLOUT ── */
+.callout {
+  padding: 20px 24px;
+  border-left: 4px solid var(--accent);
+  background: var(--surface);
+  margin: 28px 0;
+}
+.callout.green { border-color: var(--accent2); }
+.callout.blue { border-color: var(--accent3); }
+.callout-title { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.callout p { font-size: 13px; font-weight: 300; color: var(--muted); line-height: 1.7; }
+
+/* ── BIG QUOTE ── */
+.big-quote {
+  margin: 60px 0;
+  padding: 48px 60px;
+  border: 2px solid var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+  position: relative;
+}
+.big-quote::before {
+  content: '"';
+  font-family: var(--head);
+  font-size: 200px;
+  line-height: 0.8;
+  position: absolute;
+  top: 20px; left: 30px;
+  opacity: 0.08;
+  color: #fff;
+}
+.big-quote-text {
+  font-family: var(--head);
+  font-size: clamp(24px, 3vw, 40px);
+  line-height: 1.1;
+  position: relative;
+}
+.big-quote-text .red { color: #e87a7a; }
+.big-quote-attr {
+  margin-top: 20px;
+  font-size: 12px;
+  font-weight: 300;
+  opacity: 0.5;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+/* ── FINAL CTA ── */
+.final-block {
+  margin-top: 80px;
+  border: 2px solid var(--ink);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.final-left {
+  padding: 48px;
+  border-right: 1px solid var(--border2);
+}
+.final-left-title { font-family: var(--head); font-size: 48px; line-height: 0.95; margin-bottom: 16px; }
+.final-left-desc { font-size: 14px; font-weight: 300; color: var(--muted); line-height: 1.8; }
+.final-right { padding: 48px; background: var(--surface); }
+.final-steps { display: flex; flex-direction: column; gap: 16px; }
+.final-step {
+  display: flex; gap: 14px; align-items: flex-start;
+}
+.fs-icon {
+  width: 32px; height: 32px;
+  background: var(--ink);
+  color: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700;
+  flex-shrink: 0;
+}
+.fs-text {}
+.fs-title { font-size: 14px; font-weight: 600; margin-bottom: 3px; }
+.fs-desc { font-size: 12px; font-weight: 300; color: var(--muted); }
+
+@media (max-width: 900px) {
+  .header-hero { grid-template-columns: 1fr; padding: 40px 24px; }
+  main { padding: 0 24px 80px; }
+  .industry-grid { grid-template-columns: 1fr; }
+  .industry-card { border-right: none !important; }
+  .pattern-row { grid-template-columns: 1fr; }
+  .pattern-left { border-right: none; border-bottom: 1px solid var(--border2); }
+  .recipe-grid { grid-template-columns: 1fr; }
+  .final-block { grid-template-columns: 1fr; }
+  .final-left { border-right: none; border-bottom: 1px solid var(--border2); }
+}
+</style>
+</head>
+<body>
+
+<!-- ── HEADER ── -->
+<header>
+  <div class="header-top">
+    <div class="header-tag red">Agentic Platform</div>
+    <div class="header-tag">Real-World Integration Guide</div>
+    <div class="header-tag" style="margin-left:auto">2025 Edition</div>
+  </div>
+  <div class="header-hero">
+    <div>
+      <div class="header-title">
+        WHAT<br>IT<br>ACTUALLY<br><span class="red">DOES</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <p class="header-desc">This system is not just an AI chatbot. It is a <strong>programmable AI workforce</strong> — a platform you embed inside your existing applications to make them intelligent, autonomous, and capable of taking real actions.</p>
+      <div class="stat-row">
+        <div class="stat"><div class="stat-num">7</div><div class="stat-label">Layers</div></div>
+        <div class="stat"><div class="stat-num">10+</div><div class="stat-label">Skills</div></div>
+        <div class="stat"><div class="stat-num">∞</div><div class="stat-label">Integrations</div></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ── NAV ── -->
+<nav class="sticky-nav">
+  <a href="#why" class="nav-item">Why Use It</a>
+  <a href="#industries" class="nav-item">By Industry</a>
+  <a href="#patterns" class="nav-item">Integration Patterns</a>
+  <a href="#recipes" class="nav-item">Use-Case Recipes</a>
+  <a href="#existing" class="nav-item">Existing Apps</a>
+  <a href="#new" class="nav-item">New Apps</a>
+  <a href="#compare" class="nav-item">vs Alternatives</a>
+  <a href="#start" class="nav-item">Where to Start</a>
+</nav>
+
+<main>
+
+<!-- ── WHY ── -->
+<section class="section" id="why">
+  <div class="sec-label">
+    <div class="sec-num">01</div>
+    <div class="sec-tag">The Core Value</div>
+    <div class="sec-rule"></div>
+  </div>
+  <div class="sec-title">THE REAL<br>POINT OF THIS</div>
+  <p class="sec-desc">Most software is passive — it waits for you to click buttons and fill forms. This platform makes software <em>active</em>. It turns your application into one that reads, reasons, decides, and acts — on its own.</p>
+
+  <div class="pattern-list">
+    <div class="pattern-row">
+      <div class="pattern-left">
+        <div class="pattern-type" style="color:var(--accent)">Before</div>
+        <div class="pattern-name">YOUR APP TODAY</div>
+        <div class="pattern-when">Human does everything manually</div>
+      </div>
+      <div class="pattern-right">
+        <div class="pattern-desc">User opens Jira, reads tickets manually. Developer opens GitHub, reviews PRs manually. Manager pulls reports, reads data, writes summaries manually. Every step requires a human to read, think, decide, and act.</div>
+      </div>
+    </div>
+    <div class="pattern-row">
+      <div class="pattern-left">
+        <div class="pattern-type" style="color:var(--accent2)">After</div>
+        <div class="pattern-name">YOUR APP WITH THIS</div>
+        <div class="pattern-when">AI does it, humans approve</div>
+      </div>
+      <div class="pattern-right">
+        <div class="pattern-desc">A new Jira ticket triggers an agent that reads it, estimates complexity, assigns it, drafts an implementation plan, and notifies the right developer. A PR opened triggers an agent that reviews code quality, runs tests, posts comments, and auto-merges if criteria pass. Managers get daily AI-written summaries with no manual work.</div>
+        <div class="code-snip"><span class="c-mut"># Your app fires one HTTP call. Everything else is handled.</span>
+POST /api/v1/run
+{<span class="c-yel">"goal"</span>: <span class="c-grn">"Triage this Jira ticket and assign it"</span>,
+ <span class="c-yel">"user_id"</span>: <span class="c-grn">"system"</span>}
+<span class="c-mut"># → reads ticket → estimates effort → assigns developer → notifies Slack</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="big-quote">
+    <div class="big-quote-text">You call ONE endpoint. The agent <span class="red">reads, reasons, decides, and acts</span> across all your tools automatically.</div>
+    <div class="big-quote-attr">The core value proposition</div>
+  </div>
+</section>
+
+<!-- ── INDUSTRIES ── -->
+<section class="section" id="industries">
+  <div class="sec-label">
+    <div class="sec-num">02</div>
+    <div class="sec-tag">By Industry</div>
+    <div class="sec-rule"></div>
+  </div>
+  <div class="sec-title">WHO USES<br>THIS &amp; HOW</div>
+  <p class="sec-desc">Every industry that has repetitive knowledge work — reading, summarising, routing, deciding — can be transformed. Here are the highest-impact use cases per sector.</p>
+
+  <div class="industry-grid">
+    <div class="industry-card">
+      <span class="ind-icon">💻</span>
+      <div class="ind-sector">Software Engineering</div>
+      <div class="ind-title">Dev Productivity Platform</div>
+      <div class="ind-desc">Automate the entire developer workflow loop — from ticket creation to code merge. Agents read PRs, write reviews, run tests, update docs, and notify teams without developer intervention.</div>
+      <div class="ind-examples">
+        <span class="ind-tag">PR Auto-Review</span>
+        <span class="ind-tag">Test Generation</span>
+        <span class="ind-tag">Doc Writer</span>
+        <span class="ind-tag">Bug Triage</span>
+      </div>
+    </div>
+    <div class="industry-card">
+      <span class="ind-icon">🏦</span>
+      <div class="ind-sector">Finance & Banking</div>
+      <div class="ind-title">Intelligent Operations</div>
+      <div class="ind-desc">Automate compliance checks, transaction monitoring, report generation, and customer onboarding document review. Agents read regulations, check transactions, flag anomalies, and file reports.</div>
+      <div class="ind-examples">
+        <span class="ind-tag">KYC Automation</span>
+        <span class="ind-tag">Fraud Detection</span>
+        <span class="ind-tag">Report Gen</span>
+        <span class="ind-tag">Compliance</span>
+      </div>
+    </div>
+    <div class="industry-card">
+      <span class="ind-icon">🏥</span>
+      <div class="ind-sector">Healthcare</div>
+      <div class="ind-title">Clinical Workflow AI</div>
+      <div class="ind-desc">Summarise patient records, route referrals, draft prior authorisation letters, and monitor patient data streams. Agents with PII redaction hooks ensure HIPAA compliance automatically.</div>
+      <div class="ind-examples">
+        <span class="ind-tag">Record Summary</span>
+        <span class="ind-tag">Prior Auth</span>
+        <span class="ind-tag">Referral Routing</span>
+        <span class="ind-tag">Alert Monitoring</span>
+      </div>
+    </div>
+    <div class="industry-card">
+      <span class="ind-icon">🛒</span>
+      <div class="ind-sector">E-commerce & Retail</div>
+      <div class="ind-title">Autonomous Customer Ops</div>
+      <div class="ind-desc">Handle customer support tickets autonomously — read the ticket, look up order status, decide on refund eligibility, process it, and respond. Escalate only edge cases to humans.</div>
+      <div class="ind-examples">
+        <span class="ind-tag">Ticket Resolution</span>
+        <span class="ind-tag">Refund Automation</span>
+        <span class="ind-tag">Product Descriptions</span>
+        <span class="ind-tag">Inventory Alerts</span>
+      </div>
+    </div>
+    <div class="industry-card">
+      <span class="ind-icon">⚖️</span>
+      <div class="ind-sector">Legal & Professional Services</div>
+      <div class="ind-title">Document Intelligence</div>
+      <div class="ind-desc">Review contracts, extract key clauses, flag risk terms, generate summaries, and compare documents against templates. Agents can process hundreds of contracts overnight unattended.</div>
+      <div class="ind-examples">
+        <span class="ind-tag">Contract Review</span>
+        <span class="ind-tag">Risk Flagging</span>
+        <span class="ind-tag">Due Diligence</span>
+        <span class="ind-tag">NDA Comparison</span>
+      </div>
+    </div>
+    <div class="industry-card">
+      <span class="ind-icon">🏭</span>
+      <div class="ind-sector">Manufacturing & Ops</div>
+      <div class="ind-title">Intelligent Monitoring</div>
+      <div class="ind-desc">Monitor sensor streams, detect anomalies, run diagnostic agents that read manuals and logs, generate maintenance work orders, and route to the right engineer automatically.</div>
+      <div class="ind-examples">
+        <span class="ind-tag">Anomaly Detection</span>
+        <span class="ind-tag">Work Orders</span>
+        <span class="ind-tag">Maintenance Logs</span>
+        <span class="ind-tag">Supplier Alerts</span>
+      </div>
+    </div>
+    <div class="industry-card">
+      <span class="ind-icon">🎓</span>
+      <div class="ind-sector">Education & EdTech</div>
+      <div class="ind-title">Personalised Learning AI</div>
+      <div class="ind-desc">Build tutoring agents that assess student submissions, give personalised feedback, generate practice problems at the right difficulty level, and track progress over time.</div>
+      <div class="ind-examples">
+        <span class="ind-tag">Auto-Grading</span>
+        <span class="ind-tag">Personalised Feedback</span>
+        <span class="ind-tag">Quiz Generation</span>
+        <span class="ind-tag">Progress Tracking</span>
+      </div>
+    </div>
+    <div class="industry-card">
+      <span class="ind-icon">📊</span>
+      <div class="ind-sector">Marketing & Content</div>
+      <div class="ind-title">Content Operations Engine</div>
+      <div class="ind-desc">Automate the content pipeline — research topics, draft posts, optimise for SEO, schedule across platforms, monitor performance, and generate reports. Pipeline agents make this deterministic.</div>
+      <div class="ind-examples">
+        <span class="ind-tag">Blog Pipeline</span>
+        <span class="ind-tag">SEO Optimisation</span>
+        <span class="ind-tag">Social Scheduling</span>
+        <span class="ind-tag">Performance Reports</span>
+      </div>
+    </div>
+    <div class="industry-card">
+      <span class="ind-icon">🔐</span>
+      <div class="ind-sector">Cybersecurity</div>
+      <div class="ind-title">Threat Response Automation</div>
+      <div class="ind-desc">Event-driven agents wake on SIEM alerts, investigate the threat (read logs, query threat intel APIs), score severity, auto-remediate low-risk threats, and escalate high-risk ones instantly.</div>
+      <div class="ind-examples">
+        <span class="ind-tag">SIEM Integration</span>
+        <span class="ind-tag">Auto-Remediation</span>
+        <span class="ind-tag">Threat Intelligence</span>
+        <span class="ind-tag">Incident Reports</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── INTEGRATION PATTERNS ── -->
+<section class="section" id="patterns">
+  <div class="sec-label">
+    <div class="sec-num">03</div>
+    <div class="sec-tag">Integration Patterns</div>
+    <div class="sec-rule"></div>
+  </div>
+  <div class="sec-title">4 WAYS TO<br>PLUG IT IN</div>
+  <p class="sec-desc">There are four canonical patterns for integrating this system with any existing or new application. Choose based on how your app triggers work.</p>
+
+  <div class="pattern-list">
+
+    <div class="pattern-row">
+      <div class="pattern-left">
+        <div class="pattern-type" style="color:var(--accent3)">Pattern A</div>
+        <div class="pattern-name">REST API CALL</div>
+        <div class="pattern-when">When: user clicks a button or your app needs AI now</div>
+      </div>
+      <div class="pattern-right">
+        <div class="pattern-desc">Your application makes a single HTTP POST to <code>/api/v1/run</code> with a goal string. The response contains the result. Works from any language, any framework. This is the simplest integration — takes 10 minutes to add to any existing app.</div>
+        <div class="code-snip"><span class="c-mut"># From Python app</span>
+<span class="c-blu">import</span> httpx
+response = httpx.<span class="c-grn">post</span>(<span class="c-yel">"http://localhost:8000/api/v1/run"</span>, json={
+    <span class="c-yel">"goal"</span>: <span class="c-grn">f"Summarise this support ticket: {ticket.body}"</span>,
+    <span class="c-yel">"user_id"</span>: current_user.id
+})
+result = response.json()[<span class="c-yel">"result"</span>]
+
+<span class="c-mut"># From React / Node.js</span>
+<span class="c-blu">const</span> res = <span class="c-blu">await</span> <span class="c-grn">fetch</span>(<span class="c-yel">'/api/v1/run'</span>, {
+  method: <span class="c-yel">'POST'</span>,
+  body: JSON.<span class="c-grn">stringify</span>({ goal: <span class="c-yel">`Review order ${orderId}`</span>, user_id: userId })
+})</div>
+      </div>
+    </div>
+
+    <div class="pattern-row">
+      <div class="pattern-left">
+        <div class="pattern-type" style="color:var(--accent)">Pattern B</div>
+        <div class="pattern-name">WEBHOOK TRIGGER</div>
+        <div class="pattern-when">When: an event happens in another system</div>
+      </div>
+      <div class="pattern-right">
+        <div class="pattern-desc">Configure your external tools (GitHub, Stripe, PagerDuty, Shopify, etc.) to POST webhooks to <code>/api/v1/webhook</code>. The system maps event types to agent goals automatically. Zero code changes needed in your external tools.</div>
+        <div class="code-snip"><span class="c-mut"># In GitHub → Settings → Webhooks → point to your server:</span>
+Payload URL: https://your-server.com/api/v1/webhook
+Content type: application/json
+Events: Pull requests, Issues, Deployments
+
+<span class="c-mut"># GitHub sends this automatically on PR open:</span>
+POST /api/v1/webhook
+{<span class="c-yel">"event_type"</span>: <span class="c-grn">"pr_opened"</span>, <span class="c-yel">"payload"</span>: {<span class="c-yel">"pr"</span>: 99, ...}}
+
+<span class="c-mut"># System maps it → AutonomousAgent → runs PR review → posts back</span></div>
+      </div>
+    </div>
+
+    <div class="pattern-row">
+      <div class="pattern-left">
+        <div class="pattern-type" style="color:var(--accent2)">Pattern C</div>
+        <div class="pattern-name">SDK / IMPORT</div>
+        <div class="pattern-when">When: you want deep integration, not network calls</div>
+      </div>
+      <div class="pattern-right">
+        <div class="pattern-desc">Import the orchestrator directly into your Python application as a library. No HTTP overhead, full access to all objects. Best for microservices, data pipelines, and backend jobs that already run Python.</div>
+        <div class="code-snip"><span class="c-mut"># In your existing Python application</span>
+<span class="c-blu">from</span> src.layer3_skills <span class="c-blu">import</span> builtin_skills, custom_skills  <span class="c-mut"># register skills</span>
+<span class="c-blu">from</span> src.layer1_orchestration.orchestrator <span class="c-blu">import</span> Orchestrator
+
+orchestrator = <span class="c-grn">Orchestrator</span>()
+
+<span class="c-mut"># In your Django view / FastAPI route / Celery task:</span>
+<span class="c-blu">async def</span> <span class="c-grn">on_new_order</span>(order):
+    result = <span class="c-blu">await</span> orchestrator.<span class="c-grn">run</span>(
+        goal=<span class="c-yel">f"Process order {order.id}: check inventory, confirm payment, schedule delivery"</span>,
+        user_id=order.customer_id,
+        user_roles=[<span class="c-yel">"USER"</span>]
+    )
+    order.ai_notes = result[<span class="c-yel">"result"</span>]</div>
+      </div>
+    </div>
+
+    <div class="pattern-row">
+      <div class="pattern-left">
+        <div class="pattern-type" style="color:var(--accent4)">Pattern D</div>
+        <div class="pattern-name">CLI / CRON JOB</div>
+        <div class="pattern-when">When: scheduled batch tasks or scripted automation</div>
+      </div>
+      <div class="pattern-right">
+        <div class="pattern-desc">Use the CLI interface for scheduled tasks via cron or CI/CD. Perfect for nightly reports, weekly summaries, data quality checks, or any time-triggered batch operation.</div>
+        <div class="code-snip"><span class="c-mut"># crontab -e (runs every night at 9PM)</span>
+0 21 * * * python -m src.layer0_interface.cli run <span class="c-yel">"Generate today's engineering standup summary from Jira"</span>
+
+<span class="c-mut"># In GitHub Actions CI/CD pipeline:</span>
+- name: AI Code Review
+  run: python -m src.layer0_interface.cli run <span class="c-yel">"Review PR #${{ github.event.number }}"</span>
+
+<span class="c-mut"># In a Makefile:</span>
+weekly-report:
+    python -m src.layer0_interface.cli run <span class="c-yel">"Generate weekly team performance summary"</span></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ── RECIPES ── -->
+<section class="section" id="recipes">
+  <div class="sec-label">
+    <div class="sec-num">04</div>
+    <div class="sec-tag">Use-Case Recipes</div>
+    <div class="sec-rule"></div>
+  </div>
+  <div class="sec-title">COPY-PASTE<br>RECIPES</div>
+  <p class="sec-desc">Each recipe shows exactly what to add to your project to enable a specific capability. All are under 20 lines of new code.</p>
+
+  <div class="recipe-grid">
+
+    <div class="recipe-card">
+      <div class="recipe-header">
+        <div class="recipe-icon">🎫</div>
+        <div class="recipe-title">SMART TICKET TRIAGE</div>
+        <div class="recipe-subtitle">Support / Dev Ops</div>
+      </div>
+      <div class="recipe-body">
+        <div class="recipe-step">
+          <div class="rs-num">1</div>
+          <div class="rs-text"><strong>Add a Jira/Zendesk webhook</strong> pointing to <code>/api/v1/webhook</code> for "ticket_created" events</div>
+        </div>
+        <div class="recipe-step">
+          <div class="rs-num">2</div>
+          <div class="rs-text"><strong>Add a skill</strong> in <code>custom_skills.py</code>: <code>assign_ticket(ticket_id, assignee)</code> that calls your ticketing API</div>
+        </div>
+        <div class="recipe-step">
+          <div class="rs-num">3</div>
+          <div class="rs-text"><strong>Map the event</strong> in <code>api.py</code> webhook handler: <code>"ticket_created"</code> → <code>"Read ticket {id}, classify severity, assign to right engineer, post estimated effort"</code></div>
+        </div>
+        <div class="recipe-step">
+          <div class="rs-num">4</div>
+          <div class="rs-text"><strong>Result:</strong> Every new ticket is read, classified (P1/P2/P3), assigned, estimated, and commented — within 5 seconds of creation. Zero human triage needed.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="recipe-card">
+      <div class="recipe-header">
+        <div class="recipe-icon">📧</div>
+        <div class="recipe-title">EMAIL COPILOT</div>
+        <div class="recipe-subtitle">CRM / Sales / HR</div>
+      </div>
+      <div class="recipe-body">
+        <div class="recipe-step">
+          <div class="rs-num">1</div>
+          <div class="rs-text"><strong>Add an email skill</strong>: <code>read_email(id)</code> and <code>send_reply(to, subject, body)</code> using Gmail API or SMTP</div>
+        </div>
+        <div class="recipe-step">
+          <div class="rs-num">2</div>
+          <div class="rs-text"><strong>Set up a cron</strong> every 30 minutes: <code>"Read new customer emails, draft replies, flag anything requiring human review"</code></div>
+        </div>
+        <div class="recipe-step">
+          <div class="rs-num">3</div>
+          <div class="rs-text"><strong>Add a post-hook</strong> that routes drafted replies to a Slack channel for human approval before sending</div>
+        </div>
+        <div class="recipe-step">
+          <div class="rs-num">4</div>
+          <div class="rs-text"><strong>Result:</strong> First-response time drops from hours to minutes. Agents handle routine queries; humans only see the hard ones.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="recipe-card">
+      <div class="recipe-header">
+        <div class="recipe-icon">📊</div>
+        <div class="recipe-title">DAILY INSIGHT REPORT</div>
+        <div class="recipe-subtitle">BI / Analytics / Management</div>
+      </div>
+      <div class="recipe-body">
+        <div class="recipe-step">
+          <div class="rs-num">1</div>
+          <div class="rs-text"><strong>Add a DB skill</strong>: <code>query_database(sql)</code> that runs read-only queries against your analytics DB and returns results as JSON</div>
+        </div>
+        <div class="recipe-step">
+          <div class="rs-num">2</div>
+          <div class="rs-text"><strong>Create a Pipeline agent</strong> with steps: query_revenue → query_signups → query_churn → summarise_all → send_email_to_ceo</div>
+        </div>
+        <div class="recipe-step">
+          <div class="rs-num">3</div>
+          <div class="rs-text"><strong>Schedule it</strong> via cron at 8AM daily. The pipeline runs all queries concurrently (fan-out), then synthesises into a 5-bullet executive summary.</div>
+        </div>
+        <div class="recipe-step">
+          <div class="rs-num">4</div>
+          <div class="rs-text"><strong>Result:</strong> CEO gets a smart summary every morning. No analyst time spent, no dashboards to open, no manual pulls.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="recipe-card">
+      <div class="recipe-header">
+        <div class="recipe-icon">🤖</div>
+        <div class="recipe-title">IN-APP AI ASSISTANT</div>
+        <div class="recipe-subtitle">SaaS / Product / B2B</div>
+      </div>
+      <div class="recipe-body">
+        <div class="recipe-step">
+          <div class="rs-num">1</div>
+          <div class="rs-text"><strong>Add a chat widget</strong> to your frontend. Each message POSTs to <code>/api/v1/run</code> with the user's message and a <code>session_id</code> for memory continuity.</div>
+        </div>
+        <div class="recipe-step">
+          <div class="rs-num">2</div>
+          <div class="rs-text"><strong>Add app-specific skills</strong>: <code>get_user_data(user_id)</code>, <code>get_account_usage()</code>, <code>create_support_ticket()</code> — things the LLM can call to answer user questions with real data.</div>
+        </div>
+        <div class="recipe-step">
+          <div class="rs-num">3</div>
+          <div class="rs-text"><strong>Add a pre-hook</strong> with Keycloak to validate the JWT from your frontend — so the agent knows who the user is and what they're allowed to ask.</div>
+        </div>
+        <div class="recipe-step">
+          <div class="rs-num">4</div>
+          <div class="rs-text"><strong>Result:</strong> Your SaaS has a full AI assistant that knows your product data, can take actions, and remembers context across the session. Builds in days, not months.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ── EXISTING APPS ── -->
+<section class="section" id="existing">
+  <div class="sec-label">
+    <div class="sec-num">05</div>
+    <div class="sec-tag">Existing Applications</div>
+    <div class="sec-rule"></div>
+  </div>
+  <div class="sec-title">ADDING AI TO<br>EXISTING APPS</div>
+  <p class="sec-desc">The most common scenario: you have a working application and want to add AI capabilities without rewriting anything. Here's exactly how.</p>
+
+  <div class="pattern-list">
+    <div class="pattern-row">
+      <div class="pattern-left">
+        <div class="pattern-type" style="color:var(--accent3)">Django / Flask</div>
+        <div class="pattern-name">PYTHON WEB APP</div>
+        <div class="pattern-when">Add to existing views or background tasks</div>
+      </div>
+      <div class="pattern-right">
+        <div class="pattern-desc">Import the Orchestrator directly. Call it from any Django view, Celery task, or Flask route. Runs async in thread pool so it doesn't block your web workers.</div>
+        <div class="code-snip"><span class="c-mut"># In your Django views.py</span>
+<span class="c-blu">from</span> src.layer1_orchestration.orchestrator <span class="c-blu">import</span> Orchestrator
+<span class="c-blu">import</span> asyncio
+
+orchestrator = <span class="c-grn">Orchestrator</span>()
+
+<span class="c-blu">def</span> <span class="c-grn">support_ticket_view</span>(request):
+    ticket = Ticket.objects.<span class="c-grn">get</span>(id=request.POST[<span class="c-yel">'id'</span>])
+    <span class="c-mut"># Run agent synchronously from sync view</span>
+    result = asyncio.<span class="c-grn">run</span>(orchestrator.<span class="c-grn">run</span>(
+        goal=<span class="c-yel">f"Triage ticket: {ticket.body}"</span>,
+        user_id=<span class="c-grn">str</span>(request.user.id)
+    ))
+    ticket.ai_summary = result[<span class="c-yel">"result"</span>]
+    ticket.<span class="c-grn">save</span>()</div>
+      </div>
+    </div>
+
+    <div class="pattern-row">
+      <div class="pattern-left">
+        <div class="pattern-type" style="color:var(--accent)">Next.js / React</div>
+        <div class="pattern-name">JAVASCRIPT APP</div>
+        <div class="pattern-when">Call from API routes or server actions</div>
+      </div>
+      <div class="pattern-right">
+        <div class="pattern-desc">Call the REST API from Next.js API routes or server actions. The agentic system runs separately as a microservice — your JS app just calls it over HTTP.</div>
+        <div class="code-snip"><span class="c-mut">// app/api/analyse/route.ts (Next.js server action)</span>
+<span class="c-blu">export async function</span> <span class="c-grn">POST</span>(req: Request) {
+  <span class="c-blu">const</span> { document, userId } = <span class="c-blu">await</span> req.<span class="c-grn">json</span>()
+  <span class="c-blu">const</span> res = <span class="c-blu">await</span> <span class="c-grn">fetch</span>(<span class="c-yel">`${process.env.AGENT_URL}/api/v1/run`</span>, {
+    method: <span class="c-yel">'POST'</span>,
+    headers: { <span class="c-yel">'Content-Type'</span>: <span class="c-yel">'application/json'</span> },
+    body: JSON.<span class="c-grn">stringify</span>({
+      goal: <span class="c-yel">`Review this contract for risk clauses: ${document}`</span>,
+      user_id: userId
+    })
+  })
+  <span class="c-blu">return</span> Response.<span class="c-grn">json</span>(<span class="c-blu">await</span> res.<span class="c-grn">json</span>())
+}</div>
+      </div>
+    </div>
+
+    <div class="pattern-row">
+      <div class="pattern-left">
+        <div class="pattern-type" style="color:var(--accent2)">n8n / Zapier</div>
+        <div class="pattern-name">NO-CODE PLATFORMS</div>
+        <div class="pattern-when">Call from automation workflows</div>
+      </div>
+      <div class="pattern-right">
+        <div class="pattern-desc">Use n8n's HTTP Request node or Zapier's Webhooks action to call the REST API. This means non-developers can wire up agents to any tool — no code required.</div>
+        <div class="code-snip"><span class="c-mut"># n8n HTTP Request node config:</span>
+Method: POST
+URL: http://your-server:8000/api/v1/run
+Body (JSON):
+{
+  <span class="c-yel">"goal"</span>: <span class="c-grn">"Summarise this email: {{ $json.email_body }}"</span>,
+  <span class="c-yel">"user_id"</span>: <span class="c-grn">"{{ $json.sender }}"</span>
+}
+
+<span class="c-mut"># Connect to: Gmail trigger → HTTP node → Slack output</span>
+<span class="c-mut"># Result: new email → AI summary → posted to Slack. No code.</span></div>
+      </div>
+    </div>
+
+    <div class="pattern-row">
+      <div class="pattern-left">
+        <div class="pattern-type" style="color:var(--accent4)">Mobile (iOS/Android)</div>
+        <div class="pattern-name">MOBILE APPS</div>
+        <div class="pattern-when">AI features in native apps</div>
+      </div>
+      <div class="pattern-right">
+        <div class="pattern-desc">Mobile apps call the REST API for any AI feature — document scanning, voice note summarisation, smart form filling. The agent runs on your server; the app just sends the request and shows the result.</div>
+        <div class="code-snip"><span class="c-mut">// Swift (iOS)</span>
+<span class="c-blu">let</span> body = [<span class="c-yel">"goal"</span>: <span class="c-yel">"Extract key info from this receipt: \(ocrText)"</span>,
+             <span class="c-yel">"user_id"</span>: Auth.currentUser.uid]
+<span class="c-blu">var</span> request = URLRequest(url: URL(<span class="c-grn">string</span>: <span class="c-yel">"\(serverURL)/api/v1/run"</span>)!)
+request.httpMethod = <span class="c-yel">"POST"</span>
+request.httpBody = <span class="c-blu">try</span>? JSONSerialization.<span class="c-grn">data</span>(withJSONObject: body)</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout blue">
+    <div class="callout-title">🔑 The key insight for existing apps</div>
+    <p>You don't rewrite anything. The agentic system runs as a <strong>sidecar microservice</strong>. Your existing app calls it over HTTP exactly like it calls any other internal API. Add one endpoint call, get AI superpowers. That's it.</p>
+  </div>
+</section>
+
+<!-- ── NEW APPS ── -->
+<section class="section" id="new">
+  <div class="sec-label">
+    <div class="sec-num">06</div>
+    <div class="sec-tag">New Applications</div>
+    <div class="sec-rule"></div>
+  </div>
+  <div class="sec-title">BUILDING NEW<br>AI-NATIVE APPS</div>
+  <p class="sec-desc">If you're building from scratch, design your app with agents as first-class citizens. Here are three architectures for AI-native applications.</p>
+
+  <div class="pattern-list">
+    <div class="pattern-row">
+      <div class="pattern-left">
+        <div class="pattern-type" style="color:var(--accent)">Architecture 1</div>
+        <div class="pattern-name">AI-FIRST SAAS</div>
+        <div class="pattern-when">B2B product where AI is the core feature</div>
+      </div>
+      <div class="pattern-right">
+        <div class="pattern-desc">Build a thin frontend (React/Next.js) + thin backend (FastAPI) that delegates all intelligence to the agentic system. Your business logic lives in skills and hooks. The LLM is the decision engine.</div>
+        <div class="code-snip"><span class="c-mut"># Architecture:</span>
+React Frontend  →  Your FastAPI Backend  →  Agentic System
+(UI / Auth)        (Thin routing layer)     (All intelligence)
+
+<span class="c-mut"># Your backend is mostly:</span>
+<span class="c-blu">@app</span>.<span class="c-grn">post</span>(<span class="c-yel">"/analyse"</span>)
+<span class="c-blu">async def</span> <span class="c-grn">analyse</span>(doc: Document, user=<span class="c-grn">Depends</span>(get_current_user)):
+    <span class="c-blu">return await</span> orchestrator.<span class="c-grn">run</span>(
+        goal=<span class="c-yel">f"Analyse: {doc.content}"</span>,
+        user_id=user.id, user_roles=user.roles
+    )</div>
+      </div>
+    </div>
+
+    <div class="pattern-row">
+      <div class="pattern-left">
+        <div class="pattern-type" style="color:var(--accent2)">Architecture 2</div>
+        <div class="pattern-name">AGENT-AS-EMPLOYEE</div>
+        <div class="pattern-when">Internal tool that replaces manual workflows</div>
+      </div>
+      <div class="pattern-right">
+        <div class="pattern-desc">Build a simple dashboard UI where humans assign tasks to agents like assigning tasks to team members. Agents work asynchronously, update status in the DB, and notify when done.</div>
+        <div class="code-snip"><span class="c-mut"># User creates a "task" in your dashboard</span>
+POST /tasks  {"type": "contract_review", "file_id": "doc_123", "assigned_to": "agent"}
+
+<span class="c-mut"># Background worker picks it up:</span>
+<span class="c-blu">async def</span> <span class="c-grn">process_task</span>(task):
+    result = <span class="c-blu">await</span> orchestrator.<span class="c-grn">run</span>(goal=<span class="c-grn">build_goal</span>(task))
+    task.status = <span class="c-yel">"complete"</span>
+    task.result = result
+    <span class="c-blu">await</span> <span class="c-grn">notify_user</span>(task.owner, <span class="c-yel">"Your task is done"</span>)</div>
+      </div>
+    </div>
+
+    <div class="pattern-row">
+      <div class="pattern-left">
+        <div class="pattern-type" style="color:var(--accent3)">Architecture 3</div>
+        <div class="pattern-name">MULTI-TENANT PLATFORM</div>
+        <div class="pattern-when">Platform where each customer has their own agents</div>
+      </div>
+      <div class="pattern-right">
+        <div class="pattern-desc">Use the hook system to enforce per-tenant isolation. Pre-hooks inject tenant context, validate tenant permissions, and cap costs per tenant. Each tenant gets their own skills and policies.</div>
+        <div class="code-snip"><span class="c-blu">@hook</span>(<span class="c-yel">"pre"</span>, priority=<span class="c-blu">5</span>)
+<span class="c-blu">async def</span> <span class="c-grn">tenant_isolation</span>(ctx: AgentContext):
+    tenant = <span class="c-blu">await</span> db.<span class="c-grn">get_tenant</span>(ctx.user_id)
+    ctx.metadata[<span class="c-yel">"tenant_id"</span>] = tenant.id
+    ctx.metadata[<span class="c-yel">"allowed_skills"</span>] = tenant.enabled_skills
+    <span class="c-mut"># Enforce per-tenant cost cap</span>
+    <span class="c-blu">if</span> tenant.monthly_cost >= tenant.plan_limit:
+        <span class="c-blu">raise</span> <span class="c-grn">QuotaExceeded</span>(<span class="c-yel">"Upgrade your plan"</span>)</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── COMPARE ── -->
+<section class="section" id="compare">
+  <div class="sec-label">
+    <div class="sec-num">07</div>
+    <div class="sec-tag">vs Alternatives</div>
+    <div class="sec-rule"></div>
+  </div>
+  <div class="sec-title">WHY NOT JUST USE<br>CHATGPT / COPILOT?</div>
+  <p class="sec-desc">Common question. The answer is control, integration, and production-readiness. Here's the honest comparison.</p>
+
+  <table class="compare-table">
+    <thead>
+      <tr>
+        <th>Capability</th>
+        <th>ChatGPT / Copilot</th>
+        <th>LangChain / Raw API</th>
+        <th>This System</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Connects to YOUR data</strong></td>
+        <td><span class="badge red">No</span> — only what you paste</td>
+        <td><span class="badge blu">Partial</span> — manual setup</td>
+        <td><span class="badge grn">Yes</span> — skills connect to anything</td>
+      </tr>
+      <tr>
+        <td><strong>Takes actions in your tools</strong></td>
+        <td><span class="badge red">No</span> — read-only suggestions</td>
+        <td><span class="badge blu">Partial</span> — no governance</td>
+        <td><span class="badge grn">Yes</span> — GitHub, Jira, Slack, DB, APIs</td>
+      </tr>
+      <tr>
+        <td><strong>Auth &amp; role enforcement</strong></td>
+        <td><span class="badge red">No</span></td>
+        <td><span class="badge red">No</span> — DIY</td>
+        <td><span class="badge grn">Yes</span> — Keycloak pre-hooks</td>
+      </tr>
+      <tr>
+        <td><strong>Audit trail / compliance</strong></td>
+        <td><span class="badge red">No</span></td>
+        <td><span class="badge red">No</span> — DIY</td>
+        <td><span class="badge grn">Yes</span> — post-hook logs every run</td>
+      </tr>
+      <tr>
+        <td><strong>Cost control</strong></td>
+        <td><span class="badge red">No</span> — per-seat pricing</td>
+        <td><span class="badge blu">Partial</span> — monitor separately</td>
+        <td><span class="badge grn">Yes</span> — per-run cost caps enforced</td>
+      </tr>
+      <tr>
+        <td><strong>PII / data privacy</strong></td>
+        <td><span class="badge red">Risk</span> — data sent externally</td>
+        <td><span class="badge blu">Partial</span> — manual</td>
+        <td><span class="badge grn">Yes</span> — auto-redacted via policy engine</td>
+      </tr>
+      <tr>
+        <td><strong>Embed in your app</strong></td>
+        <td><span class="badge red">No</span></td>
+        <td><span class="badge grn">Yes</span> — but complex</td>
+        <td><span class="badge grn">Yes</span> — REST API or direct import</td>
+      </tr>
+      <tr>
+        <td><strong>Swap LLM providers</strong></td>
+        <td><span class="badge red">No</span> — locked in</td>
+        <td><span class="badge grn">Yes</span></td>
+        <td><span class="badge grn">Yes</span> — one config value</td>
+      </tr>
+      <tr>
+        <td><strong>Run locally / offline</strong></td>
+        <td><span class="badge red">No</span></td>
+        <td><span class="badge grn">Yes</span> with Ollama</td>
+        <td><span class="badge grn">Yes</span> — Ollama provider built in</td>
+      </tr>
+      <tr>
+        <td><strong>Multi-agent orchestration</strong></td>
+        <td><span class="badge red">No</span></td>
+        <td><span class="badge blu">Partial</span> — LangGraph</td>
+        <td><span class="badge grn">Yes</span> — planner + fan-out native</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout green" style="margin-top:28px">
+    <div class="callout-title">✅ Use ChatGPT/Copilot when:</div>
+    <p>You need a quick assistant for individual productivity. Writing emails, explaining code, brainstorming ideas. No integration with your systems, no automation, no compliance needs.</p>
+  </div>
+  <div class="callout">
+    <div class="callout-title">✅ Use this system when:</div>
+    <p>You want AI that <strong>works inside your applications</strong>, connects to your tools, takes real actions, respects your auth and data policies, and can be audited. Anything production-grade or enterprise-grade.</p>
+  </div>
+</section>
+
+<!-- ── WHERE TO START ── -->
+<section class="section" id="start">
+  <div class="final-block">
+    <div class="final-left">
+      <div class="final-left-title">WHERE TO<br>START<br>TODAY</div>
+      <p class="final-left-desc">Don't try to build everything at once. Pick one use case that has the highest pain in your org, and wire that up first. Most teams are in production within 1–2 weeks.</p>
+    </div>
+    <div class="final-right">
+      <div class="final-steps">
+        <div class="final-step">
+          <div class="fs-icon">W1</div>
+          <div class="fs-text">
+            <div class="fs-title">Week 1 — Pick one pain point</div>
+            <div class="fs-desc">Choose the most painful manual task in your team (ticket triage? PR review? daily reports?). Wire it up with Pattern A (REST call) or Pattern D (cron job). Get it working end-to-end.</div>
+          </div>
+        </div>
+        <div class="final-step">
+          <div class="fs-icon">W2</div>
+          <div class="fs-text">
+            <div class="fs-title">Week 2 — Add real tool connectors</div>
+            <div class="fs-desc">Replace the mock skills with real API calls to your GitHub/Jira/Slack. Add the real tokens in <code>.env</code>. Test with a real PR or ticket. Add a post-hook for audit logging.</div>
+          </div>
+        </div>
+        <div class="final-step">
+          <div class="fs-icon">W3</div>
+          <div class="fs-text">
+            <div class="fs-title">Week 3 — Add governance &amp; auth</div>
+            <div class="fs-desc">Enable Keycloak (or your own JWT) in the pre-hooks. Add rate limiting. Enable PII redaction. Deploy behind your Kong gateway. Now it's production-safe.</div>
+          </div>
+        </div>
+        <div class="final-step">
+          <div class="fs-icon">W4</div>
+          <div class="fs-text">
+            <div class="fs-title">Week 4 — Scale to more use cases</div>
+            <div class="fs-desc">Add more skills (email, DB, custom APIs). Add more agent types. Wire up webhook triggers for event-driven automation. Run the eval harness before each deploy.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+const obs = new IntersectionObserver(e => e.forEach(x => x.isIntersecting && x.target.classList.add('vis')), {threshold:0.05});
+document.querySelectorAll('.section').forEach(s => obs.observe(s));
+</script>
+</body>
+</html>

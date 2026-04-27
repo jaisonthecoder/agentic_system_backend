@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VS Code → AgentOS MCP → .NET Project Creation Guide</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --panel2: #21262d;
+    --border: #30363d;
+    --accent: #58a6ff;
+    --accent2: #3fb950;
+    --amber: #e3b341;
+    --red: #f85149;
+    --purple: #a371f7;
+    --teal: #39d353;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --muted2: #6e7681;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    padding: 0 0 80px;
+  }
+
+  /* ── HERO ─────────────────────────────────────────────────────── */
+  .hero {
+    background: linear-gradient(135deg, #0d1117 0%, #1a1f2e 50%, #0d1117 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 60px 40px 50px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(88,166,255,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero h1 { font-size: 2.4rem; font-weight: 800; letter-spacing: -1px; margin-bottom: 12px; }
+  .hero h1 span { color: var(--accent); }
+  .hero p { font-size: 1.05rem; color: var(--muted); max-width: 680px; margin: 0 auto; }
+  .badge-row { display: flex; gap: 10px; justify-content: center; margin-top: 24px; flex-wrap: wrap; }
+  .badge {
+    padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 700;
+    letter-spacing: 0.5px; border: 1px solid;
+  }
+  .badge-blue   { color: var(--accent);  border-color: rgba(88,166,255,0.4);  background: rgba(88,166,255,0.08); }
+  .badge-green  { color: var(--accent2); border-color: rgba(63,185,80,0.4);   background: rgba(63,185,80,0.08); }
+  .badge-purple { color: var(--purple);  border-color: rgba(163,113,247,0.4); background: rgba(163,113,247,0.08); }
+  .badge-amber  { color: var(--amber);   border-color: rgba(227,179,65,0.4);  background: rgba(227,179,65,0.08); }
+
+  /* ── LAYOUT ───────────────────────────────────────────────────── */
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 28px; }
+  .section { margin-top: 56px; }
+  .section-title {
+    font-size: 1.4rem; font-weight: 800; letter-spacing: -0.5px;
+    margin-bottom: 20px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-title .num {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: var(--accent); color: #000;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 900; flex-shrink: 0;
+  }
+
+  /* ── CARDS ────────────────────────────────────────────────────── */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-size: 1rem; font-weight: 700; margin-bottom: 8px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card p { color: var(--muted); font-size: 0.9rem; line-height: 1.7; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+
+  /* ── CODE BLOCKS ──────────────────────────────────────────────── */
+  .code-block {
+    background: #010409;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 22px;
+    font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+    font-size: 13px;
+    overflow-x: auto;
+    margin: 12px 0;
+    position: relative;
+  }
+  .code-block .comment { color: #484f58; }
+  .code-block .key { color: #79c0ff; }
+  .code-block .val { color: #a5d6ff; }
+  .code-block .str { color: #a8ff78; }
+  .code-block .num { color: #f2cc60; }
+  .code-block .fn  { color: #d2a8ff; }
+  .code-block .kw  { color: #ff7b72; }
+  .code-block .tag { color: var(--accent); }
+  .code-block pre { white-space: pre-wrap; word-break: break-all; }
+  .file-label {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    padding: 8px 16px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+    display: flex; align-items: center; gap: 6px;
+    margin-bottom: 0;
+  }
+  .file-label + .code-block { border-radius: 0 0 10px 10px; margin-top: 0; }
+
+  /* ── FLOW DIAGRAM ─────────────────────────────────────────────── */
+  .flow {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    margin: 24px 0;
+    overflow-x: auto;
+    padding-bottom: 8px;
+  }
+  .flow-node {
+    flex: 1;
+    min-width: 130px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 12px;
+    text-align: center;
+    position: relative;
+  }
+  .flow-node .fn-icon { font-size: 24px; margin-bottom: 6px; }
+  .flow-node .fn-label { font-size: 11px; font-weight: 700; color: var(--text); }
+  .flow-node .fn-sub   { font-size: 10px; color: var(--muted); margin-top: 4px; }
+  .flow-arrow {
+    display: flex; align-items: center; padding: 0 6px;
+    color: var(--accent); font-size: 18px; flex-shrink: 0;
+  }
+  .flow-node.highlight {
+    border-color: var(--accent);
+    background: rgba(88,166,255,0.07);
+  }
+  .flow-node.highlight2 {
+    border-color: var(--accent2);
+    background: rgba(63,185,80,0.07);
+  }
+
+  /* ── STEP LIST ────────────────────────────────────────────────── */
+  .steps { list-style: none; counter-reset: step; }
+  .steps li {
+    counter-increment: step;
+    display: flex; gap: 16px; align-items: flex-start;
+    margin-bottom: 20px;
+  }
+  .steps li::before {
+    content: counter(step);
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--accent); color: #000;
+    font-weight: 900; font-size: 13px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 2px;
+  }
+  .step-content { flex: 1; }
+  .step-content strong { display: block; margin-bottom: 4px; font-size: 0.95rem; }
+  .step-content p { color: var(--muted); font-size: 0.88rem; }
+
+  /* ── WARN / INFO / SUCCESS BOXES ──────────────────────────────── */
+  .box {
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin: 16px 0;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    font-size: 0.9rem;
+  }
+  .box-icon { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
+  .box-content strong { display: block; margin-bottom: 4px; }
+  .box-content p, .box-content li { color: inherit; opacity: 0.85; font-size: 0.875rem; line-height: 1.6; }
+  .box-content ul { padding-left: 18px; margin-top: 4px; }
+  .warn  { background: rgba(227,179,65,0.1); border: 1px solid rgba(227,179,65,0.3); color: var(--amber); }
+  .info  { background: rgba(88,166,255,0.08); border: 1px solid rgba(88,166,255,0.25); color: var(--accent); }
+  .success { background: rgba(63,185,80,0.08); border: 1px solid rgba(63,185,80,0.25); color: var(--accent2); }
+  .danger { background: rgba(248,81,73,0.08); border: 1px solid rgba(248,81,73,0.3); color: var(--red); }
+
+  /* ── TERMINAL SIMULATION ──────────────────────────────────────── */
+  .terminal {
+    background: #0a0c10;
+    border: 1px solid #3d4248;
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 12px 0;
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 12.5px;
+  }
+  .terminal-bar {
+    background: #1c2128;
+    padding: 10px 16px;
+    display: flex; align-items: center; gap: 8px;
+    border-bottom: 1px solid #3d4248;
+  }
+  .terminal-bar .dot { width: 12px; height: 12px; border-radius: 50%; }
+  .terminal-bar .dot:nth-child(1) { background: #f85149; }
+  .terminal-bar .dot:nth-child(2) { background: #e3b341; }
+  .terminal-bar .dot:nth-child(3) { background: #3fb950; }
+  .terminal-bar .title { color: var(--muted); font-size: 11px; margin-left: 6px; }
+  .terminal-body { padding: 16px 20px; }
+  .t-prompt { color: #3fb950; }
+  .t-cmd    { color: #e6edf3; }
+  .t-out    { color: #8b949e; }
+  .t-ok     { color: #3fb950; }
+  .t-err    { color: #f85149; }
+  .t-accent { color: #58a6ff; }
+  .t-line   { margin-bottom: 4px; }
+
+  /* ── CHAT SIMULATION ──────────────────────────────────────────── */
+  .chat-window {
+    background: #0d1117;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin: 16px 0;
+  }
+  .chat-bar {
+    background: #1c2128;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+    font-size: 12px; color: var(--muted);
+  }
+  .chat-bar strong { color: var(--text); }
+  .chat-body { padding: 16px; }
+  .chat-msg { display: flex; gap: 10px; margin-bottom: 16px; }
+  .chat-avatar {
+    width: 30px; height: 30px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; flex-shrink: 0;
+    background: var(--panel2); border: 1px solid var(--border);
+  }
+  .chat-bubble { flex: 1; }
+  .chat-author { font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  .chat-text {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text);
+  }
+  .chat-text.user-msg { background: rgba(88,166,255,0.08); border-color: rgba(88,166,255,0.2); }
+  .chat-tool-call {
+    background: rgba(163,113,247,0.08);
+    border: 1px solid rgba(163,113,247,0.25);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 11px;
+    font-family: monospace;
+    margin-top: 6px;
+    color: var(--purple);
+  }
+  .chat-tool-result {
+    background: rgba(63,185,80,0.07);
+    border: 1px solid rgba(63,185,80,0.2);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 11px;
+    font-family: monospace;
+    margin-top: 6px;
+    color: var(--accent2);
+  }
+
+  /* ── TABLE ────────────────────────────────────────────────────── */
+  table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  th {
+    background: var(--panel2); padding: 10px 14px;
+    text-align: left; color: var(--muted); font-weight: 700;
+    font-size: 10px; letter-spacing: 1px; text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+  }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  .tbl-wrap { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+
+  /* ── PILLS ────────────────────────────────────────────────────── */
+  .pill {
+    display: inline-block; padding: 2px 8px; border-radius: 4px;
+    font-size: 10px; font-weight: 700;
+  }
+  .pill-ok   { background: rgba(63,185,80,0.15); color: var(--accent2); }
+  .pill-warn { background: rgba(227,179,65,0.15); color: var(--amber); }
+  .pill-err  { background: rgba(248,81,73,0.15); color: var(--red); }
+  .pill-info { background: rgba(88,166,255,0.12); color: var(--accent); }
+
+  /* ── SKILL CARD ────────────────────────────────────────────────── */
+  .skill-card {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    display: flex; gap: 14px; align-items: flex-start;
+    margin-bottom: 10px;
+  }
+  .skill-icon { font-size: 26px; flex-shrink: 0; }
+  .skill-name { font-weight: 800; font-size: 14px; margin-bottom: 4px; }
+  .skill-desc { font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .skill-meta { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+
+  /* ── LAYER BADGE ───────────────────────────────────────────────── */
+  .layer-tag {
+    font-size: 10px; font-weight: 700; letter-spacing: 1px;
+    text-transform: uppercase; padding: 3px 8px; border-radius: 4px;
+  }
+
+  /* ── SECTION DIVIDER ───────────────────────────────────────────── */
+  .divider {
+    border: none; border-top: 1px solid var(--border);
+    margin: 48px 0 0;
+  }
+
+  /* ── PROBLEM TABLE ─────────────────────────────────────────────── */
+  .prob-row { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .prob-row:last-child { border-bottom: none; }
+  .prob-icon { font-size: 20px; flex-shrink: 0; margin-top: 2px; }
+  .prob-title { font-weight: 700; font-size: 13px; margin-bottom: 4px; }
+  .prob-fix   { font-size: 12px; color: var(--muted); }
+  .prob-fix code { background: var(--panel2); padding: 1px 5px; border-radius: 3px; font-size: 11px; color: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════ HERO -->
+<div class="hero">
+  <h1>VS Code ↔ <span>AgentOS MCP</span> ↔ .NET Project Creation</h1>
+  <p>How GitHub Copilot Chat in VS Code connects to your AgentOS MCP server, discovers the scaffold skill, and creates a full .NET CQRS project on your local disk — step by step.</p>
+  <div class="badge-row">
+    <span class="badge badge-blue">MCP SSE Transport</span>
+    <span class="badge badge-green">scaffold_dotnet_cqrs_service</span>
+    <span class="badge badge-purple">GitHub Copilot Agent Mode</span>
+    <span class="badge badge-amber">localhost:8000/mcp/sse</span>
+  </div>
+</div>
+
+<div class="container">
+
+<!-- ═══════════════════════════════════════════════════════════════ END-TO-END FLOW -->
+<div class="section">
+  <div class="section-title">
+    <div class="num">→</div>
+    End-to-End Flow at a Glance
+  </div>
+  <div class="flow">
+    <div class="flow-node highlight">
+      <div class="fn-icon">💬</div>
+      <div class="fn-label">VS Code</div>
+      <div class="fn-sub">Copilot Chat<br/>Agent Mode</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node">
+      <div class="fn-icon">📡</div>
+      <div class="fn-label">SSE Connect</div>
+      <div class="fn-sub">GET /mcp/sse<br/>localhost:8000</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node">
+      <div class="fn-icon">🗂️</div>
+      <div class="fn-label">Tools Discovery</div>
+      <div class="fn-sub">tools/list<br/>JSON-RPC</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node">
+      <div class="fn-icon">🧠</div>
+      <div class="fn-label">Copilot Picks Tool</div>
+      <div class="fn-sub">run_agent goal<br/>→ scaffold .NET</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node">
+      <div class="fn-icon">⚙️</div>
+      <div class="fn-label">AgentOS</div>
+      <div class="fn-sub">Orchestrator<br/>+ ReAct loop</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node">
+      <div class="fn-icon">🏗️</div>
+      <div class="fn-label">Skill Runs</div>
+      <div class="fn-sub">scaffold_dotnet<br/>_cqrs_service</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-node highlight2">
+      <div class="fn-icon">📁</div>
+      <div class="fn-label">.NET Files</div>
+      <div class="fn-sub">Written to<br/>local disk</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ WHAT MCP SERVER EXPOSES -->
+<hr class="divider" />
+<div class="section">
+  <div class="section-title">
+    <div class="num">1</div>
+    What Your MCP Server Exposes
+  </div>
+  <p style="color:var(--muted); margin-bottom:16px; font-size:0.9rem;">
+    Your AgentOS backend runs an MCP server at <code style="color:var(--accent)">/mcp</code>. When a client connects, it receives this list of tools. Copilot sees these as things it <em>can do</em> — it will pick <strong>run_agent</strong> when you ask it to scaffold a .NET project.
+  </p>
+
+  <div class="skill-card">
+    <div class="skill-icon">🤖</div>
+    <div>
+      <div class="skill-name">run_agent</div>
+      <div class="skill-desc">Run an AI agent with a plain-English goal. The system automatically decomposes the goal, selects the right agent type, executes skills (including scaffold_dotnet_cqrs_service), and returns the full result.</div>
+      <div class="skill-meta">
+        <span class="layer-tag" style="background:rgba(88,166,255,0.1);color:var(--accent)">PRIMARY ENTRY POINT</span>
+        <span class="pill pill-ok">required: goal</span>
+        <span class="pill pill-info">optional: user_id, user_roles</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="skill-card">
+    <div class="skill-icon">📋</div>
+    <div>
+      <div class="skill-name">list_skills</div>
+      <div class="skill-desc">List all skills registered in this AgentOS instance — including scaffold_dotnet_cqrs_service, github_get_pr, jira_create_ticket, web_search, etc.</div>
+      <div class="skill-meta">
+        <span class="pill pill-info">no params needed</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="skill-card">
+    <div class="skill-icon">📊</div>
+    <div>
+      <div class="skill-name">get_task_status</div>
+      <div class="skill-desc">Check the status and result of a background task by its numeric ID.</div>
+      <div class="skill-meta">
+        <span class="pill pill-ok">required: task_id</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="skill-card">
+    <div class="skill-icon">🔌</div>
+    <div>
+      <div class="skill-name">configure_github / list_connectors / create_connector</div>
+      <div class="skill-desc">Manage connectors to GitHub, Jira, Slack, and any REST API — directly from Copilot Chat without opening the UI.</div>
+      <div class="skill-meta">
+        <span class="pill pill-warn">credentials handled server-side (Fernet encrypted)</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="box info">
+    <div class="box-icon">ℹ️</div>
+    <div class="box-content">
+      <strong>Why run_agent and not scaffold_dotnet_cqrs_service directly?</strong>
+      <p>The MCP server intentionally exposes <code>run_agent</code> as the top-level tool, not individual skills. This is by design — the orchestrator and ReAct loop sit between the MCP client and the skill, so governance (policy checks, cost caps, hook lifecycle, PII redaction, OpenTelemetry tracing) all fire correctly. Copilot passes your English description as the <code>goal</code> and the orchestrator routes it to the right skill automatically.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ CONFIGURATION -->
+<hr class="divider" />
+<div class="section">
+  <div class="section-title">
+    <div class="num">2</div>
+    Configuration Steps — Connect VS Code Copilot to AgentOS MCP
+  </div>
+
+  <ul class="steps">
+    <li>
+      <div class="step-content">
+        <strong>Make sure the AgentOS backend is running</strong>
+        <p>The MCP server is part of the FastAPI backend. It must be running before VS Code can connect.</p>
+        <div class="terminal">
+          <div class="terminal-bar">
+            <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+            <span class="title">PowerShell — agentic-system/</span>
+          </div>
+          <div class="terminal-body">
+            <div class="t-line"><span class="t-prompt">$</span> <span class="t-cmd">cd "C:\AD PORT PROJECTS\AI INNOVATION\AGENTIC_SYSTEM_APP\agentic-system"</span></div>
+            <div class="t-line"><span class="t-prompt">$</span> <span class="t-cmd">python -m uvicorn src.layer0_interface.api:app --reload --port 8000</span></div>
+            <div class="t-line" style="margin-top:6px"><span class="t-ok">INFO</span> <span class="t-out">:     Application startup complete.</span></div>
+            <div class="t-line"><span class="t-ok">INFO</span> <span class="t-out">:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)</span></div>
+            <div class="t-line"><span class="t-out">   [*] MCP server mounted at /mcp — SSE endpoint: http://localhost:8000/mcp/sse</span></div>
+          </div>
+        </div>
+        <div class="box success">
+          <div class="box-icon">✅</div>
+          <div class="box-content">
+            <strong>Verify it's working:</strong>
+            <p>Open <code>http://localhost:8000/mcp/sse</code> in your browser. You should see a streaming text response starting with <code>event: endpoint</code>. If you see this, the MCP server is live.</p>
+          </div>
+        </div>
+      </div>
+    </li>
+
+    <li>
+      <div class="step-content">
+        <strong>Create the VS Code MCP configuration file</strong>
+        <p>VS Code reads MCP server config from a <code>.vscode/mcp.json</code> file in your workspace folder, or from the user-level settings. Create this file in your workspace root:</p>
+
+        <div class="file-label">📁 C:\AD PORT PROJECTS\AI INNOVATION\AGENTIC_SYSTEM_APP\.vscode\mcp.json</div>
+        <div class="code-block"><pre><span class="comment">// .vscode/mcp.json — tells VS Code GitHub Copilot about your AgentOS MCP server</span>
+{
+  <span class="key">"servers"</span>: {
+    <span class="key">"agentos"</span>: {
+      <span class="key">"type"</span>: <span class="str">"sse"</span>,
+      <span class="key">"url"</span>:  <span class="str">"http://localhost:8000/mcp/sse"</span>
+    }
+  }
+}</pre></div>
+
+        <div class="box info">
+          <div class="box-icon">💡</div>
+          <div class="box-content">
+            <strong>Alternative — User-level VS Code settings (applies to all workspaces):</strong>
+            <p>Open VS Code → Ctrl+Shift+P → "Open User Settings (JSON)" → add:</p>
+            <pre style="background:var(--panel2);padding:10px;border-radius:6px;margin-top:6px;font-size:12px;">"mcp": {
+  "servers": {
+    "agentos": {
+      "type": "sse",
+      "url": "http://localhost:8000/mcp/sse"
+    }
+  }
+}</pre>
+          </div>
+        </div>
+      </div>
+    </li>
+
+    <li>
+      <div class="step-content">
+        <strong>Enable MCP in VS Code GitHub Copilot (if not already on)</strong>
+        <p>Open VS Code Settings → search for <code>github.copilot.chat.agent.enabled</code> → set to <strong>true</strong>. Also ensure <code>chat.mcp.enabled</code> is <strong>true</strong>.</p>
+        <div class="code-block"><pre><span class="comment">// settings.json — add or verify these two settings</span>
+{
+  <span class="key">"github.copilot.chat.agent.enabled"</span>: <span class="kw">true</span>,
+  <span class="key">"chat.mcp.enabled"</span>: <span class="kw">true</span>
+}</pre></div>
+      </div>
+    </li>
+
+    <li>
+      <div class="step-content">
+        <strong>Open Copilot Chat in Agent Mode and verify connection</strong>
+        <p>Press <kbd>Ctrl+Shift+I</kbd> (or click the Copilot Chat icon). Switch the chat mode dropdown to <strong>Agent</strong>. You should see <em>agentos</em> appear in the MCP tool sources panel (the plug icon).</p>
+
+        <div class="chat-window">
+          <div class="chat-bar">
+            <strong>GitHub Copilot Chat</strong>
+            <span style="margin-left:auto;font-size:11px;color:var(--accent2)">● agentos MCP connected</span>
+          </div>
+          <div class="chat-body">
+            <div class="chat-msg">
+              <div class="chat-avatar">👤</div>
+              <div class="chat-bubble">
+                <div class="chat-author">You</div>
+                <div class="chat-text user-msg">What skills does AgentOS have available?</div>
+              </div>
+            </div>
+            <div class="chat-msg">
+              <div class="chat-avatar">🤖</div>
+              <div class="chat-bubble">
+                <div class="chat-author">Copilot Agent</div>
+                <div class="chat-tool-call">🔧 Calling: agentos → list_skills()</div>
+                <div class="chat-tool-result">✓ Result: scaffold_dotnet_cqrs_service, analyze_dotnet_requirements, github_get_pr, github_post_review, jira_create_ticket, web_search, write_file, read_file ... (32 skills total)</div>
+                <div class="chat-text" style="margin-top:8px">AgentOS has <strong>32 skills</strong> registered. For .NET development, the key skill is <strong>scaffold_dotnet_cqrs_service</strong> which generates a full Clean Architecture solution with CQRS, EF Core, JWT auth, xUnit tests, and a GitLab CI pipeline.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </li>
+  </ul>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ THE HONEST PROBLEM -->
+<hr class="divider" />
+<div class="section">
+  <div class="section-title">
+    <div class="num">3</div>
+    The Real Problem — Claude Sonnet Will Write .NET Code Itself (And Ignore Your MCP)
+  </div>
+
+  <div class="box danger">
+    <div class="box-icon">⚠️</div>
+    <div class="box-content">
+      <strong>This is what actually happens if you just type "create a .NET project":</strong>
+      <p>Claude Sonnet 4 already knows how to write .NET code from training. If you have multiple MCP servers and just say "create a .NET project", <strong>the model will generate code snippets directly in the chat</strong> — it will NOT call your AgentOS MCP tool. You get chat output, not real files on disk.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Why this happens — how LLMs pick tools</div>
+    <p style="margin-bottom:12px">When Copilot agent gets your message, it reasons: <em>"Can I do this myself, or do I need a tool?"</em>. For .NET code, Claude can do it from training knowledge — so it skips the tool call entirely. Tools are called when the model <em>cannot</em> do the task alone (e.g. read a file from disk, post to GitHub).</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Scenario</th><th>What Claude does</th><th>Your MCP called?</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>"Create a .NET project" <em>(vague)</em></td>
+            <td>Writes code snippets in chat from training knowledge</td>
+            <td><span class="pill pill-err">NO</span></td>
+          </tr>
+          <tr>
+            <td>"Create a .NET project and write files to C:/Projects"</td>
+            <td>May still write in chat — <em>writing to disk</em> is ambiguous</td>
+            <td><span class="pill pill-warn">MAYBE</span></td>
+          </tr>
+          <tr>
+            <td>"Use AgentOS to scaffold a .NET project to C:/Projects/OrderService"</td>
+            <td>Calls <code>generate_dotnet_app</code> MCP tool</td>
+            <td><span class="pill pill-ok">YES</span></td>
+          </tr>
+          <tr>
+            <td><code>@agentos</code> scaffold a .NET project...</td>
+            <td><strong>Forces</strong> AgentOS MCP — no ambiguity</td>
+            <td><span class="pill pill-ok">ALWAYS</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">✅ Fix 1 — The dedicated <code>generate_dotnet_app</code> MCP tool (already in your server)</div>
+    <p style="margin-bottom:10px">Your AgentOS MCP server already exposes a <strong>specific</strong> tool called <code>generate_dotnet_app</code>. Its description now explicitly says:</p>
+    <div class="code-block"><pre><span class="str">"ALWAYS use this tool when the user asks to scaffold, create, generate, or bootstrap
+a .NET project, microservice, API, or Clean Architecture solution.
+This tool WRITES REAL FILES TO DISK on the local machine — it does NOT produce
+code snippets in the chat."</span></pre></div>
+    <p style="margin-top:10px">This description is the key — it says <strong>"ALWAYS use this"</strong> and explicitly contrasts with "code snippets in chat". Claude reads this and is much more likely to call it. The dispatch is also now <strong>deterministic</strong> — it calls <code>scaffold_dotnet_cqrs_service</code> directly, not through the generic orchestrator.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">✅ Fix 2 — Use <code>@agentos</code> prefix to force the MCP server</div>
+    <p>In VS Code Copilot Agent mode, prefix your message with <code>@agentos</code>. This <strong>explicitly targets</strong> the AgentOS MCP server — Copilot will look for a matching tool there first, before falling back to its own knowledge.</p>
+    <div class="chat-window" style="margin-top:10px">
+      <div class="chat-bar"><strong>GitHub Copilot Chat</strong> — Agent Mode</div>
+      <div class="chat-body">
+        <div class="chat-msg">
+          <div class="chat-avatar">👤</div>
+          <div class="chat-bubble">
+            <div class="chat-author">You — typing this forces AgentOS</div>
+            <div class="chat-text user-msg"><strong>@agentos</strong> scaffold a .NET 9 CQRS service called OrderService, namespace MyOrg.Orders, entities: Order,OrderItem,Customer. Output to C:/Projects/OrderService</div>
+          </div>
+        </div>
+        <div class="chat-msg">
+          <div class="chat-avatar">🤖</div>
+          <div class="chat-bubble">
+            <div class="chat-author">Copilot Agent</div>
+            <div class="chat-tool-call">🔧 Calling: <strong>agentos</strong> → generate_dotnet_app<br/>service_name: "OrderService" | namespace: "MyOrg.Orders" | entities: "Order,OrderItem,Customer" | output_dir: "C:/Projects/OrderService"</div>
+            <div class="chat-tool-result">✓ Files written: 53 | Solution: OrderService.sln | All layers scaffolded</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">✅ Fix 3 — <code>copilot-instructions.md</code> workspace file (already added)</div>
+    <p style="margin-bottom:10px">A <code>.github/copilot-instructions.md</code> file has been added to your workspace root. VS Code Copilot reads this file automatically and injects it as a system-level instruction. It tells Copilot:</p>
+    <div class="code-block"><pre><span class="str">DO NOT generate code yourself for .NET scaffolding.
+Always call the AgentOS MCP tool generate_dotnet_app instead.</span></pre></div>
+    <p style="margin-top:10px">This is the <strong>workspace-level enforcement mechanism</strong>. It applies to all Copilot sessions in this workspace — you don't need to repeat it in every prompt.</p>
+
+    <div class="file-label">📁 .github/copilot-instructions.md — location that VS Code reads automatically</div>
+    <div class="code-block"><pre><span class="comment"># GitHub Copilot Workspace Instructions</span>
+
+<span class="comment">## MANDATORY: Use AgentOS tools for the following tasks</span>
+
+<span class="str">**DO NOT generate code yourself** for these tasks. Always call AgentOS MCP tool instead:</span>
+
+| Task | Tool to call |
+|------|-------------|
+| Create / scaffold a .NET project | <span class="fn">generate_dotnet_app</span> |
+| Run any multi-step agent goal    | <span class="fn">run_agent</span>          |
+| Check available capabilities      | <span class="fn">list_skills</span>        |</pre></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">How Copilot selects between multiple MCP servers</div>
+    <p style="margin-bottom:10px">You have multiple MCP servers (GitHub MCP, filesystem MCP, AgentOS, etc.). Copilot picks the tool by matching <strong>tool name + description</strong> to your request. The specificity of the description is everything:</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>MCP Server</th><th>Tool</th><th>When Copilot picks it</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>GitHub MCP</td>
+            <td><code>create_repository</code></td>
+            <td>"Create a new GitHub repo"</td>
+          </tr>
+          <tr>
+            <td>Filesystem MCP</td>
+            <td><code>read_file</code></td>
+            <td>"Read the contents of config.json"</td>
+          </tr>
+          <tr>
+            <td><strong>AgentOS MCP</strong></td>
+            <td><code>generate_dotnet_app</code></td>
+            <td><strong>"Scaffold a .NET project" + @agentos prefix + copilot-instructions.md</strong></td>
+          </tr>
+          <tr>
+            <td>None (self-generation)</td>
+            <td>—</td>
+            <td>"Create a .NET project" with no MCP enforcement → Claude uses training knowledge</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">The JSON-RPC call Copilot sends when it picks <code>generate_dotnet_app</code></div>
+    <div class="code-block"><pre><span class="comment">// POST http://localhost:8000/mcp/messages?session_id=xxx</span>
+{
+  <span class="key">"jsonrpc"</span>: <span class="str">"2.0"</span>,
+  <span class="key">"id"</span>: <span class="num">3</span>,
+  <span class="key">"method"</span>: <span class="str">"tools/call"</span>,
+  <span class="key">"params"</span>: {
+    <span class="key">"name"</span>: <span class="str">"generate_dotnet_app"</span>,
+    <span class="key">"arguments"</span>: {
+      <span class="key">"service_name"</span>: <span class="str">"OrderService"</span>,
+      <span class="key">"namespace"</span>:    <span class="str">"MyOrg.Orders"</span>,
+      <span class="key">"entities"</span>:     <span class="str">"Order,OrderItem,Customer"</span>,
+      <span class="key">"output_dir"</span>:   <span class="str">"C:/Projects/OrderService"</span>,
+      <span class="key">"database"</span>:     <span class="str">"postgres"</span>
+    }
+  }
+}
+
+<span class="comment">// AgentOS receives this, calls scaffold_dotnet_cqrs_service DIRECTLY (deterministic),
+// writes 53 files to C:/Projects/OrderService, returns the summary text.</span></pre></div>
+  </div>
+
+  <div class="box success">
+    <div class="box-icon">✅</div>
+    <div class="box-content">
+      <strong>Three-layer enforcement is now in place:</strong>
+      <ul>
+        <li><strong>Layer 1 — Specific tool name</strong>: <code>generate_dotnet_app</code> in EXPOSED_TOOLS (not the generic <code>run_agent</code>)</li>
+        <li><strong>Layer 2 — Description with ALWAYS keyword</strong>: tells the model explicitly when to use this tool</li>
+        <li><strong>Layer 3 — <code>.github/copilot-instructions.md</code></strong>: workspace-level system instruction that applies to every session</li>
+      </ul>
+      <p>Combine with <code>@agentos</code> in your prompt for guaranteed enforcement regardless of model reasoning.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ HOW .NET PROJECT IS CREATED -->
+<hr class="divider" />
+<div class="section">
+  <div class="section-title">
+    <div class="num">4</div>
+    How the .NET Project Actually Gets Created
+  </div>
+  <p style="color:var(--muted); margin-bottom:20px; font-size:0.9rem;">
+    Once <code>run_agent</code> is called, the request enters the 7-layer AgentOS stack. Here's exactly what happens inside:
+  </p>
+
+  <ul class="steps">
+    <li>
+      <div class="step-content">
+        <strong>Layer 0 → Layer 1: Goal received and planned</strong>
+        <p>The FastAPI endpoint receives the goal string. It creates an Orchestrator and calls the Planner. The Planner sends the goal to the LLM with a structured prompt asking it to decompose the work into steps. For a .NET scaffold request, the plan typically comes back as a single-step <strong>autonomous</strong> agent task targeting the dotnet skill pipeline.</p>
+      </div>
+    </li>
+    <li>
+      <div class="step-content">
+        <strong>Layer 4 Pre-hooks fire: Auth + Policy check</strong>
+        <p>Before any agent runs, hooks check the user's roles, run the policy engine (PII redaction, content safety, cost cap check), and log the incoming request for the audit trail. If any check fails, the run is blocked here — no LLM call is made.</p>
+      </div>
+    </li>
+    <li>
+      <div class="step-content">
+        <strong>Layer 2: AutonomousAgent begins the ReAct loop</strong>
+        <p>An <code>AutonomousAgent</code> starts. Its system prompt is generic. The LLM receives the goal plus the full list of tool schemas from the skill registry. It reasons: <em>"I need to call scaffold_dotnet_cqrs_service with these parameters."</em></p>
+        <div class="code-block"><pre><span class="comment">// LLM reasoning inside the ReAct loop — simplified</span>
+<span class="kw">Thought:</span> The goal is to scaffold a .NET CQRS service. I have the skill
+         scaffold_dotnet_cqrs_service available. I need:
+           - service_name = "InventoryService"
+           - namespace    = "AdPorts.Inventory"
+           - output_dir   = "C:/Projects/InventoryService"
+           - entities     = "Product,StockLevel,Warehouse"
+           - database     = "postgres"
+
+<span class="kw">Action:</span>  scaffold_dotnet_cqrs_service({
+           service_name: "InventoryService",
+           namespace:    "AdPorts.Inventory",
+           output_dir:   "C:/Projects/InventoryService",
+           entities:     "Product,StockLevel,Warehouse",
+           database:     "postgres"
+         })</pre></div>
+      </div>
+    </li>
+    <li>
+      <div class="step-content">
+        <strong>Layer 3: scaffold_dotnet_cqrs_service skill executes</strong>
+        <p>The skill (in <code>src/layer3_skills/adports/dotnet_cqrs_adports_skills.py</code>) runs a 7-phase file generation pipeline — <strong>no LLM is called in this phase, it is pure deterministic code generation</strong>:</p>
+        <div class="tbl-wrap" style="margin-top:12px">
+          <table>
+            <thead><tr><th>#</th><th>Phase</th><th>What is generated</th><th>Files</th></tr></thead>
+            <tbody>
+              <tr><td><span class="pill pill-info">1</span></td><td>Solution files</td><td><code>.sln</code>, 4× <code>.csproj</code>, <code>global.json</code>, <code>.editorconfig</code></td><td>~6</td></tr>
+              <tr><td><span class="pill pill-info">2</span></td><td>Domain layer</td><td>BaseEntity, Entities (one per entity), Interfaces, Domain exceptions</td><td>~8</td></tr>
+              <tr><td><span class="pill pill-info">3</span></td><td>Application layer</td><td>CQRS Commands + Queries, MediatR Handlers, FluentValidation validators, AutoMapper profiles, DTOs</td><td>~15</td></tr>
+              <tr><td><span class="pill pill-info">4</span></td><td>Infrastructure layer</td><td>EF Core DbContext, Repositories, Keycloak JWT wiring, <code>DependencyInjection.cs</code></td><td>~8</td></tr>
+              <tr><td><span class="pill pill-info">5</span></td><td>API layer</td><td>Controllers (one per entity), <code>Program.cs</code>, middleware, <code>appsettings.json</code></td><td>~6</td></tr>
+              <tr><td><span class="pill pill-info">6</span></td><td>Tests</td><td>xUnit unit tests, integration test scaffolds</td><td>~5</td></tr>
+              <tr><td><span class="pill pill-info">7</span></td><td>DevOps files</td><td>Dockerfile, docker-compose.yml, .gitlab-ci.yml, .gitignore, README.md</td><td>~5</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="color:var(--muted);font-size:12px;margin-top:8px">All files are written to <code>output_dir</code> on the <strong>server's local disk</strong> (the machine running the AgentOS backend). Since you're running locally on your machine, this means your machine's filesystem.</p>
+      </div>
+    </li>
+    <li>
+      <div class="step-content">
+        <strong>Skill returns a summary — LLM sees the result and responds</strong>
+        <p>The skill returns a text summary showing how many files were written per layer, the root path, and the "next steps" commands. The ReAct loop sees no further tool calls are needed → <code>end_turn</code>. The result flows back through the MCP response to Copilot Chat.</p>
+      </div>
+    </li>
+    <li>
+      <div class="step-content">
+        <strong>Layer 4 Post-hooks + Layer 5 Metrics recorded</strong>
+        <p>Post-hooks fire (audit log written to Postgres, token cost recorded). OpenTelemetry spans are closed. The full run is stored as a task in the <code>tasks</code> table.</p>
+      </div>
+    </li>
+    <li>
+      <div class="step-content">
+        <strong>Copilot Chat shows the result — your .NET project is on disk</strong>
+        <p>You see the scaffolding summary in Copilot Chat. Open your <code>output_dir</code> in VS Code and the full Clean Architecture solution is ready to run.</p>
+      </div>
+    </li>
+  </ul>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ LIVE CHAT DEMO -->
+<hr class="divider" />
+<div class="section">
+  <div class="section-title">
+    <div class="num">5</div>
+    Live Chat Simulation — What You Actually Type and See
+  </div>
+
+  <div class="chat-window">
+    <div class="chat-bar">
+      <strong>GitHub Copilot Chat</strong>
+      <span style="color:var(--muted);margin-left:4px">— Agent Mode</span>
+      <span style="margin-left:auto;font-size:11px;color:var(--accent2)">🔌 agentos (localhost:8000)</span>
+    </div>
+    <div class="chat-body">
+
+      <div class="chat-msg">
+        <div class="chat-avatar">👤</div>
+        <div class="chat-bubble">
+          <div class="chat-author">You</div>
+          <div class="chat-text user-msg">
+            Scaffold a .NET 9 CQRS microservice called InventoryService, namespace AdPorts.Inventory, entities: Product, StockLevel, Warehouse. Use PostgreSQL. Output to C:/Projects/InventoryService
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-msg">
+        <div class="chat-avatar">🤖</div>
+        <div class="chat-bubble">
+          <div class="chat-author">Copilot Agent — via agentos MCP</div>
+          <div class="chat-tool-call">🔧 Calling: agentos → run_agent<br/>
+            goal: "Scaffold a .NET 9 CQRS microservice called InventoryService, namespace AdPorts.Inventory, entities: Product, StockLevel, Warehouse. Use PostgreSQL. Output to C:/Projects/InventoryService"</div>
+          <div class="chat-tool-result" style="margin-top:6px">
+            ⏳ AgentOS: Planner decomposing goal... → AutonomousAgent started → ReAct loop iteration 1 → calling scaffold_dotnet_cqrs_service...</div>
+          <div class="chat-tool-result" style="margin-top:4px">
+            ✓ scaffold_dotnet_cqrs_service completed<br/>
+            Root: C:/Projects/InventoryService<br/>
+            Files written: 53 | Errors: 0<br/>
+            Solution: 6 · Domain: 8 · Application: 15 · Infrastructure: 8 · API: 6 · Tests: 5 · DevOps: 5
+          </div>
+          <div class="chat-text" style="margin-top:8px">
+            ✅ Your <strong>InventoryService</strong> .NET 9 CQRS solution has been scaffolded at <code>C:/Projects/InventoryService</code> — <strong>53 files written</strong> across all layers.<br/><br/>
+            <strong>To run it now:</strong><br/>
+            <code>cd C:/Projects/InventoryService</code><br/>
+            <code>dotnet restore</code><br/>
+            <code>dotnet run --project src/AdPorts.Inventory.Api</code><br/>
+            Then open <code>http://localhost:5000/swagger</code><br/><br/>
+            The solution includes:<br/>
+            • CQRS with MediatR (Commands + Queries for Product, StockLevel, Warehouse)<br/>
+            • EF Core 9 with PostgreSQL (Npgsql)<br/>
+            • Keycloak JWT Bearer authentication wired in Program.cs<br/>
+            • FluentValidation on all commands<br/>
+            • xUnit test scaffolds<br/>
+            • Dockerfile + docker-compose.yml<br/>
+            • GitLab CI pipeline (.gitlab-ci.yml)
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ CONNECTION PROBLEMS -->
+<hr class="divider" />
+<div class="section">
+  <div class="section-title">
+    <div class="num">6</div>
+    Connection Problems & How to Fix Them
+  </div>
+
+  <div class="card" style="padding:0">
+    <div class="prob-row" style="padding:16px 20px">
+      <div class="prob-icon">🔴</div>
+      <div>
+        <div class="prob-title">Copilot does not show AgentOS in the MCP panel</div>
+        <div class="prob-fix">
+          <strong>Cause:</strong> <code>.vscode/mcp.json</code> not found, or <code>chat.mcp.enabled</code> is false.<br/>
+          <strong>Fix:</strong> Verify the file exists at <code>.vscode/mcp.json</code> in your workspace root. Run <code>Developer: Reload Window</code> in VS Code after editing. Check VS Code version ≥ 1.99 (MCP support was added in 1.99).
+        </div>
+      </div>
+    </div>
+    <div class="prob-row" style="padding:16px 20px">
+      <div class="prob-icon">🟡</div>
+      <div>
+        <div class="prob-title">MCP shows as "error" or "disconnected"</div>
+        <div class="prob-fix">
+          <strong>Cause:</strong> Backend is not running, or CORS is blocking the SSE connection.<br/>
+          <strong>Fix 1:</strong> Start the backend → <code>uvicorn src.layer0_interface.api:app --reload --port 8000</code><br/>
+          <strong>Fix 2:</strong> Test the SSE endpoint directly: <code style="color:var(--accent)">curl -N http://localhost:8000/mcp/sse</code> — you should see <code>event: endpoint</code> within 1 second.<br/>
+          <strong>Fix 3:</strong> The backend uses <code>allow_origins=["*"]</code> so CORS is not the issue in dev. If you're running behind a proxy, ensure it supports SSE (chunked transfer encoding, no buffering).
+        </div>
+      </div>
+    </div>
+    <div class="prob-row" style="padding:16px 20px">
+      <div class="prob-icon">🟡</div>
+      <div>
+        <div class="prob-title">Copilot calls run_agent but AgentOS returns an error about the output_dir</div>
+        <div class="prob-fix">
+          <strong>Cause:</strong> The path in <code>output_dir</code> uses backslashes or doesn't exist.<br/>
+          <strong>Fix:</strong> Use forward slashes or raw strings: <code>C:/Projects/InventoryService</code>. The skill calls <code>os.makedirs</code> automatically, but the <em>parent drive must exist</em> (C: or D:). Make sure to include the full absolute path in your Copilot prompt.
+        </div>
+      </div>
+    </div>
+    <div class="prob-row" style="padding:16px 20px">
+      <div class="prob-icon">🟡</div>
+      <div>
+        <div class="prob-title">run_agent returns "Policy blocked: Blocked content"</div>
+        <div class="prob-fix">
+          <strong>Cause:</strong> The policy engine's content safety filter matched a keyword in your goal string (e.g. <code>--</code> which triggers the SQL injection check).<br/>
+          <strong>Fix:</strong> Rephrase your goal. Avoid SQL-like syntax, shell command patterns, or script tags in the goal text. Use plain English descriptions of what you want.
+        </div>
+      </div>
+    </div>
+    <div class="prob-row" style="padding:16px 20px">
+      <div class="prob-icon">🟠</div>
+      <div>
+        <div class="prob-title">Copilot says "I cannot find a tool to do this" and doesn't call AgentOS</div>
+        <div class="prob-fix">
+          <strong>Cause:</strong> Copilot is in <em>Chat mode</em> not <em>Agent mode</em>. Only Agent mode makes MCP tool calls.<br/>
+          <strong>Fix:</strong> In the chat input box, click the dropdown that says "Chat" and switch it to <strong>Agent</strong>. The MCP tools panel (🔌 icon) should then show "agentos" as available.
+        </div>
+      </div>
+    </div>
+    <div class="prob-row" style="padding:16px 20px">
+      <div class="prob-icon">🔵</div>
+      <div>
+        <div class="prob-title">Files are generated but on a remote server, not my local machine</div>
+        <div class="prob-fix">
+          <strong>Cause:</strong> The backend is running on a remote server (not localhost). The <code>output_dir</code> path is resolved on the <em>server's</em> filesystem.<br/>
+          <strong>Fix:</strong> For local development, always run the backend on <code>localhost</code>. The <code>mcp.json</code> URL should be <code>http://localhost:8000/mcp/sse</code> — not a remote IP. If you need remote deployment, add a file download endpoint to the API to retrieve generated files.
+        </div>
+      </div>
+    </div>
+    <div class="prob-row" style="padding:16px 20px; border-bottom:none">
+      <div class="prob-icon">🔴</div>
+      <div>
+        <div class="prob-title">LLM provider error (ANTHROPIC_API_KEY missing)</div>
+        <div class="prob-fix">
+          <strong>Cause:</strong> No API key configured in <code>config/.env</code>.<br/>
+          <strong>Fix:</strong> Copy <code>config/.env.example</code> to <code>config/.env</code> and set at minimum one of: <code>ANTHROPIC_API_KEY</code>, <code>OPENAI_API_KEY</code>, or start Ollama locally and set <code>LLM_PROVIDER=ollama</code>. Restart the backend after editing <code>.env</code>.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ QUICK REFERENCE -->
+<hr class="divider" />
+<div class="section">
+  <div class="section-title">
+    <div class="num">7</div>
+    Quick Reference Cheat Sheet
+  </div>
+
+  <div class="grid-2">
+    <div>
+      <div class="card-title" style="margin-bottom:10px">✅ Checklist Before Chatting</div>
+      <div class="card" style="padding:0">
+        <div class="prob-row" style="padding:12px 16px">
+          <div class="prob-icon">1</div>
+          <div class="prob-fix">Backend running on port 8000</div>
+        </div>
+        <div class="prob-row" style="padding:12px 16px">
+          <div class="prob-icon">2</div>
+          <div class="prob-fix"><code>.vscode/mcp.json</code> created with the SSE URL</div>
+        </div>
+        <div class="prob-row" style="padding:12px 16px">
+          <div class="prob-icon">3</div>
+          <div class="prob-fix">VS Code Copilot Chat in <strong>Agent</strong> mode (not Chat mode)</div>
+        </div>
+        <div class="prob-row" style="padding:12px 16px">
+          <div class="prob-icon">4</div>
+          <div class="prob-fix">AgentOS shows as <span class="pill pill-ok">connected</span> in MCP panel</div>
+        </div>
+        <div class="prob-row" style="padding:12px 16px;border-bottom:none">
+          <div class="prob-icon">5</div>
+          <div class="prob-fix">LLM API key set in <code>config/.env</code></div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card-title" style="margin-bottom:10px">💬 Goal Prompt Templates</div>
+      <div class="card" style="padding:16px">
+        <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Copy-paste these into Copilot Chat (Agent Mode):</p>
+        <div class="code-block" style="margin:0 0 10px"><pre style="font-size:11px"><span class="comment">// Scaffold .NET CQRS service</span>
+<span class="str">Scaffold a .NET 9 CQRS service called OrderService,
+namespace MyOrg.Orders, entities: Order, OrderItem,
+Customer. PostgreSQL. Output to C:/Projects/OrderService</span></pre></div>
+        <div class="code-block" style="margin:0 0 10px"><pre style="font-size:11px"><span class="comment">// List available skills</span>
+<span class="str">List all skills available in AgentOS</span></pre></div>
+        <div class="code-block" style="margin:0"><pre style="font-size:11px"><span class="comment">// Check metrics</span>
+<span class="str">Show me the AgentOS observability metrics -
+how many runs, success rate, total cost</span></pre></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <div class="card-title">📡 MCP Transport Protocol Summary</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Step</th><th>Direction</th><th>What happens</th></tr></thead>
+        <tbody>
+          <tr><td><span class="pill pill-info">1</span> SSE handshake</td><td>VS Code → AgentOS</td><td><code>GET /mcp/sse</code> — opens persistent connection, server sends session endpoint URL</td></tr>
+          <tr><td><span class="pill pill-info">2</span> Initialize</td><td>VS Code → AgentOS</td><td><code>POST /mcp/messages?session_id=xxx</code> with <code>method: initialize</code> — version negotiation</td></tr>
+          <tr><td><span class="pill pill-info">3</span> Tool discovery</td><td>VS Code → AgentOS</td><td><code>method: tools/list</code> — AgentOS responds with all 5 exposed tools + schemas</td></tr>
+          <tr><td><span class="pill pill-info">4</span> Tool call</td><td>VS Code → AgentOS</td><td><code>method: tools/call</code>, name: run_agent, arguments: {goal: "..."}</td></tr>
+          <tr><td><span class="pill pill-info">5</span> Response</td><td>AgentOS → VS Code</td><td>JSON-RPC result sent back through the SSE stream: skill output text</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ WHAT GETS CREATED -->
+<hr class="divider" />
+<div class="section">
+  <div class="section-title">
+    <div class="num">8</div>
+    What the Generated .NET Project Looks Like on Disk
+  </div>
+  <div class="terminal">
+    <div class="terminal-bar">
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      <span class="title">C:\Projects\InventoryService — Generated by scaffold_dotnet_cqrs_service</span>
+    </div>
+    <div class="terminal-body">
+      <div class="t-line"><span class="t-accent">InventoryService.sln</span></div>
+      <div class="t-line"><span class="t-accent">global.json</span>                    <span class="t-out">← pins .NET 9.0</span></div>
+      <div class="t-line"><span class="t-accent">.editorconfig</span>                  <span class="t-out">← C# coding conventions</span></div>
+      <div class="t-line"><span class="t-ok">src/</span></div>
+      <div class="t-line">  <span class="t-ok">AdPorts.Inventory.Domain/</span></div>
+      <div class="t-line">    <span class="t-out">AdPorts.Inventory.Domain.csproj</span></div>
+      <div class="t-line">    <span class="t-out">Entities/</span></div>
+      <div class="t-line">      <span class="t-out">BaseEntity.cs</span>             <span class="t-out">← Id, CreatedAt, UpdatedAt, IsDeleted</span></div>
+      <div class="t-line">      <span class="t-out">Product.cs</span>                <span class="t-out">← DDD entity, inherits BaseEntity</span></div>
+      <div class="t-line">      <span class="t-out">StockLevel.cs</span></div>
+      <div class="t-line">      <span class="t-out">Warehouse.cs</span></div>
+      <div class="t-line">    <span class="t-out">Interfaces/</span></div>
+      <div class="t-line">      <span class="t-out">IProductRepository.cs</span>     <span class="t-out">← IRepository&lt;Product&gt;</span></div>
+      <div class="t-line">      <span class="t-out">IStockLevelRepository.cs</span></div>
+      <div class="t-line">      <span class="t-out">IWarehouseRepository.cs</span></div>
+      <div class="t-line">    <span class="t-out">Exceptions/</span></div>
+      <div class="t-line">      <span class="t-out">DomainException.cs</span></div>
+      <div class="t-line">  <span class="t-ok">AdPorts.Inventory.Application/</span></div>
+      <div class="t-line">    <span class="t-out">Commands/Products/</span></div>
+      <div class="t-line">      <span class="t-out">CreateProductCommand.cs</span>   <span class="t-out">← IRequest&lt;ProductDto&gt;</span></div>
+      <div class="t-line">      <span class="t-out">CreateProductHandler.cs</span>   <span class="t-out">← IRequestHandler + FluentValidation</span></div>
+      <div class="t-line">      <span class="t-out">UpdateProductCommand.cs</span></div>
+      <div class="t-line">      <span class="t-out">DeleteProductCommand.cs</span></div>
+      <div class="t-line">    <span class="t-out">Queries/Products/</span></div>
+      <div class="t-line">      <span class="t-out">GetProductByIdQuery.cs</span></div>
+      <div class="t-line">      <span class="t-out">GetAllProductsQuery.cs</span></div>
+      <div class="t-line">    <span class="t-out">DTOs/ProductDto.cs</span></div>
+      <div class="t-line">    <span class="t-out">Mappings/MappingProfile.cs</span>  <span class="t-out">← AutoMapper</span></div>
+      <div class="t-line">    <span class="t-out">... (same pattern for StockLevel, Warehouse)</span></div>
+      <div class="t-line">  <span class="t-ok">AdPorts.Inventory.Infrastructure/</span></div>
+      <div class="t-line">    <span class="t-out">Data/AppDbContext.cs</span>        <span class="t-out">← EF Core 9, DbSet for each entity</span></div>
+      <div class="t-line">    <span class="t-out">Repositories/ProductRepository.cs</span></div>
+      <div class="t-line">    <span class="t-out">Auth/KeycloakAuthExtensions.cs</span> <span class="t-out">← JWT Bearer, realm config</span></div>
+      <div class="t-line">    <span class="t-out">DependencyInjection.cs</span>     <span class="t-out">← IServiceCollection.AddInfrastructure()</span></div>
+      <div class="t-line">  <span class="t-ok">AdPorts.Inventory.Api/</span></div>
+      <div class="t-line">    <span class="t-out">Controllers/</span></div>
+      <div class="t-line">      <span class="t-out">ProductsController.cs</span>     <span class="t-out">← CRUD endpoints, [Authorize], Swagger</span></div>
+      <div class="t-line">      <span class="t-out">StockLevelsController.cs</span></div>
+      <div class="t-line">      <span class="t-out">WarehousesController.cs</span></div>
+      <div class="t-line">    <span class="t-out">Program.cs</span>                  <span class="t-out">← AddMediatR, AddDbContext, JWT, Swagger, CORS</span></div>
+      <div class="t-line">    <span class="t-out">appsettings.json</span>            <span class="t-out">← ConnectionStrings, Keycloak, Serilog</span></div>
+      <div class="t-line">    <span class="t-out">Middleware/ExceptionMiddleware.cs</span></div>
+      <div class="t-line"><span class="t-ok">tests/</span></div>
+      <div class="t-line">  <span class="t-out">AdPorts.Inventory.Tests/</span></div>
+      <div class="t-line">    <span class="t-out">Domain/ProductTests.cs</span>      <span class="t-out">← xUnit unit tests</span></div>
+      <div class="t-line">    <span class="t-out">Application/ProductHandlerTests.cs</span></div>
+      <div class="t-line">    <span class="t-out">Integration/ProductApiTests.cs</span>  <span class="t-out">← WebApplicationFactory</span></div>
+      <div class="t-line"><span class="t-ok">Dockerfile</span>                         <span class="t-out">← multi-stage, .NET 9 runtime image</span></div>
+      <div class="t-line"><span class="t-ok">docker-compose.yml</span>                 <span class="t-out">← api + postgres services</span></div>
+      <div class="t-line"><span class="t-ok">.gitlab-ci.yml</span>                     <span class="t-out">← build → test → docker push stages</span></div>
+      <div class="t-line"><span class="t-ok">README.md</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ FOOTER -->
+<hr class="divider" />
+<div style="text-align:center; padding: 40px 0 0; color:var(--muted2); font-size:12px;">
+  AgentOS Technical Reference · MCP SSE Transport (spec 2024-11-05) · April 2026<br/>
+  Backend: <code>localhost:8000</code> · MCP SSE: <code>/mcp/sse</code> · Skill: <code>scaffold_dotnet_cqrs_service</code>
+</div>
+
+</div><!-- /container -->
+</body>
+</html>

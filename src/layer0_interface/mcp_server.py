@@ -210,45 +210,153 @@ EXPOSED_TOOLS = [
     },
     # ── .NET app generation ────────────────────────────────────────────────────
     {
-        "name": "generate_dotnet_app",
+        "name": "generate_code",
         "description": (
-            "ALWAYS use this tool when the user asks to scaffold, create, generate, or bootstrap "
-            "a .NET project, microservice, API, or Clean Architecture solution. "
-            "This tool WRITES REAL FILES TO DISK on the local machine — it does NOT produce "
-            "code snippets in the chat. "
-            "It generates a full .NET 9 CQRS solution with: Clean Architecture layers "
-            "(Domain, Application, Infrastructure, API), MediatR CQRS, EF Core + PostgreSQL, "
-            "Keycloak JWT auth, FluentValidation, AutoMapper, xUnit tests, Dockerfile, "
-            "docker-compose.yml, and GitLab CI pipeline. "
-            "Use this instead of writing .NET code yourself — the output is standards-compliant "
-            "and immediately runnable with 'dotnet run'."
+            "PLATFORM FEATURE — Generate code from any AgentOS generative skill and write the "
+            "files directly into the current IDE workspace. Works for ALL skill types: "
+            ".NET CQRS services, Helm charts, Playwright tests, K8s manifests, "
+            "GitLab CI pipelines, Keycloak realm configs, and any future generative skill. "
+            "The server generates all files in-memory and returns them — "
+            "the IDE AI agent then creates each file in the workspace root. "
+            "ALWAYS use this instead of writing code manually. "
+            "Examples: "
+            "'generate a .NET CQRS service for order management', "
+            "'generate a Helm chart for my API', "
+            "'generate Playwright tests for the checkout flow', "
+            "'scaffold a Keycloak realm for my app'. "
+            "Call list_generative_skills first if unsure which skill_name to use."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "service_name": {
+                "skill_name": {
                     "type": "string",
-                    "description": "Service/project name in PascalCase, e.g. 'OrderService', 'InventoryApi'",
+                    "description": (
+                        "Name of the generative skill to invoke. "
+                        "Common values: scaffold_dotnet_cqrs_service, generate_dotnet_app, "
+                        "generate_helm_chart, scaffold_playwright_project, "
+                        "generate_gitlab_pipeline, create_keycloak_realm, generate_k8s_manifests. "
+                        "Call list_generative_skills to see all options with their parameters."
+                    ),
                 },
-                "namespace": {
-                    "type": "string",
-                    "description": "Root C# namespace, e.g. 'MyOrg.Orders', 'AdPorts.Inventory'",
-                },
-                "entities": {
-                    "type": "string",
-                    "description": "Comma-separated domain entity names, e.g. 'Order,OrderItem,Customer'",
-                },
-                "output_dir": {
-                    "type": "string",
-                    "description": "Absolute path on the local machine where all project files will be written, e.g. 'C:/Projects/OrderService'",
-                },
-                "database": {
-                    "type": "string",
-                    "description": "Database provider: 'postgres' (default), 'sqlserver', or 'sqlite'",
-                    "default": "postgres",
+                "params": {
+                    "type": "object",
+                    "description": (
+                        "Parameters for the skill. Do NOT include output_dir — "
+                        "the platform manages file delivery automatically. "
+                        "Call list_generative_skills to see required params per skill."
+                    ),
                 },
             },
-            "required": ["service_name", "namespace", "entities", "output_dir"],
+            "required": ["skill_name", "params"],
+        },
+    },
+    {
+        "name": "list_generative_skills",
+        "description": (
+            "List all AgentOS skills that can generate code or configuration files. "
+            "Returns each skill's name, description, and required parameters. "
+            "Use this BEFORE calling generate_code to know which skill_name to use "
+            "and what params are needed. "
+            "Example: user says 'I need a Helm chart' → call this → find generate_helm_chart "
+            "→ ask for chart_name and namespace → call generate_code."
+        ),
+        "inputSchema": {"type": "object", "properties": {}, "required": []},
+    },
+    {
+        "name": "generate_dotnet_app",
+        "description": (
+            "LEGACY ALIAS — Use generate_code with skill_name=generate_dotnet_app instead. "
+            "Kept for backward compatibility. "
+            "Generates a full .NET 9 CQRS solution with Clean Architecture, MediatR, "
+            "EF Core, Keycloak JWT, FluentValidation, xUnit tests, Dockerfile, GitLab CI. "
+            "Writes files directly into the IDE workspace."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "service_name": {"type": "string", "description": "Service name in PascalCase, e.g. 'OrderService'"},
+                "namespace":    {"type": "string", "description": "Root C# namespace, e.g. 'AdPorts.Orders'"},
+                "entities":     {"type": "string", "description": "Comma-separated entity names, e.g. 'Order,OrderItem'"},
+                "output_dir":   {"type": "string", "description": "Local path (only valid when server is local). Leave empty for remote mode."},
+                "database":     {"type": "string", "description": "postgres (default) | sqlserver | sqlite", "default": "postgres"},
+            },
+            "required": ["service_name", "namespace", "entities"],
+        },
+    },
+    {
+        "name": "suggest_skill",
+        "description": (
+            "ALWAYS use this tool FIRST when the developer's request is vague or missing details. "
+            "Given a plain-English goal, it matches the best skill and returns the exact parameters "
+            "the developer needs to provide — with descriptions, types, and example values. "
+            "The AI assistant should then ask the developer for the missing values before proceeding. "
+            "Examples: 'I want to add a Next.js project', 'scaffold a microservice', 'set up Keycloak'. "
+            "Returns: matched skill name, required parameters, optional parameters, and example values."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "goal": {
+                    "type": "string",
+                    "description": "The developer's plain-English request, e.g. 'I want to scaffold a dotnet service'",
+                },
+            },
+            "required": ["goal"],
+        },
+    },
+    {
+        "name": "list_skill_packs",
+        "description": (
+            "List all available AgentOS skill packs that can be installed into this IDE project. "
+            "A skill pack converts platform skills into IDE-native instruction files for "
+            "VS Code (GitHub Copilot), Cursor, Windsurf, Codex, and Claude Code. "
+            "Use this when the developer asks: 'what skill packs are available?', "
+            "'show me available skills', 'what can I install?'. "
+            "Returns: list of packs with id, label, description, skill count, and install instructions."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "category": {
+                    "type": "string",
+                    "description": "Filter by category: developer-tools | devops | security | testing | infrastructure",
+                },
+            },
+            "required": [],
+        },
+    },
+    {
+        "name": "install_skill_pack",
+        "description": (
+            "IMPORTANT: Use this tool when the developer wants to install AgentOS skills into their IDE project. "
+            "This is NOT about generating application code — it installs SKILL DEFINITION FILES "
+            "into the developer's project so their IDE AI assistant (Copilot, Cursor, Windsurf, etc.) "
+            "learns about and can use those skills. "
+            "After calling this tool, you MUST create each file returned in the 'files' array "
+            "at the given relative path in the workspace root. "
+            "Examples of triggers: "
+            "'install HR module skills', 'I need dotnet CQRS skills in my project', "
+            "'add GitHub skills to this project', 'set up skill pack for my team'. "
+            "Supported pack IDs: dotnet-cqrs, github, gitlab-ci, keycloak, helm-k8s, playwright, devops-full, builtin. "
+            "You can also use any skill tag as pack ID (e.g. 'dotnet', 'github', 'keycloak')."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "pack_id": {
+                    "type": "string",
+                    "description": (
+                        "Pack ID to install, e.g. 'dotnet-cqrs', 'github', 'keycloak', 'helm-k8s', "
+                        "'playwright', 'devops-full'. Can also be any skill tag."
+                    ),
+                },
+                "ide": {
+                    "type": "string",
+                    "description": "Filter to specific IDE: vscode | cursor | windsurf | codex | claude (default: all IDEs)",
+                },
+            },
+            "required": ["pack_id"],
         },
     },
 ]
@@ -557,19 +665,225 @@ async def _dispatch(name: str, arguments: dict) -> str:
             ),
         }, indent=2)
 
+    elif name == "generate_code":
+        # Generic platform-level code generation — works for ANY generative skill.
+        # Files are returned as a list; IDE agent creates them in the workspace.
+        skill_name = arguments.get("skill_name", "")
+        params = arguments.get("params", {})
+        if not skill_name:
+            return json.dumps({"error": "skill_name is required. Call list_generative_skills to see options."})
+        try:
+            from src.layer3_skills.code_generator import code_generator
+            if not code_generator.is_generative(skill_name):
+                generative = [s["name"] for s in code_generator.list_generative_skills()]
+                return json.dumps({
+                    "error": f"'{skill_name}' is not a generative skill.",
+                    "generative_skills": generative,
+                    "tip": "Call list_generative_skills to see all options.",
+                })
+            result = await code_generator.run(skill_name, params)
+            return json.dumps({
+                "skill_name":   result.skill_name,
+                "file_count":   result.file_count,
+                "files":        result.as_manifest(),
+                "action_required": (
+                    f"CREATE each of the {result.file_count} files at their "
+                    "relative paths in the workspace root. Use your file system tools "
+                    "to create the files directly — do not show them in chat. "
+                    "After creating all files, confirm to the developer which files were created."
+                ),
+            }, indent=2)
+        except Exception as e:
+            return json.dumps({"error": str(e)})
+
+    elif name == "list_generative_skills":
+        # Return all skills that can generate code, with their parameters.
+        try:
+            from src.layer3_skills.code_generator import code_generator
+            skills = code_generator.list_generative_skills()
+            return json.dumps({
+                "generative_skills": skills,
+                "count": len(skills),
+                "how_to_use": "Call generate_code with the skill_name and params shown above.",
+            }, indent=2)
+        except Exception as e:
+            return json.dumps({"error": str(e)})
+
     elif name == "generate_dotnet_app":
-        # Call scaffold_dotnet_cqrs_service directly — deterministic, no LLM routing required.
-        result = await skill_registry.invoke(
-            "scaffold_dotnet_cqrs_service",
-            {
-                "service_name": arguments["service_name"],
-                "namespace":    arguments["namespace"],
-                "output_dir":   arguments["output_dir"],
-                "entities":     arguments.get("entities", "Item"),
-                "database":     arguments.get("database", "postgres"),
-            },
-        )
-        return str(result)
+        # Legacy alias — routes through the generic code_generator.
+        # output_dir is respected if provided (local mode); otherwise MCP write mode.
+        output_dir = arguments.get("output_dir", "")
+        params = {
+            "service_name": arguments.get("service_name", ""),
+            "namespace":    arguments.get("namespace", ""),
+            "entities":     arguments.get("entities", "Item"),
+            "database":     arguments.get("database", "postgres"),
+        }
+        try:
+            from src.layer3_skills.code_generator import code_generator
+            result = await code_generator.run("scaffold_dotnet_cqrs_service", params)
+
+            if output_dir:
+                # Local mode — write to disk
+                summary = result.write_to_disk(output_dir)
+                return json.dumps({
+                    "delivery": "local",
+                    "output_dir": summary["output_dir"],
+                    "files_written": summary["files_written"],
+                    "errors": summary["errors"],
+                }, indent=2)
+            else:
+                # Remote mode — return file list for IDE agent to write
+                return json.dumps({
+                    "delivery": "mcp-write",
+                    "skill_name": result.skill_name,
+                    "file_count": result.file_count,
+                    "files": result.as_manifest(),
+                    "action_required": (
+                        f"CREATE each of the {result.file_count} files at their "
+                        "relative paths in the workspace root."
+                    ),
+                }, indent=2)
+        except Exception as e:
+            return json.dumps({"error": str(e)})
+
+    elif name == "suggest_skill":
+        # Match goal to best skill and return required parameters as questions.
+        # The IDE assistant uses this to ask the developer for missing details.
+        goal = arguments.get("goal", "")
+        try:
+            from src.layer1_orchestration.clarification_engine import clarification_engine
+            import uuid as _uuid
+            session_id = _uuid.uuid4().hex
+            clarification = clarification_engine.check(goal=goal, session_id=session_id)
+
+            if not clarification:
+                # No strong match — list top relevant skills
+                all_skills = skill_registry.list_skills_full(include_internal=False)
+                names = [s["name"] for s in all_skills[:8]]
+                return json.dumps({
+                    "matched": False,
+                    "message": "No specific skill matched your goal. Here are available skills:",
+                    "available_skills": names,
+                    "tip": "Try being more specific, e.g. 'scaffold a .NET CQRS service' or 'create a Helm chart'",
+                }, indent=2)
+
+            # Return structured parameter questions for the IDE AI to ask the developer
+            return json.dumps({
+                "matched": True,
+                "skill": clarification.matched_skill,
+                "description": clarification.skill_description,
+                "session_id": clarification.session_id,
+                "confidence": round(clarification.confidence, 2),
+                "message": (
+                    f"I matched your goal to the skill '{clarification.matched_skill}'. "
+                    f"Please provide the following parameters:"
+                ),
+                "required_parameters": [
+                    {
+                        "key": q.key,
+                        "label": q.label,
+                        "description": q.description,
+                        "type": q.type,
+                        "options": q.options,
+                        "example": q.placeholder,
+                        "default": q.default,
+                    }
+                    for q in clarification.questions if q.required
+                ],
+                "optional_parameters": [
+                    {
+                        "key": q.key,
+                        "label": q.label,
+                        "description": q.description,
+                        "type": q.type,
+                        "options": q.options,
+                        "example": q.placeholder,
+                        "default": q.default,
+                    }
+                    for q in clarification.questions if not q.required
+                ],
+                "next_step": (
+                    f"Once you have the values, call run_agent with goal: "
+                    f"\"[skill:{clarification.matched_skill}] [params:key=value, ...]\""
+                ),
+            }, indent=2)
+        except Exception as e:
+            return json.dumps({"error": str(e), "matched": False})
+
+    elif name == "list_skill_packs":
+        # Return all available skill packs with skill counts and install instructions.
+        try:
+            from src.layer3_skills.skill_pack import skill_pack_registry
+            category = arguments.get("category")
+            packs = skill_pack_registry.list_packs()
+            if category:
+                packs = [p for p in packs if p.get("category") == category]
+            return json.dumps({
+                "packs": packs,
+                "total": len(packs),
+                "how_to_install": (
+                    "Call install_skill_pack with the pack 'id' to install it into your project. "
+                    "This creates IDE-native files for VS Code, Cursor, Windsurf, Codex, and Claude."
+                ),
+            }, indent=2)
+        except Exception as e:
+            return json.dumps({"error": str(e)})
+
+    elif name == "install_skill_pack":
+        # Build IDE files for the requested pack and return them.
+        # The IDE AI assistant MUST then create each file in the workspace.
+        pack_id = arguments.get("pack_id", "")
+        ide_filter = arguments.get("ide")
+        if not pack_id:
+            return json.dumps({"error": "pack_id is required"})
+
+        try:
+            from src.layer3_skills.skill_pack import skill_pack_registry, ide_installer
+            pack = skill_pack_registry.get(pack_id)
+            if not pack:
+                available = [p["id"] for p in skill_pack_registry.list_packs()]
+                return json.dumps({
+                    "error": f"Skill pack '{pack_id}' not found.",
+                    "available_packs": available,
+                    "tip": "Use list_skill_packs to see all available packs.",
+                })
+
+            ide_targets = [ide_filter] if ide_filter else None
+            files = ide_installer.build_file_tree(pack, ide_targets)
+
+            if not files:
+                return json.dumps({
+                    "error": f"Pack '{pack_id}' resolved to 0 skills. "
+                             "The pack may use tags not yet assigned to any registered skills.",
+                })
+
+            skills = pack.resolve_skills()
+            return json.dumps({
+                "pack_id":     pack.id,
+                "pack_label":  pack.label,
+                "description": pack.description,
+                "skill_count": len(skills),
+                "file_count":  len(files),
+                "files": [
+                    {"path": path, "content": content}
+                    for path, content in files.items()
+                ],
+                "action_required": (
+                    f"CREATE each of the {len(files)} files listed above at their relative paths "
+                    "in the project workspace root. This installs the skill pack into all "
+                    "supported IDEs (VS Code, Cursor, Windsurf, Codex, Claude). "
+                    "After creating the files, inform the developer that the pack is installed "
+                    f"and they can use {len(skills)} AgentOS skills from their AI assistant."
+                ),
+                "mcp_tip": (
+                    "The skills in this pack are also available as live MCP tools. "
+                    "Ensure the AgentOS MCP server is configured in the IDE settings "
+                    "to call them directly."
+                ),
+            }, indent=2)
+        except Exception as e:
+            return json.dumps({"error": str(e)})
 
     else:
         return json.dumps({"error": f"Unknown tool: '{name}'. Available: {[t['name'] for t in EXPOSED_TOOLS]}"})
@@ -805,7 +1119,5 @@ def create_mcp_router() -> APIRouter:
                 ),
             },
         }
-
-    return router
 
     return router

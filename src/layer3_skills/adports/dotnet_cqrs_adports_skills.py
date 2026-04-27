@@ -66,7 +66,20 @@ async def scaffold_dotnet_cqrs_service(
     all_files.update(_generate_tests(namespace, entity_list))
     all_files.update(_generate_devops_files(service_name, namespace))
 
-    # Write to disk
+    # ── Dry-run mode: return file tree as JSON (used by remote/download flows) ──
+    # When output_dir is empty the caller wants content, not disk writes.
+    if not output_dir or output_dir.strip() in ("", ".", "REMOTE", "DOWNLOAD"):
+        return json.dumps({
+            "mode": "dry_run",
+            "service_name": service_name,
+            "namespace": namespace,
+            "entities": entity_list,
+            "database": database,
+            "file_count": len(all_files),
+            "files": all_files,   # {relative_path: content}
+        }, ensure_ascii=False)
+
+    # ── Write to disk (local server mode) ────────────────────────────────────
     root = os.path.abspath(output_dir)
     written: list[str] = []
     errors:  list[str] = []

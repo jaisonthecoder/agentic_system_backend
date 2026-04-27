@@ -22,3 +22,22 @@ pypdf>=4.3.0
 python-docx>=1.1.2
 python-multipart>=0.0.9
 deepdiff>=7.0.0
+
+# ── Phase 1: LLM Gateway + Typed Planner ─────────────────────
+litellm>=1.40.0          # Universal LLM proxy — 100+ models, one API, fallback routing
+instructor>=1.5.0        # Typed structured output from LLM — eliminates regex JSON parsing
+
+# ── Phase 2: Observability ────────────────────────────────────
+langfuse>=3.0.0          # LLM tracing — full trace tree, token costs, user feedback scores
+
+# On Python 3.11/3.12 pre-built wheels are available: pip install llm-guard
+# On Python 3.14 (current): policy_engine.py falls back to regex PII scanner.
+# llm-guard>=0.3.13
+
+fastmcp>=2.0.0           # Official MCP Python framework — exposes agents/skills to any IDE
+
+langgraph>=0.2.0         # Stateful agent graphs — crash-safe, human-in-the-loop
+langchain-core>=0.3.0    # Shared LangChain abstractions used by LangGraph
+
+mem0ai>=0.1.0            # Personalized semantic memory with embedding search
+pgvector>=0.3.0          # pgvector Python client for vector similarity search

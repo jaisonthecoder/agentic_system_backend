@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgentOS — .NET App Generator Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Cabinet+Grotesk:wght@300;400;500;700;800&family=Fira+Code:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0e1117;
+  --panel: #161b27;
+  --panel2: #1c2333;
+  --panel3: #212840;
+  --border: #252d3d;
+  --border2: #2f3a52;
+  --accent: #6ee7b7;
+  --accent-dim: rgba(110,231,183,0.1);
+  --accent-glow: rgba(110,231,183,0.2);
+  --blue: #60a5fa;
+  --blue-dim: rgba(96,165,250,0.1);
+  --purple: #c084fc;
+  --purple-dim: rgba(192,132,252,0.1);
+  --amber: #fbbf24;
+  --amber-dim: rgba(251,191,36,0.1);
+  --red: #f87171;
+  --red-dim: rgba(248,113,113,0.1);
+  --pink: #f472b6;
+  --text: #e8edf5;
+  --muted: #5a6580;
+  --muted2: #8892a4;
+  --head: 'Cabinet Grotesk', sans-serif;
+  --mono: 'Fira Code', monospace;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font-family: var(--head); font-size: 14px; overflow-x: hidden; }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+/* ── TOP BAR ── */
+.topbar {
+  position: sticky; top: 0; z-index: 100;
+  height: 52px; background: rgba(22,27,39,0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; padding: 0 24px; gap: 16px;
+}
+.logo { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; letter-spacing: -.5px; }
+.logo-dot {
+  width: 22px; height: 22px; border-radius: 7px;
+  background: linear-gradient(135deg, var(--accent), var(--blue));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; color: #000; font-weight: 900;
+}
+.sep { width: 1px; height: 22px; background: var(--border); }
+.topbar-title { font-size: 13px; color: var(--muted2); font-weight: 500; }
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.badge-pill {
+  padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 700;
+  background: var(--accent-dim); border: 1px solid rgba(110,231,183,.25); color: var(--accent);
+  display: flex; align-items: center; gap: 6px;
+}
+.pulse { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: blink 2s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+/* ── HERO ── */
+.hero {
+  padding: 72px 60px 60px;
+  max-width: 1200px; margin: 0 auto;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center;
+}
+.hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--accent); margin-bottom: 18px;
+}
+.hero-eyebrow::before { content: ''; width: 24px; height: 1px; background: var(--accent); }
+.hero h1 { font-size: clamp(32px, 4vw, 52px); font-weight: 800; line-height: 1.1; letter-spacing: -.5px; margin-bottom: 16px; }
+.hero h1 .hl { background: linear-gradient(90deg, var(--accent), var(--blue)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.hero-sub { font-size: 15px; color: var(--muted2); line-height: 1.7; margin-bottom: 28px; font-weight: 400; }
+.hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.btn-primary {
+  padding: 11px 22px; border-radius: 9px; font-family: var(--head); font-size: 13px; font-weight: 700;
+  background: var(--accent); color: #000; border: none; cursor: pointer; transition: all .15s;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.btn-primary:hover { background: #5dd4a6; transform: translateY(-1px); }
+.btn-secondary {
+  padding: 11px 22px; border-radius: 9px; font-family: var(--head); font-size: 13px; font-weight: 700;
+  background: var(--panel2); color: var(--text); border: 1px solid var(--border2); cursor: pointer; transition: all .15s;
+}
+.btn-secondary:hover { background: var(--panel3); border-color: var(--muted); }
+
+/* Hero Right — Architecture Diagram */
+.arch-card {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 24px;
+  position: relative; overflow: hidden;
+}
+.arch-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--blue), var(--purple));
+}
+.arch-title { font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 18px; }
+.arch-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.arch-layer {
+  flex: 1; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border2);
+  font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 8px;
+}
+.arch-arrow { color: var(--muted); font-size: 12px; flex-shrink: 0; }
+.l0 { border-color: rgba(96,165,250,.3); background: rgba(96,165,250,.05); color: var(--blue); }
+.l1 { border-color: rgba(192,132,252,.3); background: rgba(192,132,252,.05); color: var(--purple); }
+.l2 { border-color: rgba(110,231,183,.3); background: rgba(110,231,183,.05); color: var(--accent); }
+.l3 { border-color: rgba(251,191,36,.3); background: rgba(251,191,36,.05); color: var(--amber); }
+.l4 { border-color: rgba(244,114,182,.3); background: rgba(244,114,182,.05); color: var(--pink); }
+.l5 { border-color: rgba(248,113,113,.3); background: rgba(248,113,113,.05); color: var(--red); }
+.l6 { border-color: rgba(96,165,250,.2); background: rgba(96,165,250,.04); color: var(--muted2); }
+
+/* ── SECTION WRAPPER ── */
+.section-wrap { max-width: 1200px; margin: 0 auto; padding: 0 60px 80px; }
+
+/* ── SECTION HEADER ── */
+.sec-hdr { display: flex; align-items: center; gap: 16px; margin-bottom: 36px; }
+.sec-num {
+  width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--accent), var(--blue));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 900; color: #000;
+}
+.sec-text {}
+.sec-label { font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+.sec-title { font-size: 22px; font-weight: 800; letter-spacing: -.3px; }
+
+/* ── DIVIDER ── */
+.divider { height: 1px; background: var(--border); margin: 0 60px 60px; }
+
+/* ── CONCEPT BOXES ── */
+.concept-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 24px; }
+.concept-card {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+  padding: 20px; transition: all .2s; cursor: default;
+}
+.concept-card:hover { border-color: var(--border2); transform: translateY(-2px); background: var(--panel2); }
+.concept-icon { font-size: 24px; margin-bottom: 12px; display: block; }
+.concept-title { font-size: 14px; font-weight: 800; margin-bottom: 6px; }
+.concept-desc { font-size: 12px; color: var(--muted2); line-height: 1.6; font-weight: 400; }
+
+/* ── HOW IT WORKS FLOW ── */
+.flow-container { display: flex; flex-direction: column; gap: 0; }
+.flow-step {
+  display: grid; grid-template-columns: 48px 1fr;
+  gap: 20px; position: relative;
+}
+.flow-step:not(:last-child)::after {
+  content: ''; position: absolute; left: 23px; top: 48px;
+  width: 2px; height: calc(100% - 16px);
+  background: linear-gradient(var(--border2), var(--border));
+}
+.flow-left { display: flex; flex-direction: column; align-items: center; padding-top: 12px; }
+.step-circle {
+  width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; z-index: 1;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 800; border: 2px solid var(--border2); background: var(--bg);
+  transition: all .3s;
+}
+.step-circle.active { background: var(--accent); border-color: var(--accent); color: #000; }
+.step-circle.done { background: var(--panel2); border-color: var(--accent); color: var(--accent); }
+.flow-right {
+  padding: 14px 0 28px;
+}
+.flow-label { font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 4px; }
+.flow-title { font-size: 16px; font-weight: 800; margin-bottom: 6px; }
+.flow-desc { font-size: 13px; color: var(--muted2); line-height: 1.6; margin-bottom: 12px; }
+
+/* ── CODE BLOCK ── */
+.code-block {
+  background: #0a0d14; border: 1px solid var(--border2); border-radius: 10px;
+  overflow: hidden; margin-top: 10px;
+}
+.code-header {
+  padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+.code-lang {
+  font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted2);
+}
+.code-filename { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-left: auto; }
+.code-dots { display: flex; gap: 6px; }
+.code-dot { width: 10px; height: 10px; border-radius: 50%; }
+.code-body { padding: 16px 20px; font-family: var(--mono); font-size: 12px; line-height: 1.8; overflow-x: auto; }
+.c-kw { color: #c084fc; }
+.c-str { color: #6ee7b7; }
+.c-fn { color: #60a5fa; }
+.c-key { color: #fbbf24; }
+.c-val { color: #f87171; }
+.c-num { color: #fb923c; }
+.c-cmt { color: #4b5563; font-style: italic; }
+.c-type { color: #34d399; }
+.c-attr { color: #a78bfa; }
+.c-wht { color: #e8edf5; }
+.c-grn { color: #6ee7b7; }
+
+/* ── DEMO TERMINAL ── */
+.demo-terminal {
+  background: #070a0f; border: 1px solid var(--border2); border-radius: 14px;
+  overflow: hidden; margin-top: 16px;
+}
+.terminal-bar {
+  padding: 10px 16px; background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px;
+}
+.t-dot { width: 10px; height: 10px; border-radius: 50%; }
+.t-dot.red { background: #f87171; }
+.t-dot.yellow { background: #fbbf24; }
+.t-dot.green { background: #6ee7b7; }
+.terminal-title { font-size: 11px; color: var(--muted); margin: 0 auto; font-family: var(--mono); }
+.terminal-body { padding: 20px; font-family: var(--mono); font-size: 12px; line-height: 1.9; }
+.t-prompt { color: var(--accent); }
+.t-cmd { color: var(--text); }
+.t-out { color: var(--muted2); }
+.t-success { color: var(--accent); }
+.t-warn { color: var(--amber); }
+.t-error { color: var(--red); }
+.t-info { color: var(--blue); }
+.t-line { display: flex; gap: 10px; }
+
+/* ── PIPELINE VISUAL ── */
+.pipeline-wrap { overflow-x: auto; padding-bottom: 8px; }
+.pipeline {
+  display: flex; gap: 0; align-items: stretch;
+  min-width: 900px;
+}
+.pipe-step {
+  flex: 1; min-width: 100px;
+  background: var(--panel); border: 1px solid var(--border);
+  border-right: none; padding: 16px 12px;
+  position: relative; cursor: pointer; transition: all .2s;
+}
+.pipe-step:first-child { border-radius: 10px 0 0 10px; }
+.pipe-step:last-child { border-radius: 0 10px 10px 0; border-right: 1px solid var(--border); }
+.pipe-step:hover { background: var(--panel2); z-index: 1; }
+.pipe-step.active { background: var(--accent-dim); border-color: rgba(110,231,183,.3); }
+.pipe-step.done { background: rgba(110,231,183,.04); }
+.pipe-num { font-size: 10px; font-weight: 800; color: var(--muted); margin-bottom: 6px; font-family: var(--mono); }
+.pipe-icon { font-size: 18px; margin-bottom: 6px; }
+.pipe-name { font-size: 11px; font-weight: 700; margin-bottom: 3px; line-height: 1.3; }
+.pipe-skill { font-size: 10px; color: var(--muted2); font-family: var(--mono); }
+.pipe-arrow {
+  position: absolute; right: -10px; top: 50%; transform: translateY(-50%);
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--border2); display: flex; align-items: center; justify-content: center;
+  font-size: 9px; color: var(--muted); z-index: 2;
+}
+.pipe-step:last-child .pipe-arrow { display: none; }
+.pipe-status { position: absolute; top: 8px; right: 8px; }
+.pipe-status .dot { width: 6px; height: 6px; border-radius: 50%; }
+.pipe-status .dot.done { background: var(--accent); }
+.pipe-status .dot.running { background: var(--blue); animation: blink 1s infinite; }
+.pipe-status .dot.wait { background: var(--border2); }
+
+/* ── RESULT FILE TREE ── */
+.file-tree {
+  background: #070a0f; border: 1px solid var(--border2); border-radius: 12px;
+  padding: 20px; font-family: var(--mono); font-size: 12px; line-height: 1.9;
+}
+.ft-dir { color: var(--blue); font-weight: 600; }
+.ft-file { color: var(--muted2); }
+.ft-file.cs { color: var(--purple); }
+.ft-file.csproj { color: var(--amber); }
+.ft-file.json { color: var(--accent); }
+.ft-file.yml { color: var(--pink); }
+.ft-file.docker { color: var(--blue); }
+.ft-file.md { color: var(--muted2); }
+.ft-new { color: var(--accent); font-size: 9px; vertical-align: middle; margin-left: 6px;
+  background: var(--accent-dim); border: 1px solid rgba(110,231,183,.3); border-radius: 4px;
+  padding: 1px 5px; font-weight: 800; letter-spacing: .5px; }
+.ft-line { display: flex; align-items: center; gap: 0; }
+
+/* ── STATS BAR ── */
+.stats-bar {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin: 24px 0;
+}
+.stat-card {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+  padding: 16px; text-align: center;
+}
+.stat-val { font-size: 26px; font-weight: 800; letter-spacing: -.5px; }
+.stat-lbl { font-size: 11px; color: var(--muted2); margin-top: 3px; font-weight: 500; }
+
+/* ── REQUEST / RESPONSE SIDE BY SIDE ── */
+.req-res { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+/* ── INTEGRATION STEPS ── */
+.int-steps { display: flex; flex-direction: column; gap: 12px; }
+.int-step {
+  display: flex; gap: 16px; background: var(--panel);
+  border: 1px solid var(--border); border-radius: 12px; padding: 18px;
+  transition: all .2s;
+}
+.int-step:hover { border-color: var(--border2); background: var(--panel2); }
+.int-icon {
+  width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; font-size: 18px;
+}
+.int-body {}
+.int-title { font-size: 14px; font-weight: 800; margin-bottom: 4px; }
+.int-desc { font-size: 12px; color: var(--muted2); line-height: 1.6; }
+
+/* ── TABS ── */
+.tabs { display: flex; gap: 4px; margin-bottom: 12px; }
+.tab {
+  padding: 7px 16px; border-radius: 7px; font-size: 12px; font-weight: 600;
+  cursor: pointer; border: 1px solid var(--border2); background: none; color: var(--muted2);
+  font-family: var(--head); transition: all .15s;
+}
+.tab.active { background: var(--panel2); color: var(--text); border-color: var(--border2); }
+.tab:hover:not(.active) { color: var(--text); }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ── CALLOUT ── */
+.callout {
+  padding: 16px 20px; border-radius: 10px; border-left: 3px solid var(--accent);
+  background: var(--accent-dim); margin: 16px 0;
+  display: flex; gap: 12px; align-items: flex-start;
+}
+.callout.blue { border-color: var(--blue); background: var(--blue-dim); }
+.callout.amber { border-color: var(--amber); background: var(--amber-dim); }
+.callout.purple { border-color: var(--purple); background: var(--purple-dim); }
+.callout-icon { font-size: 16px; margin-top: 1px; flex-shrink: 0; }
+.callout-text { font-size: 13px; color: var(--text); line-height: 1.6; }
+.callout-text strong { color: inherit; font-weight: 700; }
+
+/* ── OUTPUT PREVIEW PANEL ── */
+.output-panel {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 14px; overflow: hidden;
+}
+.output-hdr {
+  padding: 12px 18px; background: var(--panel2); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+.output-title { font-size: 13px; font-weight: 700; }
+.output-badge {
+  margin-left: auto; padding: 3px 8px; border-radius: 6px; font-size: 10px; font-weight: 700;
+  background: var(--accent-dim); color: var(--accent); border: 1px solid rgba(110,231,183,.2);
+}
+.output-body { padding: 20px; }
+
+/* ── COMPARISON TABLE ── */
+.cmp-table { width: 100%; border-collapse: collapse; }
+.cmp-table th {
+  text-align: left; padding: 10px 16px; font-size: 11px; font-weight: 700;
+  letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted);
+  border-bottom: 1px solid var(--border2); background: var(--panel2);
+}
+.cmp-table td { padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 13px; }
+.cmp-table tr:last-child td { border-bottom: none; }
+.cmp-table tr:hover td { background: var(--panel2); }
+.yes { color: var(--accent); font-weight: 700; }
+.no { color: var(--red); font-weight: 700; }
+
+/* ── FOOTER ── */
+.footer {
+  padding: 40px 60px; border-top: 1px solid var(--border);
+  display: flex; align-items: center; gap: 20px;
+  max-width: 1200px; margin: 0 auto;
+}
+.footer-logo { font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+.footer-copy { font-size: 12px; color: var(--muted); margin-left: auto; }
+
+/* ── ANIMATIONS ── */
+.fade-in { opacity: 0; transform: translateY(20px); transition: opacity .5s, transform .5s; }
+.fade-in.vis { opacity: 1; transform: none; }
+
+/* ── LIVE DEMO PLAYER ── */
+.demo-player {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 14px; overflow: hidden;
+}
+.demo-player-hdr {
+  padding: 14px 20px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 12px;
+}
+.demo-player-title { font-size: 14px; font-weight: 800; }
+.demo-controls { margin-left: auto; display: flex; gap: 8px; }
+.ctrl-btn {
+  width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border2);
+  background: var(--panel2); color: var(--text); cursor: pointer; font-size: 13px;
+  display: flex; align-items: center; justify-content: center; transition: all .15s;
+}
+.ctrl-btn:hover { background: var(--panel3); }
+.ctrl-btn.play { background: var(--accent); color: #000; border-color: var(--accent); font-size: 11px; font-weight: 800; font-family: var(--head); width: auto; padding: 0 14px; }
+.ctrl-btn.play:hover { background: #5dd4a6; }
+.demo-steps-track {
+  display: flex; gap: 0; border-bottom: 1px solid var(--border); overflow-x: auto;
+}
+.demo-step-tab {
+  padding: 10px 18px; font-size: 11px; font-weight: 600; color: var(--muted2);
+  border-right: 1px solid var(--border); cursor: pointer; transition: all .15s;
+  white-space: nowrap; display: flex; align-items: center; gap: 6px;
+}
+.demo-step-tab:hover { background: var(--panel2); color: var(--text); }
+.demo-step-tab.active { background: var(--panel2); color: var(--accent); border-bottom: 2px solid var(--accent); }
+.demo-step-tab .step-check { font-size: 10px; }
+.demo-panel { padding: 24px; }
+.demo-slide { display: none; }
+.demo-slide.active { display: block; }
+
+/* ── PROGRESS BAR ── */
+.progress-bar { height: 3px; background: var(--border); border-radius: 2px; margin: 12px 0; }
+.progress-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--accent), var(--blue)); transition: width .5s; }
+</style>
+</head>
+<body>
+
+<!-- ── TOP BAR ── -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-dot">A</div>
+    AgentOS
+  </div>
+  <div class="sep"></div>
+  <span class="topbar-title">.NET Application Generator — End-to-End Demo</span>
+  <div class="topbar-right">
+    <div class="badge-pill"><span class="pulse"></span> Live Demo</div>
+  </div>
+</div>
+
+<!-- ── HERO ── -->
+<section class="hero">
+  <div class="hero-left">
+    <div class="hero-eyebrow">End-to-End Demonstration</div>
+    <h1>Generate a <span class="hl">Production .NET App</span> with One Sentence</h1>
+    <p class="hero-sub">
+      Describe your application in plain English. The Agentic System decomposes, plans, 
+      and generates a complete Clean Architecture .NET solution — entities, CQRS, EF Core, 
+      JWT auth, tests, Docker, and CI/CD — fully written to disk.
+    </p>
+    <div class="hero-actions">
+      <button class="btn-primary" onclick="document.getElementById('demo').scrollIntoView({behavior:'smooth'})">
+        ▶ Run Demo
+      </button>
+      <button class="btn-secondary" onclick="document.getElementById('howworks').scrollIntoView({behavior:'smooth'})">
+        How It Works ↓
+      </button>
+    </div>
+  </div>
+  <div class="hero-right">
+    <div class="arch-card">
+      <div class="arch-title">7-Layer Architecture</div>
+      <div class="arch-row">
+        <div class="arch-layer l0">🌐 L0 — REST API / CLI Interface</div>
+      </div>
+      <div class="arch-row" style="padding-left:20px">
+        <div class="arch-arrow">↓</div>
+        <div class="arch-layer l1">🧠 L1 — Orchestrator & Planner</div>
+      </div>
+      <div class="arch-row" style="padding-left:40px">
+        <div class="arch-arrow">↓</div>
+        <div class="arch-layer l2">🤖 L2 — Agent Archetypes</div>
+      </div>
+      <div class="arch-row" style="padding-left:60px">
+        <div class="arch-arrow">↓</div>
+        <div class="arch-layer l3">🔧 L3 — Skills & Tool Registry</div>
+      </div>
+      <div class="arch-row" style="padding-left:40px">
+        <div class="arch-arrow">↓</div>
+        <div class="arch-layer l4">🪝 L4 — Hooks (Auth/Audit/Rate)</div>
+      </div>
+      <div class="arch-row" style="padding-left:20px">
+        <div class="arch-arrow">↓</div>
+        <div class="arch-layer l5">📡 L5 — Observability & Policy</div>
+      </div>
+      <div class="arch-row">
+        <div class="arch-arrow">↓</div>
+        <div class="arch-layer l6">⚡ L6 — LLM Provider + Cache</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ── CONCEPT ── -->
+<div class="section-wrap">
+  <div class="sec-hdr fade-in">
+    <div class="sec-num">💡</div>
+    <div class="sec-text">
+      <div class="sec-label">The Concept</div>
+      <div class="sec-title">What Does This Actually Do?</div>
+    </div>
+  </div>
+  <div class="concept-grid fade-in">
+    <div class="concept-card">
+      <span class="concept-icon">📝</span>
+      <div class="concept-title">You Describe, It Builds</div>
+      <div class="concept-desc">Send a plain-English goal like <em>"Create a Risk Assessment API with JWT auth and Clean Architecture"</em>. No YAML templates, no scaffolding commands — just intent.</div>
+    </div>
+    <div class="concept-card">
+      <span class="concept-icon">🧠</span>
+      <div class="concept-title">LLM Reasons & Plans</div>
+      <div class="concept-desc">The Orchestrator uses Claude/GPT-4 to decompose your goal into ordered steps, select the right agent type, and build an execution plan automatically.</div>
+    </div>
+    <div class="concept-card">
+      <span class="concept-icon">⚙️</span>
+      <div class="concept-title">Skills Write Real Files</div>
+      <div class="concept-desc">10 registered .NET skills generate actual <code>.cs</code>, <code>.csproj</code>, <code>Dockerfile</code>, and CI/CD files — written to disk, ready to <code>dotnet run</code>.</div>
+    </div>
+    <div class="concept-card">
+      <span class="concept-icon">🔁</span>
+      <div class="concept-title">Self-Evaluating Loop</div>
+      <div class="concept-desc">After generation, the Feedback Loop scores the output (0–1). If quality is below 0.7, it automatically retries with improved context — no human needed.</div>
+    </div>
+    <div class="concept-card">
+      <span class="concept-icon">🛡️</span>
+      <div class="concept-title">Governance Built-In</div>
+      <div class="concept-desc">Every run goes through auth checks, cost caps, PII redaction, rate limiting, and a full audit trail — before a single LLM token is spent.</div>
+    </div>
+    <div class="concept-card">
+      <span class="concept-icon">🔌</span>
+      <div class="concept-title">Your App Just Calls HTTP</div>
+      <div class="concept-desc">Your .NET, React, or mobile app calls <code>POST /api/v1/run</code> with a goal. All AI intelligence lives in the Agentic System — cleanly separated.</div>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ── HOW IT WORKS ── -->
+<div class="section-wrap" id="howworks">
+  <div class="sec-hdr fade-in">
+    <div class="sec-num">⚙️</div>
+    <div class="sec-text">
+      <div class="sec-label">Internal Flow</div>
+      <div class="sec-title">What Happens When You Send a Goal</div>
+    </div>
+  </div>
+
+  <div class="flow-container fade-in">
+
+    <div class="flow-step">
+      <div class="flow-left"><div class="step-circle done">✓</div></div>
+      <div class="flow-right">
+        <div class="flow-label" style="color:var(--blue)">Layer 0 — Interface</div>
+        <div class="flow-title">HTTP Request Received</div>
+        <div class="flow-desc">Your application (or the UI/CLI) posts a goal with user identity to <code style="font-family:var(--mono);color:var(--accent)">/api/v1/run</code>. FastAPI validates the request schema and hands off to the Orchestrator.</div>
+        <div class="code-block">
+          <div class="code-header">
+            <div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div>
+            <span class="code-lang">HTTP POST</span>
+            <span class="code-filename">localhost:8000/api/v1/run</span>
+          </div>
+          <div class="code-body">
+<span class="c-cmt"># You send this — nothing else needed</span>
+{
+  <span class="c-key">"goal"</span>: <span class="c-str">"Create a production .NET 8 Risk Assessment API.
+           Entities: RiskAssessment, Finding, Mitigation.
+           Include JWT auth, EF Core, Clean Architecture.
+           Output to C:/projects/RiskAssessmentApp"</span>,
+  <span class="c-key">"user_id"</span>: <span class="c-str">"architect-1"</span>,
+  <span class="c-key">"user_roles"</span>: [<span class="c-str">"architect"</span>, <span class="c-str">"admin"</span>]
+}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flow-step">
+      <div class="flow-left"><div class="step-circle done">✓</div></div>
+      <div class="flow-right">
+        <div class="flow-label" style="color:var(--red)">Layer 5 + 4 — Policy & Hooks</div>
+        <div class="flow-title">Pre-Flight Checks (Before Any LLM Call)</div>
+        <div class="flow-desc">Four pre-hooks fire in priority order. If any fails, the run is rejected immediately — no cost incurred.</div>
+        <div class="demo-terminal">
+          <div class="terminal-bar">
+            <div class="t-dot red"></div><div class="t-dot yellow"></div><div class="t-dot green"></div>
+            <span class="terminal-title">hook_engine.log</span>
+          </div>
+          <div class="terminal-body">
+<div class="t-line"><span class="t-info">[PRE-HOOK p=10]</span>&nbsp;<span class="t-out">auth_check        ...</span>&nbsp;<span class="t-success">✓ user 'architect-1' authenticated</span></div>
+<div class="t-line"><span class="t-info">[PRE-HOOK p=20]</span>&nbsp;<span class="t-out">org_policy_check  ...</span>&nbsp;<span class="t-success">✓ role 'architect' authorized</span></div>
+<div class="t-line"><span class="t-info">[PRE-HOOK p=30]</span>&nbsp;<span class="t-out">rate_limit_check  ...</span>&nbsp;<span class="t-success">✓ 2/100 requests used this minute</span></div>
+<div class="t-line"><span class="t-info">[PRE-HOOK p=40]</span>&nbsp;<span class="t-out">policy_engine     ...</span>&nbsp;<span class="t-success">✓ no PII detected, cost within $0.50 cap</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flow-step">
+      <div class="flow-left"><div class="step-circle done">✓</div></div>
+      <div class="flow-right">
+        <div class="flow-label" style="color:var(--purple)">Layer 1 — Orchestrator</div>
+        <div class="flow-title">LLM Decomposes the Goal into a Plan</div>
+        <div class="flow-desc">The Planner sends your goal to Claude/GPT-4 with a chain-of-thought prompt. The LLM returns a structured JSON execution plan with ordered steps and agent type.</div>
+        <div class="code-block">
+          <div class="code-header">
+            <div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div>
+            <span class="code-lang">LLM Response — Task Plan</span>
+          </div>
+          <div class="code-body">
+{
+  <span class="c-key">"agent_type"</span>: <span class="c-str">"pipeline"</span>,
+  <span class="c-key">"steps"</span>: [
+    { <span class="c-key">"id"</span>: <span class="c-str">"s1"</span>, <span class="c-key">"skill"</span>: <span class="c-str">"analyze_dotnet_requirements"</span>,   <span class="c-key">"depends_on"</span>: [] },
+    { <span class="c-key">"id"</span>: <span class="c-str">"s2"</span>, <span class="c-key">"skill"</span>: <span class="c-str">"plan_dotnet_architecture"</span>,      <span class="c-key">"depends_on"</span>: [<span class="c-str">"s1"</span>] },
+    { <span class="c-key">"id"</span>: <span class="c-str">"s3"</span>, <span class="c-key">"skill"</span>: <span class="c-str">"generate_solution_files"</span>,       <span class="c-key">"depends_on"</span>: [<span class="c-str">"s2"</span>] },
+    { <span class="c-key">"id"</span>: <span class="c-str">"s4"</span>, <span class="c-key">"skill"</span>: <span class="c-str">"generate_domain_layer"</span>,          <span class="c-key">"depends_on"</span>: [<span class="c-str">"s2"</span>] },
+    { <span class="c-key">"id"</span>: <span class="c-str">"s5"</span>, <span class="c-key">"skill"</span>: <span class="c-str">"generate_application_layer"</span>,    <span class="c-key">"depends_on"</span>: [<span class="c-str">"s4"</span>] },
+    { <span class="c-key">"id"</span>: <span class="c-str">"s6"</span>, <span class="c-key">"skill"</span>: <span class="c-str">"generate_infrastructure_layer"</span>, <span class="c-key">"depends_on"</span>: [<span class="c-str">"s5"</span>] },
+    { <span class="c-key">"id"</span>: <span class="c-str">"s7"</span>, <span class="c-key">"skill"</span>: <span class="c-str">"generate_api_layer"</span>,            <span class="c-key">"depends_on"</span>: [<span class="c-str">"s6"</span>] },
+    { <span class="c-key">"id"</span>: <span class="c-str">"s8"</span>, <span class="c-key">"skill"</span>: <span class="c-str">"generate_dotnet_tests"</span>,         <span class="c-key">"depends_on"</span>: [<span class="c-str">"s7"</span>] },
+    { <span class="c-key">"id"</span>: <span class="c-str">"s9"</span>, <span class="c-key">"skill"</span>: <span class="c-str">"generate_devops_files"</span>,         <span class="c-key">"depends_on"</span>: [<span class="c-str">"s2"</span>] },
+    { <span class="c-key">"id"</span>: <span class="c-str">"s10"</span>, <span class="c-key">"skill"</span>: <span class="c-str">"write_dotnet_solution_to_disk"</span>, <span class="c-key">"depends_on"</span>: [<span class="c-str">"s3"</span>,<span class="c-str">"s4"</span>,<span class="c-str">"s5"</span>,<span class="c-str">"s6"</span>,<span class="c-str">"s7"</span>,<span class="c-str">"s8"</span>,<span class="c-str">"s9"</span>] }
+  ]
+}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flow-step">
+      <div class="flow-left"><div class="step-circle done">✓</div></div>
+      <div class="flow-right">
+        <div class="flow-label" style="color:var(--accent)">Layer 2 + 3 — Agent & Skills</div>
+        <div class="flow-title">PipelineAgent Executes 10 Skills in Order</div>
+        <div class="flow-desc">The PipelineAgent resolves the dependency graph (topological sort) and runs independent steps concurrently. Each step calls a registered skill. The LLM is used to reason about what content to generate.</div>
+        <div class="pipeline-wrap">
+          <div class="pipeline">
+            <div class="pipe-step done">
+              <div class="pipe-status"><div class="dot done"></div></div>
+              <div class="pipe-num">01</div>
+              <div class="pipe-icon">🔍</div>
+              <div class="pipe-name">Analyze Requirements</div>
+              <div class="pipe-skill">analyze_dotnet_requirements</div>
+              <div class="pipe-arrow">›</div>
+            </div>
+            <div class="pipe-step done">
+              <div class="pipe-status"><div class="dot done"></div></div>
+              <div class="pipe-num">02</div>
+              <div class="pipe-icon">📐</div>
+              <div class="pipe-name">Plan Architecture</div>
+              <div class="pipe-skill">plan_dotnet_architecture</div>
+              <div class="pipe-arrow">›</div>
+            </div>
+            <div class="pipe-step active">
+              <div class="pipe-status"><div class="dot running"></div></div>
+              <div class="pipe-num">03</div>
+              <div class="pipe-icon">🏗️</div>
+              <div class="pipe-name">Solution Files</div>
+              <div class="pipe-skill">generate_solution_files</div>
+              <div class="pipe-arrow">›</div>
+            </div>
+            <div class="pipe-step active">
+              <div class="pipe-status"><div class="dot running"></div></div>
+              <div class="pipe-num">04</div>
+              <div class="pipe-icon">🧱</div>
+              <div class="pipe-name">Domain Layer</div>
+              <div class="pipe-skill">generate_domain_layer</div>
+              <div class="pipe-arrow">›</div>
+            </div>
+            <div class="pipe-step">
+              <div class="pipe-status"><div class="dot wait"></div></div>
+              <div class="pipe-num">05</div>
+              <div class="pipe-icon">⚡</div>
+              <div class="pipe-name">Application Layer</div>
+              <div class="pipe-skill">generate_application_layer</div>
+              <div class="pipe-arrow">›</div>
+            </div>
+            <div class="pipe-step">
+              <div class="pipe-status"><div class="dot wait"></div></div>
+              <div class="pipe-num">06</div>
+              <div class="pipe-icon">🗄️</div>
+              <div class="pipe-name">Infrastructure</div>
+              <div class="pipe-skill">generate_infrastructure_layer</div>
+              <div class="pipe-arrow">›</div>
+            </div>
+            <div class="pipe-step">
+              <div class="pipe-status"><div class="dot wait"></div></div>
+              <div class="pipe-num">07</div>
+              <div class="pipe-icon">🌐</div>
+              <div class="pipe-name">API Layer</div>
+              <div class="pipe-skill">generate_api_layer</div>
+              <div class="pipe-arrow">›</div>
+            </div>
+            <div class="pipe-step">
+              <div class="pipe-status"><div class="dot wait"></div></div>
+              <div class="pipe-num">08</div>
+              <div class="pipe-icon">🧪</div>
+              <div class="pipe-name">Tests</div>
+              <div class="pipe-skill">generate_dotnet_tests</div>
+              <div class="pipe-arrow">›</div>
+            </div>
+            <div class="pipe-step">
+              <div class="pipe-status"><div class="dot wait"></div></div>
+              <div class="pipe-num">09</div>
+              <div class="pipe-icon">🐳</div>
+              <div class="pipe-name">DevOps Files</div>
+              <div class="pipe-skill">generate_devops_files</div>
+              <div class="pipe-arrow">›</div>
+            </div>
+            <div class="pipe-step">
+              <div class="pipe-status"><div class="dot wait"></div></div>
+              <div class="pipe-num">10</div>
+              <div class="pipe-icon">💾</div>
+              <div class="pipe-name">Write to Disk</div>
+              <div class="pipe-skill">write_dotnet_solution_to_disk</div>
+            </div>
+          </div>
+        </div>
+        <div class="callout blue" style="margin-top:14px">
+          <span class="callout-icon">ℹ️</span>
+          <span class="callout-text"><strong>Steps 03 + 04 run concurrently</strong> — they both only depend on step 02. Steps 03–09 all finish before step 10 (write to disk) starts. The PipelineAgent resolves this DAG automatically.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="flow-step">
+      <div class="flow-left"><div class="step-circle done">✓</div></div>
+      <div class="flow-right">
+        <div class="flow-label" style="color:var(--amber)">Layer 1 — Feedback Loop</div>
+        <div class="flow-title">Output Is Self-Evaluated</div>
+        <div class="flow-desc">The FeedbackLoop sends the generated output back to the LLM with a scoring prompt. If the eval score is below 0.7, it retries automatically.</div>
+        <div class="demo-terminal">
+          <div class="terminal-bar">
+            <div class="t-dot red"></div><div class="t-dot yellow"></div><div class="t-dot green"></div>
+            <span class="terminal-title">feedback_loop.log</span>
+          </div>
+          <div class="terminal-body">
+<div class="t-line"><span class="t-info">[EVAL]</span>&nbsp;<span class="t-out">Scoring output against original goal...</span></div>
+<div class="t-line"><span class="t-info">[EVAL]</span>&nbsp;<span class="t-out">Prompt: "Does this output fully satisfy: Create a .NET Risk Assessment API?"</span></div>
+<div class="t-line"><span class="t-info">[EVAL]</span>&nbsp;<span class="t-success">Score: 0.94 / 1.0  ✓ Threshold met (≥ 0.70) — no retry needed</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flow-step">
+      <div class="flow-left"><div class="step-circle done">✓</div></div>
+      <div class="flow-right">
+        <div class="flow-label" style="color:var(--pink)">Layer 4 — Post Hooks</div>
+        <div class="flow-title">Audit Trail & Notifications</div>
+        <div class="flow-desc">Post-hooks fire after successful execution — writing an immutable audit log entry and sending a Slack notification to the #deployments channel.</div>
+        <div class="demo-terminal">
+          <div class="terminal-bar">
+            <div class="t-dot red"></div><div class="t-dot yellow"></div><div class="t-dot green"></div>
+            <span class="terminal-title">post_hooks.log</span>
+          </div>
+          <div class="terminal-body">
+<div class="t-line"><span class="t-info">[POST-HOOK p=10]</span>&nbsp;<span class="t-success">audit_log         ✓ written — run_id: run_7f3a2b, cost: $0.18, tokens: 24,300</span></div>
+<div class="t-line"><span class="t-info">[POST-HOOK p=20]</span>&nbsp;<span class="t-success">slack_notification ✓ sent to #deployments — "RiskAssessmentApp generated successfully"</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flow-step">
+      <div class="flow-left"><div class="step-circle active">6</div></div>
+      <div class="flow-right">
+        <div class="flow-label" style="color:var(--blue)">Layer 0 — Response</div>
+        <div class="flow-title">Structured Result Returned</div>
+        <div class="flow-desc">The API returns a complete structured response including the file list written to disk, eval score, steps executed, and run metrics.</div>
+        <div class="req-res">
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div>
+              <span class="code-lang">HTTP 200 Response</span>
+            </div>
+            <div class="code-body" style="font-size:11px">
+{
+  <span class="c-key">"session_id"</span>: <span class="c-str">"sess_a1b2c3"</span>,
+  <span class="c-key">"agent_type"</span>: <span class="c-str">"pipeline"</span>,
+  <span class="c-key">"eval_score"</span>: <span class="c-num">0.94</span>,
+  <span class="c-key">"steps"</span>: <span class="c-num">10</span>,
+  <span class="c-key">"result"</span>: {
+    <span class="c-key">"output_directory"</span>: <span class="c-str">"C:/projects/RiskAssessmentApp"</span>,
+    <span class="c-key">"files_written"</span>: <span class="c-num">38</span>,
+    <span class="c-key">"next_steps"</span>: [
+      <span class="c-str">"cd C:/projects/RiskAssessmentApp"</span>,
+      <span class="c-str">"docker-compose up"</span>,
+      <span class="c-str">"open http://localhost:8080/swagger"</span>
+    ]
+  },
+  <span class="c-key">"metrics"</span>: {
+    <span class="c-key">"latency_ms"</span>: <span class="c-num">42300</span>,
+    <span class="c-key">"tokens_used"</span>: <span class="c-num">24300</span>,
+    <span class="c-key">"cost_usd"</span>: <span class="c-num">0.18</span>
+  }
+}
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div class="stat-card" style="text-align:left;padding:14px">
+              <div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:6px">Files Generated</div>
+              <div style="font-size:28px;font-weight:800;color:var(--accent)">38</div>
+              <div style="font-size:11px;color:var(--muted2)">Ready to run .cs, .csproj, Dockerfile, CI/CD</div>
+            </div>
+            <div class="stat-card" style="text-align:left;padding:14px">
+              <div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:6px">Cost</div>
+              <div style="font-size:28px;font-weight:800;color:var(--blue)">$0.18</div>
+              <div style="font-size:11px;color:var(--muted2)">Well within $0.50 policy cap</div>
+            </div>
+            <div class="stat-card" style="text-align:left;padding:14px">
+              <div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:6px">Eval Score</div>
+              <div style="font-size:28px;font-weight:800;color:var(--purple)">0.94</div>
+              <div style="font-size:11px;color:var(--muted2)">High quality — no retry needed</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ── INTERACTIVE DEMO ── -->
+<div class="section-wrap" id="demo">
+  <div class="sec-hdr fade-in">
+    <div class="sec-num">▶</div>
+    <div class="sec-text">
+      <div class="sec-label">Interactive Walkthrough</div>
+      <div class="sec-title">Step-by-Step: Generating the Risk Assessment App</div>
+    </div>
+  </div>
+
+  <div class="demo-player fade-in">
+    <div class="demo-player-hdr">
+      <div class="demo-player-title">🎬 End-to-End Generation Walkthrough</div>
+      <div class="demo-controls">
+        <button class="ctrl-btn" onclick="prevSlide()">←</button>
+        <button class="ctrl-btn play" onclick="nextSlide()" id="next-btn">Next Step →</button>
+      </div>
+    </div>
+    <div class="demo-steps-track">
+      <div class="demo-step-tab active" data-slide="0" onclick="goSlide(0)"><span class="step-check">●</span> Setup</div>
+      <div class="demo-step-tab" data-slide="1" onclick="goSlide(1)"><span class="step-check">○</span> Send Goal</div>
+      <div class="demo-step-tab" data-slide="2" onclick="goSlide(2)"><span class="step-check">○</span> Plan</div>
+      <div class="demo-step-tab" data-slide="3" onclick="goSlide(3)"><span class="step-check">○</span> Domain Layer</div>
+      <div class="demo-step-tab" data-slide="4" onclick="goSlide(4)"><span class="step-check">○</span> App Layer</div>
+      <div class="demo-step-tab" data-slide="5" onclick="goSlide(5)"><span class="step-check">○</span> Infra + API</div>
+      <div class="demo-step-tab" data-slide="6" onclick="goSlide(6)"><span class="step-check">○</span> Tests + DevOps</div>
+      <div class="demo-step-tab" data-slide="7" onclick="goSlide(7)"><span class="step-check">○</span> Result</div>
+    </div>
+    <div class="progress-bar" style="margin:0;border-radius:0"><div class="progress-fill" id="progress-fill" style="width:12.5%"></div></div>
+
+    <div class="demo-panel">
+
+      <!-- Slide 0: Setup -->
+      <div class="demo-slide active" id="slide-0">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+          <div>
+            <h3 style="font-size:18px;font-weight:800;margin-bottom:8px">Step 0 — Start the Agentic System</h3>
+            <p style="font-size:13px;color:var(--muted2);margin-bottom:16px;line-height:1.6">The Agentic System runs as a standalone Python service. Your .NET app (or any HTTP client) connects to it. Install once, use from anywhere.</p>
+            <div class="int-steps">
+              <div class="int-step">
+                <div class="int-icon" style="background:var(--blue-dim);color:var(--blue)">📦</div>
+                <div class="int-body">
+                  <div class="int-title">Install Dependencies</div>
+                  <div class="int-desc">Python 3.11+ required. All dependencies in requirements.txt.</div>
+                </div>
+              </div>
+              <div class="int-step">
+                <div class="int-icon" style="background:var(--accent-dim);color:var(--accent)">🔑</div>
+                <div class="int-body">
+                  <div class="int-title">Set Your API Key</div>
+                  <div class="int-desc">Add ANTHROPIC_API_KEY or OPENAI_API_KEY to .env file.</div>
+                </div>
+              </div>
+              <div class="int-step">
+                <div class="int-icon" style="background:var(--purple-dim);color:var(--purple)">🚀</div>
+                <div class="int-body">
+                  <div class="int-title">Start the Server</div>
+                  <div class="int-desc">Runs on port 8000. Swagger docs auto-generated at /docs.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="demo-terminal">
+              <div class="terminal-bar">
+                <div class="t-dot red"></div><div class="t-dot yellow"></div><div class="t-dot green"></div>
+                <span class="terminal-title">bash — agentic-system/</span>
+              </div>
+              <div class="terminal-body">
+<div class="t-line"><span class="t-prompt">$</span>&nbsp;<span class="t-cmd">cd agentic-system</span></div>
+<br>
+<div class="t-line"><span class="t-prompt">$</span>&nbsp;<span class="t-cmd">pip install -r requirements.txt</span></div>
+<div class="t-line">&nbsp;&nbsp;<span class="t-out">Collecting fastapi, anthropic, pydantic...</span></div>
+<div class="t-line">&nbsp;&nbsp;<span class="t-success">✓ All packages installed</span></div>
+<br>
+<div class="t-line"><span class="t-prompt">$</span>&nbsp;<span class="t-cmd">cp config/.env.example config/.env</span></div>
+<div class="t-line"><span class="t-prompt">$</span>&nbsp;<span class="t-cmd">echo "ANTHROPIC_API_KEY=sk-ant-..." >> config/.env</span></div>
+<br>
+<div class="t-line"><span class="t-prompt">$</span>&nbsp;<span class="t-cmd">uvicorn src.layer0_interface.api:app --port 8000</span></div>
+<div class="t-line">&nbsp;&nbsp;<span class="t-info">INFO:     AgentOS API v1.0.0 starting...</span></div>
+<div class="t-line">&nbsp;&nbsp;<span class="t-info">INFO:     Skills registered: 15</span></div>
+<div class="t-line">&nbsp;&nbsp;<span class="t-info">INFO:     Hooks registered: 9</span></div>
+<div class="t-line">&nbsp;&nbsp;<span class="t-success">INFO:     Uvicorn running on http://0.0.0.0:8000 ✓</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Slide 1: Send Goal -->
+      <div class="demo-slide" id="slide-1">
+        <h3 style="font-size:18px;font-weight:800;margin-bottom:8px">Step 1 — Send Your Goal (The Only Thing You Do)</h3>
+        <p style="font-size:13px;color:var(--muted2);margin-bottom:16px;line-height:1.6">This single HTTP call is the entire interface. Every layer executes automatically from here. You can call this from C#, Python, curl, Postman, or the browser UI.</p>
+        <div class="tabs">
+          <button class="tab active" onclick="switchTab(this, 'curl')">curl</button>
+          <button class="tab" onclick="switchTab(this, 'csharp')">C# / .NET</button>
+          <button class="tab" onclick="switchTab(this, 'python')">Python</button>
+          <button class="tab" onclick="switchTab(this, 'powershell')">PowerShell</button>
+        </div>
+        <div class="tab-panel active" id="curl">
+          <div class="code-block">
+            <div class="code-header"><div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div><span class="code-lang">bash</span></div>
+            <div class="code-body">
+curl -X POST http://localhost:8000/api/v1/run \
+  -H <span class="c-str">"Content-Type: application/json"</span> \
+  -d <span class="c-str">'{
+    "goal": "Create a production .NET 8 Risk Assessment API with Clean Architecture.
+             Entities: RiskAssessment, Finding, Mitigation.
+             Include JWT auth, EF Core (SQL Server), FluentValidation, Serilog.
+             Generate xUnit tests and Docker support.
+             Output to C:/projects/RiskAssessmentApp",
+    "user_id": "architect-1",
+    "user_roles": ["architect", "admin"]
+  }'</span>
+            </div>
+          </div>
+        </div>
+        <div class="tab-panel" id="csharp">
+          <div class="code-block">
+            <div class="code-header"><div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div><span class="code-lang">C#</span><span class="code-filename">AppGeneratorService.cs</span></div>
+            <div class="code-body">
+<span class="c-kw">public class</span> <span class="c-type">AppGeneratorService</span>(HttpClient http)
+{
+    <span class="c-kw">public async</span> Task&lt;<span class="c-type">GenerationResult</span>&gt; <span class="c-fn">GenerateAppAsync</span>(<span class="c-type">string</span> requirements)
+    {
+        <span class="c-kw">var</span> payload = <span class="c-kw">new</span>
+        {
+            goal = <span class="c-str">$"Create a production .NET 8 app. {requirements}"</span>,
+            user_id = <span class="c-str">"architect-1"</span>,
+            user_roles = <span class="c-kw">new</span>[] { <span class="c-str">"architect"</span>, <span class="c-str">"admin"</span> }
+        };
+
+        <span class="c-kw">var</span> response = <span class="c-kw">await</span> http.<span class="c-fn">PostAsJsonAsync</span>(<span class="c-str">"/api/v1/run"</span>, payload);
+        response.<span class="c-fn">EnsureSuccessStatusCode</span>();
+        <span class="c-kw">return await</span> response.Content.<span class="c-fn">ReadFromJsonAsync</span>&lt;<span class="c-type">GenerationResult</span>&gt;()!;
+    }
+}
+            </div>
+          </div>
+        </div>
+        <div class="tab-panel" id="python">
+          <div class="code-block">
+            <div class="code-header"><div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div><span class="code-lang">Python</span></div>
+            <div class="code-body">
+<span class="c-kw">import</span> httpx
+
+response = httpx.<span class="c-fn">post</span>(<span class="c-str">"http://localhost:8000/api/v1/run"</span>, json={
+    <span class="c-key">"goal"</span>: <span class="c-str">"""Create a production .NET 8 Risk Assessment API.
+              Entities: RiskAssessment, Finding, Mitigation.
+              Output to C:/projects/RiskAssessmentApp"""</span>,
+    <span class="c-key">"user_id"</span>: <span class="c-str">"architect-1"</span>,
+    <span class="c-key">"user_roles"</span>: [<span class="c-str">"architect"</span>]
+}, timeout=<span class="c-num">120.0</span>)
+
+result = response.json()
+<span class="c-fn">print</span>(<span class="c-str">f"Generated {result['result']['files_written']} files!"</span>)
+            </div>
+          </div>
+        </div>
+        <div class="tab-panel" id="powershell">
+          <div class="code-block">
+            <div class="code-header"><div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div><span class="code-lang">PowerShell</span></div>
+            <div class="code-body">
+$body = @{
+    goal = <span class="c-str">"Create a production .NET 8 Risk Assessment API.
+            Entities: RiskAssessment, Finding, Mitigation.
+            Output to C:/projects/RiskAssessmentApp"</span>
+    user_id = <span class="c-str">"architect-1"</span>
+    user_roles = @(<span class="c-str">"architect"</span>, <span class="c-str">"admin"</span>)
+} | ConvertTo-Json
+
+$response = Invoke-RestMethod -Uri <span class="c-str">"http://localhost:8000/api/v1/run"</span> `
+    -Method POST -ContentType <span class="c-str">"application/json"</span> -Body $body
+
+Write-Host <span class="c-str">"Files written: $($response.result.files_written)"</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Slide 2: Planning -->
+      <div class="demo-slide" id="slide-2">
+        <h3 style="font-size:18px;font-weight:800;margin-bottom:8px">Step 2 — Orchestrator Plans (Automatic)</h3>
+        <p style="font-size:13px;color:var(--muted2);margin-bottom:16px;line-height:1.6">The Planner extracts entities from your description and produces the architecture spec. This feeds into every subsequent generation step.</p>
+        <div class="req-res">
+          <div>
+            <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:8px">Skill: analyze_dotnet_requirements → Output</div>
+            <div class="code-block">
+              <div class="code-header"><div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div><span class="code-lang">JSON — Requirements Spec</span></div>
+              <div class="code-body" style="font-size:11px">
+{
+  <span class="c-key">"app_name"</span>: <span class="c-str">"RiskAssessmentApp"</span>,
+  <span class="c-key">"architecture"</span>: <span class="c-str">"Clean Architecture"</span>,
+  <span class="c-key">"auth"</span>: <span class="c-str">"JWT Bearer"</span>,
+  <span class="c-key">"database"</span>: <span class="c-str">"SQL Server"</span>,
+  <span class="c-key">"orm"</span>: <span class="c-str">"Entity Framework Core 8"</span>,
+  <span class="c-key">"entities"</span>: [
+    <span class="c-str">"RiskAssessment"</span>,
+    <span class="c-str">"Finding"</span>,
+    <span class="c-str">"Mitigation"</span>
+  ],
+  <span class="c-key">"extra_packages"</span>: [
+    <span class="c-str">"MediatR"</span>, <span class="c-str">"FluentValidation"</span>,
+    <span class="c-str">"AutoMapper"</span>, <span class="c-str">"Serilog"</span>
+  ],
+  <span class="c-key">"dotnet_version"</span>: <span class="c-str">"8.0"</span>,
+  <span class="c-key">"namespace_root"</span>: <span class="c-str">"RiskAssessmentApp"</span>
+}
+              </div>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:8px">Skill: plan_dotnet_architecture → Projects</div>
+            <div class="code-block">
+              <div class="code-header"><div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div><span class="code-lang">JSON — Solution Plan</span></div>
+              <div class="code-body" style="font-size:11px">
+{
+  <span class="c-key">"solution_name"</span>: <span class="c-str">"RiskAssessmentApp.sln"</span>,
+  <span class="c-key">"projects"</span>: [
+    { <span class="c-key">"name"</span>: <span class="c-str">"RiskAssessmentApp.Domain"</span>,
+      <span class="c-key">"type"</span>: <span class="c-str">"classlib"</span>,
+      <span class="c-key">"packages"</span>: [] },
+    { <span class="c-key">"name"</span>: <span class="c-str">"RiskAssessmentApp.Application"</span>,
+      <span class="c-key">"packages"</span>: [<span class="c-str">"MediatR"</span>, <span class="c-str">"FluentValidation"</span>, <span class="c-str">"AutoMapper"</span>] },
+    { <span class="c-key">"name"</span>: <span class="c-str">"RiskAssessmentApp.Infrastructure"</span>,
+      <span class="c-key">"packages"</span>: [<span class="c-str">"EF Core"</span>, <span class="c-str">"JWT Bearer"</span>, <span class="c-str">"Serilog"</span>] },
+    { <span class="c-key">"name"</span>: <span class="c-str">"RiskAssessmentApp.API"</span>,
+      <span class="c-key">"type"</span>: <span class="c-str">"webapi"</span>,
+      <span class="c-key">"packages"</span>: [<span class="c-str">"Swagger"</span>, <span class="c-str">"HealthChecks"</span>] },
+    { <span class="c-key">"name"</span>: <span class="c-str">"RiskAssessmentApp.Tests.Unit"</span> },
+    { <span class="c-key">"name"</span>: <span class="c-str">"RiskAssessmentApp.Tests.Integration"</span> }
+  ]
+}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Slide 3: Domain Layer -->
+      <div class="demo-slide" id="slide-3">
+        <h3 style="font-size:18px;font-weight:800;margin-bottom:8px">Step 3 — Domain Layer Generated</h3>
+        <p style="font-size:13px;color:var(--muted2);margin-bottom:16px;line-height:1.6">The <code style="font-family:var(--mono);color:var(--amber)">generate_domain_layer</code> skill creates proper DDD entities with factory methods, value objects, and repository interfaces — one set per entity.</p>
+        <div class="code-block">
+          <div class="code-header"><div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div><span class="code-lang">C#</span><span class="code-filename">src/Domain/Entities/RiskAssessment.cs</span></div>
+          <div class="code-body">
+<span class="c-kw">using</span> RiskAssessmentApp.Domain.Common;
+
+<span class="c-kw">namespace</span> RiskAssessmentApp.Domain.Entities;
+
+<span class="c-kw">public class</span> <span class="c-type">RiskAssessment</span> : <span class="c-type">BaseEntity</span>
+{
+    <span class="c-kw">public string</span> Name { <span class="c-kw">get</span>; <span class="c-kw">private set</span>; } = string.Empty;
+    <span class="c-kw">public string</span> Description { <span class="c-kw">get</span>; <span class="c-kw">private set</span>; } = string.Empty;
+    <span class="c-kw">public</span> RiskAssessmentStatus Status { <span class="c-kw">get</span>; <span class="c-kw">private set</span>; } = RiskAssessmentStatus.Active;
+
+    <span class="c-kw">protected</span> <span class="c-fn">RiskAssessment</span>() { }  <span class="c-cmt">// EF Core</span>
+
+    <span class="c-kw">public static</span> <span class="c-type">RiskAssessment</span> <span class="c-fn">Create</span>(<span class="c-kw">string</span> name, <span class="c-kw">string</span> description, <span class="c-kw">string</span> createdBy)
+    {
+        ArgumentException.<span class="c-fn">ThrowIfNullOrWhiteSpace</span>(name);
+        <span class="c-kw">return new</span> RiskAssessment { Name = name, Description = description, CreatedBy = createdBy };
+    }
+
+    <span class="c-kw">public void</span> <span class="c-fn">Update</span>(<span class="c-kw">string</span> name, <span class="c-kw">string</span> description)
+    {
+        Name = name; Description = description; <span class="c-fn">SetUpdated</span>();
+    }
+
+    <span class="c-kw">public void</span> <span class="c-fn">Deactivate</span>() => Status = RiskAssessmentStatus.Inactive;
+}
+
+<span class="c-kw">public enum</span> RiskAssessmentStatus { Active = <span class="c-num">1</span>, Inactive = <span class="c-num">2</span>, Archived = <span class="c-num">3</span> }
+          </div>
+        </div>
+        <div class="callout" style="margin-top:12px">
+          <span class="callout-icon">✅</span>
+          <span class="callout-text">Same pattern generates <strong>Finding.cs</strong> and <strong>Mitigation.cs</strong> — plus repository interfaces <strong>IRiskAssessmentRepository</strong>, <strong>IFindingRepository</strong>, <strong>IMitigationRepository</strong> in the Domain layer.</span>
+        </div>
+      </div>
+
+      <!-- Slide 4: Application Layer -->
+      <div class="demo-slide" id="slide-4">
+        <h3 style="font-size:18px;font-weight:800;margin-bottom:8px">Step 4 — Application Layer: CQRS + MediatR</h3>
+        <p style="font-size:13px;color:var(--muted2);margin-bottom:16px;line-height:1.6">For each entity, the skill generates: DTO, MediatR Command + Handler, Query + Handler, FluentValidation validator, and AutoMapper profile.</p>
+        <div class="req-res">
+          <div class="code-block">
+            <div class="code-header"><div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div><span class="code-lang">C#</span><span class="code-filename">Commands/CreateRiskAssessment/CreateRiskAssessmentCommand.cs</span></div>
+            <div class="code-body" style="font-size:11px">
+<span class="c-kw">using</span> MediatR;
+
+<span class="c-kw">namespace</span> RiskAssessmentApp.Application.RiskAssessment.Commands;
+
+<span class="c-kw">public record</span> <span class="c-type">CreateRiskAssessmentCommand</span>(
+    <span class="c-kw">string</span> Name,
+    <span class="c-kw">string</span> Description,
+    <span class="c-kw">string</span> UserId
+) : IRequest&lt;<span class="c-type">RiskAssessmentDto</span>&gt;;
+            </div>
+          </div>
+          <div class="code-block">
+            <div class="code-header"><div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div><span class="code-lang">C#</span><span class="code-filename">Commands/CreateRiskAssessment/CreateRiskAssessmentValidator.cs</span></div>
+            <div class="code-body" style="font-size:11px">
+<span class="c-kw">using</span> FluentValidation;
+
+<span class="c-kw">public class</span> <span class="c-type">CreateRiskAssessmentValidator</span>
+    : AbstractValidator&lt;<span class="c-type">CreateRiskAssessmentCommand</span>&gt;
+{
+    <span class="c-kw">public</span> <span class="c-fn">CreateRiskAssessmentValidator</span>()
+    {
+        RuleFor(x => x.Name)
+            .<span class="c-fn">NotEmpty</span>().<span class="c-fn">WithMessage</span>(<span class="c-str">"Name is required."</span>)
+            .<span class="c-fn">MaximumLength</span>(<span class="c-num">200</span>);
+
+        RuleFor(x => x.Description)
+            .<span class="c-fn">NotEmpty</span>()
+            .<span class="c-fn">MaximumLength</span>(<span class="c-num">2000</span>);
+    }
+}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Slide 5: Infra + API -->
+      <div class="demo-slide" id="slide-5">
+        <h3 style="font-size:18px;font-weight:800;margin-bottom:8px">Step 5 — Infrastructure & API Layers</h3>
+        <p style="font-size:13px;color:var(--muted2);margin-bottom:16px;line-height:1.6">EF Core DbContext with audit timestamps, typed repositories, JWT service, REST controllers, global exception middleware, and a fully configured Program.cs.</p>
+        <div class="code-block">
+          <div class="code-header"><div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div><span class="code-lang">C#</span><span class="code-filename">src/API/Controllers/RiskAssessmentsController.cs</span></div>
+          <div class="code-body">
+<span class="c-attr">[ApiController]</span>
+<span class="c-attr">[Route("api/v1/[controller]")]</span>
+<span class="c-attr">[Authorize]</span>
+<span class="c-attr">[Produces("application/json")]</span>
+<span class="c-kw">public class</span> <span class="c-type">RiskAssessmentsController</span> : <span class="c-type">ControllerBase</span>
+{
+    <span class="c-kw">private readonly</span> <span class="c-type">IMediator</span> _mediator;
+    <span class="c-kw">public</span> <span class="c-fn">RiskAssessmentsController</span>(<span class="c-type">IMediator</span> mediator) => _mediator = mediator;
+
+    <span class="c-cmt">/// &lt;summary&gt;Get all RiskAssessments&lt;/summary&gt;</span>
+    <span class="c-attr">[HttpGet]</span>
+    <span class="c-kw">public async</span> Task&lt;<span class="c-type">IActionResult</span>&gt; <span class="c-fn">GetAll</span>(<span class="c-type">CancellationToken</span> ct)
+        => Ok(<span class="c-kw">await</span> _mediator.<span class="c-fn">Send</span>(<span class="c-kw">new</span> <span class="c-type">GetAllRiskAssessmentsQuery</span>(), ct));
+
+    <span class="c-attr">[HttpPost]</span>
+    <span class="c-kw">public async</span> Task&lt;<span class="c-type">IActionResult</span>&gt; <span class="c-fn">Create</span>(
+        [<span class="c-type">FromBody</span>] <span class="c-type">CreateRiskAssessmentCommand</span> cmd, <span class="c-type">CancellationToken</span> ct)
+    {
+        <span class="c-kw">var</span> userId = User.<span class="c-fn">FindFirst</span>(ClaimTypes.NameIdentifier)?.Value ?? <span class="c-str">"anonymous"</span>;
+        <span class="c-kw">var</span> result = <span class="c-kw">await</span> _mediator.<span class="c-fn">Send</span>(cmd <span class="c-kw">with</span> { UserId = userId }, ct);
+        <span class="c-kw">return</span> <span class="c-fn">CreatedAtAction</span>(<span class="c-kw">nameof</span>(GetAll), <span class="c-kw">new</span> { id = result.Id }, result);
+    }
+}
+          </div>
+        </div>
+      </div>
+
+      <!-- Slide 6: Tests + DevOps -->
+      <div class="demo-slide" id="slide-6">
+        <h3 style="font-size:18px;font-weight:800;margin-bottom:8px">Step 6 — Tests, Docker & CI/CD</h3>
+        <p style="font-size:13px;color:var(--muted2);margin-bottom:16px;line-height:1.6">xUnit unit tests with Moq, integration tests using WebApplicationFactory, a multi-stage Dockerfile, docker-compose with SQL Server, and a GitHub Actions CI pipeline.</p>
+        <div class="req-res">
+          <div class="code-block">
+            <div class="code-header"><div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div><span class="code-lang">C#</span><span class="code-filename">tests/Unit/CreateRiskAssessmentHandlerTests.cs</span></div>
+            <div class="code-body" style="font-size:11px">
+<span class="c-kw">public class</span> <span class="c-type">CreateRiskAssessmentHandlerTests</span>
+{
+    <span class="c-kw">private readonly</span> Mock&lt;<span class="c-type">IRiskAssessmentRepository</span>&gt; _repoMock = <span class="c-kw">new</span>();
+    <span class="c-kw">private readonly</span> Mock&lt;<span class="c-type">IMapper</span>&gt; _mapperMock = <span class="c-kw">new</span>();
+
+    <span class="c-attr">[Fact]</span>
+    <span class="c-kw">public async</span> Task Handle_ValidCommand_CallsRepository()
+    {
+        <span class="c-cmt">// Arrange</span>
+        <span class="c-kw">var</span> cmd = <span class="c-kw">new</span> <span class="c-type">CreateRiskAssessmentCommand</span>(<span class="c-str">"Test"</span>, <span class="c-str">"Desc"</span>, <span class="c-str">"u1"</span>);
+        _repoMock.<span class="c-fn">Setup</span>(r => r.<span class="c-fn">AddAsync</span>(It.<span class="c-fn">IsAny</span>&lt;RiskAssessment&gt;(), default))
+                 .<span class="c-fn">ReturnsAsync</span>(RiskAssessment.<span class="c-fn">Create</span>(<span class="c-str">"Test"</span>, <span class="c-str">"Desc"</span>, <span class="c-str">"u1"</span>));
+
+        <span class="c-cmt">// Act + Assert</span>
+        <span class="c-kw">await</span> <span class="c-kw">new</span> <span class="c-type">CreateRiskAssessmentHandler</span>(_repoMock.Object, _mapperMock.Object)
+            .<span class="c-fn">Handle</span>(cmd, CancellationToken.None);
+
+        _repoMock.<span class="c-fn">Verify</span>(r => r.<span class="c-fn">AddAsync</span>(It.<span class="c-fn">IsAny</span>&lt;RiskAssessment&gt;(), default), Times.<span class="c-fn">Once</span>);
+    }
+}
+            </div>
+          </div>
+          <div class="code-block">
+            <div class="code-header"><div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div><span class="code-lang">Dockerfile</span><span class="code-filename">Dockerfile</span></div>
+            <div class="code-body" style="font-size:11px">
+<span class="c-cmt"># ── Build Stage ───────────────────────────</span>
+FROM mcr.microsoft.com/dotnet/sdk:<span class="c-str">8.0</span> AS build
+WORKDIR /app
+COPY *.sln .
+COPY src/ src/
+RUN dotnet restore
+RUN dotnet publish src/API/RiskAssessmentApp.API.csproj \
+    -c Release -o /publish --no-restore
+
+<span class="c-cmt"># ── Runtime Stage (minimal alpine image) ──</span>
+FROM mcr.microsoft.com/dotnet/aspnet:<span class="c-str">8.0-alpine</span> AS runtime
+WORKDIR /app
+RUN adduser -D appuser && chown -R appuser /app
+USER appuser <span class="c-cmt"># non-root for security</span>
+COPY --from=build /publish .
+EXPOSE <span class="c-num">8080</span>
+ENTRYPOINT [<span class="c-str">"dotnet"</span>, <span class="c-str">"RiskAssessmentApp.API.dll"</span>]
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Slide 7: Result -->
+      <div class="demo-slide" id="slide-7">
+        <h3 style="font-size:18px;font-weight:800;margin-bottom:8px">Step 7 — Everything Written to Disk. Run It.</h3>
+        <p style="font-size:13px;color:var(--muted2);margin-bottom:16px;line-height:1.6">38 files written. The application is immediately runnable — no manual edits needed for the boilerplate.</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div>
+            <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:8px">Generated File Tree</div>
+            <div class="file-tree">
+<span class="ft-dir">📁 RiskAssessmentApp/</span>
+<span style="color:var(--border2)">│</span>
+<span style="color:var(--border2)">├── </span><span class="ft-file csproj">RiskAssessmentApp.sln</span> <span class="ft-new">NEW</span>
+<span style="color:var(--border2)">├── </span><span class="ft-file docker">Dockerfile</span> <span class="ft-new">NEW</span>
+<span style="color:var(--border2)">├── </span><span class="ft-file yml">docker-compose.yml</span> <span class="ft-new">NEW</span>
+<span style="color:var(--border2)">├── </span><span class="ft-file md">.gitignore  README.md</span>
+<span style="color:var(--border2)">├── </span><span class="ft-file yml">.github/workflows/ci.yml</span> <span class="ft-new">NEW</span>
+<span style="color:var(--border2)">│</span>
+<span style="color:var(--border2)">├── </span><span class="ft-dir">📁 src/Domain/</span>
+<span style="color:var(--border2)">│   ├── </span><span class="ft-file cs">Entities/RiskAssessment.cs</span>
+<span style="color:var(--border2)">│   ├── </span><span class="ft-file cs">Entities/Finding.cs</span>
+<span style="color:var(--border2)">│   ├── </span><span class="ft-file cs">Entities/Mitigation.cs</span>
+<span style="color:var(--border2)">│   ├── </span><span class="ft-file cs">Interfaces/IRiskAssessmentRepository.cs</span>
+<span style="color:var(--border2)">│   └── </span><span class="ft-file cs">Common/BaseEntity.cs  Result.cs</span>
+<span style="color:var(--border2)">│</span>
+<span style="color:var(--border2)">├── </span><span class="ft-dir">📁 src/Application/</span>
+<span style="color:var(--border2)">│   ├── </span><span class="ft-file cs">RiskAssessment/Commands/CreateRiskAssessmentCommand.cs</span>
+<span style="color:var(--border2)">│   ├── </span><span class="ft-file cs">RiskAssessment/Commands/CreateRiskAssessmentHandler.cs</span>
+<span style="color:var(--border2)">│   ├── </span><span class="ft-file cs">RiskAssessment/Commands/CreateRiskAssessmentValidator.cs</span>
+<span style="color:var(--border2)">│   └── </span><span class="ft-file cs">DependencyInjection.cs</span>
+<span style="color:var(--border2)">│</span>
+<span style="color:var(--border2)">├── </span><span class="ft-dir">📁 src/Infrastructure/</span>
+<span style="color:var(--border2)">│   ├── </span><span class="ft-file cs">Persistence/AppDbContext.cs</span>
+<span style="color:var(--border2)">│   ├── </span><span class="ft-file cs">Persistence/Repositories/RiskAssessmentRepository.cs</span>
+<span style="color:var(--border2)">│   └── </span><span class="ft-file cs">Identity/JwtService.cs</span>
+<span style="color:var(--border2)">│</span>
+<span style="color:var(--border2)">├── </span><span class="ft-dir">📁 src/API/</span>
+<span style="color:var(--border2)">│   ├── </span><span class="ft-file cs">Controllers/RiskAssessmentsController.cs</span>
+<span style="color:var(--border2)">│   ├── </span><span class="ft-file cs">Controllers/AuthController.cs</span>
+<span style="color:var(--border2)">│   ├── </span><span class="ft-file cs">Middleware/ExceptionMiddleware.cs</span>
+<span style="color:var(--border2)">│   ├── </span><span class="ft-file cs">Program.cs</span>
+<span style="color:var(--border2)">│   └── </span><span class="ft-file json">appsettings.json</span>
+<span style="color:var(--border2)">│</span>
+<span style="color:var(--border2)">└── </span><span class="ft-dir">📁 tests/</span>
+<span style="color:var(--border2)">    ├── </span><span class="ft-file cs">Unit/CreateRiskAssessmentHandlerTests.cs</span>
+<span style="color:var(--border2)">    └── </span><span class="ft-file cs">Integration/ApiIntegrationTests.cs</span>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:4px">Run the App</div>
+            <div class="demo-terminal">
+              <div class="terminal-bar">
+                <div class="t-dot red"></div><div class="t-dot yellow"></div><div class="t-dot green"></div>
+                <span class="terminal-title">bash</span>
+              </div>
+              <div class="terminal-body" style="font-size:11px">
+<div class="t-line"><span class="t-prompt">$</span>&nbsp;<span class="t-cmd">cd C:/projects/RiskAssessmentApp</span></div>
+<br>
+<div class="t-line"><span class="t-cmt c-cmt"># Option A — Docker (easiest)</span></div>
+<div class="t-line"><span class="t-prompt">$</span>&nbsp;<span class="t-cmd">docker-compose up</span></div>
+<div class="t-line">&nbsp;&nbsp;<span class="t-success">✓ SQL Server started</span></div>
+<div class="t-line">&nbsp;&nbsp;<span class="t-success">✓ API running → http://localhost:8080</span></div>
+<br>
+<div class="t-line"><span class="t-cmt c-cmt"># Option B — Local dev</span></div>
+<div class="t-line"><span class="t-prompt">$</span>&nbsp;<span class="t-cmd">dotnet ef database update \</span></div>
+<div class="t-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="t-cmd">--project src/Infrastructure \</span></div>
+<div class="t-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="t-cmd">--startup-project src/API</span></div>
+<div class="t-line"><span class="t-prompt">$</span>&nbsp;<span class="t-cmd">dotnet run --project src/API</span></div>
+<br>
+<div class="t-line"><span class="t-prompt">$</span>&nbsp;<span class="t-cmd">dotnet test</span></div>
+<div class="t-line">&nbsp;&nbsp;<span class="t-success">✓ Passed: 8 | Failed: 0</span></div>
+<br>
+<div class="t-line"><span class="t-cmt c-cmt"># Open Swagger UI</span></div>
+<div class="t-line"><span class="t-prompt">$</span>&nbsp;<span class="t-cmd">start http://localhost:8080/swagger</span></div>
+              </div>
+            </div>
+            <div class="stats-bar" style="grid-template-columns:repeat(3,1fr)">
+              <div class="stat-card"><div class="stat-val" style="color:var(--accent)">38</div><div class="stat-lbl">Files Written</div></div>
+              <div class="stat-card"><div class="stat-val" style="color:var(--blue)">$0.18</div><div class="stat-lbl">Total Cost</div></div>
+              <div class="stat-card"><div class="stat-val" style="color:var(--purple)">42s</div><div class="stat-lbl">Generation Time</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ── EXTEND IT ── -->
+<div class="section-wrap">
+  <div class="sec-hdr fade-in">
+    <div class="sec-num">🔧</div>
+    <div class="sec-text">
+      <div class="sec-label">Extend & Customize</div>
+      <div class="sec-title">Adapt the Goal — Get a Different App</div>
+    </div>
+  </div>
+  <div class="concept-grid fade-in">
+    <div class="concept-card">
+      <span class="concept-icon">🏥</span>
+      <div class="concept-title">Healthcare App</div>
+      <div class="concept-desc" style="font-family:var(--mono);font-size:11px;color:var(--muted2)">"Create a .NET 8 Patient Management API. Entities: Patient, Appointment, Prescription. HIPAA audit logging."</div>
+    </div>
+    <div class="concept-card">
+      <span class="concept-icon">🛒</span>
+      <div class="concept-title">E-Commerce API</div>
+      <div class="concept-desc" style="font-family:var(--mono);font-size:11px;color:var(--muted2)">"Create a .NET 8 Order Management API. Entities: Order, Product, Customer. Include Stripe webhooks and background jobs."</div>
+    </div>
+    <div class="concept-card">
+      <span class="concept-icon">📊</span>
+      <div class="concept-title">Reporting Service</div>
+      <div class="concept-desc" style="font-family:var(--mono);font-size:11px;color:var(--muted2)">"Create a .NET 8 Analytics API. Entities: Report, DataSource, Schedule. Add Hangfire for background report generation."</div>
+    </div>
+  </div>
+  <div class="callout purple fade-in" style="margin-top:8px">
+    <span class="callout-icon">🧩</span>
+    <span class="callout-text"><strong>Add new skills at any time.</strong> Create a file in <code>src/layer3_skills/</code>, decorate functions with <code>@skill()</code>, and import it in <code>api.py</code>. The LLM will automatically discover and use the new skill when the goal warrants it — no wiring required.</span>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ── COMPARISON ── -->
+<div class="section-wrap">
+  <div class="sec-hdr fade-in">
+    <div class="sec-num">📊</div>
+    <div class="sec-text">
+      <div class="sec-label">Comparison</div>
+      <div class="sec-title">vs. Traditional Scaffolding Approaches</div>
+    </div>
+  </div>
+  <div style="overflow-x:auto" class="fade-in">
+    <table class="cmp-table">
+      <thead>
+        <tr>
+          <th>Capability</th>
+          <th>dotnet new / Yeoman</th>
+          <th>ChatGPT Copy-Paste</th>
+          <th>AgentOS .NET Skill</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Plain English input</td><td class="no">✗</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+        <tr><td>Writes files to disk automatically</td><td class="yes">✓</td><td class="no">✗</td><td class="yes">✓</td></tr>
+        <tr><td>Adapts to custom entity names</td><td class="no">✗</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+        <tr><td>Generates tests & CI/CD together</td><td class="no">✗</td><td class="no">Partial</td><td class="yes">✓</td></tr>
+        <tr><td>Callable from any app via HTTP</td><td class="no">✗</td><td class="no">✗</td><td class="yes">✓</td></tr>
+        <tr><td>Self-evaluates & retries if low quality</td><td class="no">✗</td><td class="no">✗</td><td class="yes">✓</td></tr>
+        <tr><td>Audit trail + cost tracking</td><td class="no">✗</td><td class="no">✗</td><td class="yes">✓</td></tr>
+        <tr><td>Extensible without code changes</td><td class="no">✗</td><td class="no">✗</td><td class="yes">✓ Add @skill()</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ── FOOTER ── -->
+<div style="border-top:1px solid var(--border);margin-top:40px">
+  <div class="footer">
+    <div class="footer-logo">
+      <div class="logo-dot">A</div>
+      AgentOS
+    </div>
+    <span style="font-size:12px;color:var(--muted2)">.NET Application Generator Demo</span>
+    <div class="footer-copy">Built with the 7-Layer Agentic System</div>
+  </div>
+</div>
+
+<script>
+// ── Fade-in on scroll ────────────────────────────────────────────────────────
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('vis'); });
+}, { threshold: 0.1 });
+document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+// ── Tab switching ────────────────────────────────────────────────────────────
+function switchTab(btn, panelId) {
+  const group = btn.closest('.section-wrap, .demo-panel');
+  group.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  group.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  const panel = document.getElementById(panelId);
+  if (panel) panel.classList.add('active');
+}
+
+// ── Demo player ──────────────────────────────────────────────────────────────
+let currentSlide = 0;
+const totalSlides = 8;
+
+function goSlide(n) {
+  document.querySelectorAll('.demo-slide').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.demo-step-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('slide-' + n).classList.add('active');
+  document.querySelectorAll('.demo-step-tab')[n].classList.add('active');
+  document.getElementById('progress-fill').style.width = ((n + 1) / totalSlides * 100) + '%';
+  currentSlide = n;
+
+  // Update check marks
+  document.querySelectorAll('.demo-step-tab').forEach((t, i) => {
+    const check = t.querySelector('.step-check');
+    if (i < n) check.textContent = '✓';
+    else if (i === n) check.textContent = '●';
+    else check.textContent = '○';
+  });
+
+  const btn = document.getElementById('next-btn');
+  btn.textContent = n === totalSlides - 1 ? '↺ Restart' : 'Next Step →';
+}
+
+function nextSlide() {
+  if (currentSlide === totalSlides - 1) { goSlide(0); return; }
+  goSlide(currentSlide + 1);
+}
+
+function prevSlide() {
+  if (currentSlide === 0) return;
+  goSlide(currentSlide - 1);
+}
+
+// Keyboard navigation
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') nextSlide();
+  if (e.key === 'ArrowLeft') prevSlide();
+});
+
+// Initialize
+goSlide(0);
+</script>
+</body>
+</html>

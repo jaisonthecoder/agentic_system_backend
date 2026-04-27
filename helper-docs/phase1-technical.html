@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agentic System — Phase 1: Technical Reference</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        #080b10;
+  --surface:   #0d1117;
+  --surface2:  #161b22;
+  --surface3:  #1c2230;
+  --border:    #21262d;
+  --border2:   #30363d;
+  --l0:  #38bdf8;  --l0d: rgba(56,189,248,0.12);
+  --l1:  #a78bfa;  --l1d: rgba(167,139,250,0.12);
+  --l2:  #34d399;  --l2d: rgba(52,211,153,0.12);
+  --l3:  #fb923c;  --l3d: rgba(251,146,60,0.12);
+  --l4:  #f472b6;  --l4d: rgba(244,114,182,0.12);
+  --l5:  #facc15;  --l5d: rgba(250,204,21,0.12);
+  --l6:  #94a3b8;  --l6d: rgba(148,163,184,0.12);
+  --green: #3fb950;
+  --red:   #f85149;
+  --text:  #e6edf3;
+  --muted: #7d8590;
+  --mono:  'JetBrains Mono', monospace;
+  --sans:  'Inter', sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-x: hidden;
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+/* ── TOP NAV ── */
+nav {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(8,11,16,0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 32px;
+  height: 52px;
+}
+.nav-brand { display: flex; align-items: center; gap: 10px; }
+.nav-logo {
+  width: 28px; height: 28px; border-radius: 6px;
+  background: linear-gradient(135deg, var(--l1), var(--l0));
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 13px; font-weight: 700; color: #fff;
+}
+.nav-title { font-size: 13px; font-weight: 600; color: var(--text); letter-spacing: 0.3px; }
+.nav-badge {
+  font-family: var(--mono); font-size: 10px; font-weight: 500;
+  background: var(--l1d); border: 1px solid var(--l1); color: var(--l1);
+  padding: 2px 10px; border-radius: 100px; letter-spacing: 1px;
+}
+.nav-links { display: flex; gap: 24px; }
+.nav-links a {
+  font-size: 12px; font-weight: 500; color: var(--muted); text-decoration: none;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--text); }
+
+/* ── HERO ── */
+.hero {
+  padding: 100px 40px 80px;
+  max-width: 1100px; margin: 0 auto;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 60px;
+  align-items: center;
+}
+.hero-kicker {
+  font-family: var(--mono); font-size: 11px; font-weight: 500;
+  color: var(--l0); letter-spacing: 3px; text-transform: uppercase;
+  margin-bottom: 16px;
+}
+.hero-title {
+  font-size: 42px; font-weight: 700; line-height: 1.15;
+  letter-spacing: -1px; color: var(--text);
+  margin-bottom: 20px;
+}
+.hero-title span { color: var(--l1); }
+.hero-desc { color: var(--muted); font-size: 15px; line-height: 1.8; margin-bottom: 32px; }
+.hero-meta { display: flex; gap: 12px; flex-wrap: wrap; }
+.meta-chip {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--surface2); border: 1px solid var(--border);
+  padding: 6px 14px; border-radius: 8px;
+  font-family: var(--mono); font-size: 11px; color: var(--muted);
+}
+.meta-chip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+.hero-visual {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.9;
+}
+.hero-visual .hl0 { color: var(--l0); }
+.hero-visual .hl1 { color: var(--l1); }
+.hero-visual .hl2 { color: var(--l2); }
+.hero-visual .hl3 { color: var(--l3); }
+.hero-visual .hl4 { color: var(--l4); }
+.hero-visual .hl5 { color: var(--l5); }
+.hero-visual .hl6 { color: var(--l6); }
+.hero-visual .comment { color: var(--muted); }
+
+/* ── MAIN LAYOUT ── */
+.main { max-width: 1100px; margin: 0 auto; padding: 0 40px 120px; }
+
+/* ── SECTION ── */
+.section { margin-bottom: 80px; }
+.section-header {
+  display: flex; align-items: center; gap: 16px;
+  margin-bottom: 36px; padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.section-num {
+  font-family: var(--mono); font-size: 11px; font-weight: 500;
+  color: var(--muted); letter-spacing: 1px;
+}
+.section-title {
+  font-size: 24px; font-weight: 700; letter-spacing: -0.5px;
+  color: var(--text);
+}
+.section-sub {
+  margin-bottom: 24px; font-size: 22px; font-weight: 600;
+  letter-spacing: -0.3px; color: var(--text);
+}
+
+/* ── LAYER CARDS ── */
+.layers-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+}
+.layer-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.2s, transform 0.2s;
+}
+.layer-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border2);
+}
+.layer-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 3px;
+}
+.lc0::before { background: var(--l0); }
+.lc1::before { background: var(--l1); }
+.lc2::before { background: var(--l2); }
+.lc3::before { background: var(--l3); }
+.lc4::before { background: var(--l4); }
+.lc5::before { background: var(--l5); }
+.lc6::before { background: var(--l6); }
+.layer-num {
+  font-family: var(--mono); font-size: 10px; font-weight: 500;
+  letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px;
+}
+.lc0 .layer-num { color: var(--l0); }
+.lc1 .layer-num { color: var(--l1); }
+.lc2 .layer-num { color: var(--l2); }
+.lc3 .layer-num { color: var(--l3); }
+.lc4 .layer-num { color: var(--l4); }
+.lc5 .layer-num { color: var(--l5); }
+.lc6 .layer-num { color: var(--l6); }
+.layer-name { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 10px; }
+.layer-desc { font-size: 13px; color: var(--muted); line-height: 1.7; margin-bottom: 16px; }
+.layer-files { display: flex; flex-direction: column; gap: 4px; }
+.file-item {
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--mono); font-size: 11px; color: var(--muted);
+  padding: 4px 8px; border-radius: 4px; background: var(--surface2);
+}
+.file-item .fi-name { color: var(--text); font-weight: 500; }
+
+/* ── FLOW DIAGRAM ── */
+.flow-diagram {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 40px;
+  margin-bottom: 32px;
+  overflow-x: auto;
+}
+.flow-row {
+  display: flex; align-items: center; gap: 0;
+  margin-bottom: 0;
+}
+.flow-box {
+  flex: 1;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 18px;
+  text-align: center;
+  position: relative;
+}
+.flow-box-title {
+  font-size: 11px; font-weight: 700; font-family: var(--mono);
+  letter-spacing: 1px; text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.flow-box-sub {
+  font-size: 11px; color: var(--muted);
+}
+.fb0 { border-color: var(--l0); background: var(--l0d); }
+.fb0 .flow-box-title { color: var(--l0); }
+.fb1 { border-color: var(--l1); background: var(--l1d); }
+.fb1 .flow-box-title { color: var(--l1); }
+.fb2 { border-color: var(--l2); background: var(--l2d); }
+.fb2 .flow-box-title { color: var(--l2); }
+.fb3 { border-color: var(--l3); background: var(--l3d); }
+.fb3 .flow-box-title { color: var(--l3); }
+.fb4 { border-color: var(--l4); background: var(--l4d); }
+.fb4 .flow-box-title { color: var(--l4); }
+.fb5 { border-color: var(--l5); background: var(--l5d); }
+.fb5 .flow-box-title { color: var(--l5); }
+.fb6 { border-color: var(--l6); background: var(--l6d); }
+.fb6 .flow-box-title { color: var(--l6); }
+.flow-arrow {
+  width: 36px; min-width: 36px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 18px;
+}
+.flow-down {
+  display: flex; flex-direction: column; align-items: center;
+  margin: 8px 0;
+  color: var(--muted); font-size: 18px;
+}
+
+/* ── VERTICAL PIPELINE ── */
+.pipeline {
+  display: flex; flex-direction: column; gap: 0;
+}
+.pipeline-step {
+  display: flex; align-items: stretch; gap: 0;
+}
+.pipe-connector {
+  width: 40px; display: flex; flex-direction: column; align-items: center;
+}
+.pipe-dot {
+  width: 14px; height: 14px; border-radius: 50%;
+  flex-shrink: 0; margin-top: 18px;
+  border: 2px solid;
+}
+.pipe-line { flex: 1; width: 2px; margin: 0 auto; background: var(--border); }
+.pipeline-step:last-child .pipe-line { display: none; }
+.pipe-card {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 20px;
+  margin-bottom: 12px;
+}
+.pipe-card-title {
+  font-size: 13px; font-weight: 600; color: var(--text);
+  margin-bottom: 4px;
+}
+.pipe-card-detail { font-size: 12px; color: var(--muted); }
+.pipe-tag {
+  display: inline-block; font-family: var(--mono); font-size: 10px;
+  padding: 2px 8px; border-radius: 4px; margin-top: 6px; font-weight: 500;
+}
+
+/* ── CODE BLOCK ── */
+.code-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 16px 0;
+}
+.code-header {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--surface2);
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.code-lang {
+  font-family: var(--mono); font-size: 11px; color: var(--muted);
+  font-weight: 500; letter-spacing: 1px; text-transform: uppercase;
+}
+.code-dots { display: flex; gap: 6px; }
+.code-dot { width: 10px; height: 10px; border-radius: 50%; }
+.cd-r { background: #f85149; } .cd-y { background: #e3b341; } .cd-g { background: #3fb950; }
+.code-body {
+  padding: 20px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.8;
+  overflow-x: auto;
+  white-space: pre;
+}
+.ck { color: #ff7b72; }   /* keyword */
+.cc { color: #d2a8ff; }   /* class/type */
+.cs { color: #a5d6ff; }   /* string */
+.cm { color: #7d8590; }   /* comment */
+.cf { color: #ffa657; }   /* function */
+.cn { color: #79c0ff; }   /* name/var */
+.co { color: #3fb950; }   /* operator / special */
+
+/* ── INFO CARDS ── */
+.info-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+.info-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+}
+.info-card-label {
+  font-family: var(--mono); font-size: 10px; font-weight: 500;
+  letter-spacing: 2px; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 8px;
+}
+.info-card-value {
+  font-size: 28px; font-weight: 700; color: var(--text);
+  letter-spacing: -1px;
+}
+.info-card-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+/* ── TABLE ── */
+table {
+  width: 100%; border-collapse: collapse; margin: 16px 0;
+}
+th {
+  background: var(--surface2); text-align: left;
+  font-family: var(--mono); font-size: 11px; font-weight: 500;
+  letter-spacing: 1px; text-transform: uppercase;
+  color: var(--muted); padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+}
+td {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px; color: var(--text);
+}
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--surface); }
+.td-code { font-family: var(--mono); font-size: 11px; }
+.td-green { color: var(--green); font-weight: 600; }
+.td-yellow { color: var(--l5); font-weight: 600; }
+.td-red { color: var(--red); font-weight: 600; }
+.td-blue { color: var(--l0); font-weight: 600; }
+
+/* ── STATUS BADGES ── */
+.badge {
+  display: inline-block; font-family: var(--mono); font-size: 10px;
+  font-weight: 500; padding: 2px 8px; border-radius: 4px; letter-spacing: 0.5px;
+}
+.badge-green { background: rgba(63,185,80,0.15); color: var(--green); border: 1px solid rgba(63,185,80,0.3); }
+.badge-yellow { background: rgba(250,204,21,0.15); color: var(--l5); border: 1px solid rgba(250,204,21,0.3); }
+.badge-blue { background: var(--l0d); color: var(--l0); border: 1px solid rgba(56,189,248,0.3); }
+.badge-purple { background: var(--l1d); color: var(--l1); border: 1px solid rgba(167,139,250,0.3); }
+.badge-orange { background: var(--l3d); color: var(--l3); border: 1px solid rgba(251,146,60,0.3); }
+
+/* ── CALLOUT ── */
+.callout {
+  display: flex; gap: 14px; align-items: flex-start;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid;
+  border-radius: 10px;
+  padding: 16px 20px;
+  margin: 20px 0;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.callout-info { border-left-color: var(--l0); }
+.callout-warn { border-left-color: var(--l5); }
+.callout-note { border-left-color: var(--l1); }
+.callout-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+.callout-text { color: var(--muted); }
+.callout-text strong { color: var(--text); }
+
+/* ── SKILLS GRID ── */
+.skills-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.skill-row {
+  display: flex; align-items: flex-start; gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+.skill-icon {
+  width: 32px; height: 32px; border-radius: 6px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+}
+.skill-name { font-family: var(--mono); font-size: 12px; font-weight: 500; color: var(--text); }
+.skill-desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+/* ── HOOK TIMELINE ── */
+.hook-timeline { display: flex; flex-direction: column; gap: 0; }
+.hook-phase {
+  display: flex; gap: 20px; align-items: stretch;
+}
+.hook-phase-connector { display: flex; flex-direction: column; align-items: center; width: 32px; }
+.hook-phase-dot {
+  width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0;
+  border: 2px solid; margin-top: 20px;
+}
+.hook-phase-line { flex: 1; width: 2px; background: var(--border); margin: 4px auto; }
+.hook-phase:last-child .hook-phase-line { display: none; }
+.hook-body {
+  flex: 1; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 16px 20px; margin-bottom: 12px;
+}
+.hook-phase-label {
+  font-family: var(--mono); font-size: 11px; font-weight: 700;
+  letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px;
+}
+.hook-items { display: flex; flex-direction: column; gap: 6px; }
+.hook-item {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; color: var(--muted);
+}
+.hook-item .priority {
+  font-family: var(--mono); font-size: 10px;
+  background: var(--surface2); border-radius: 3px;
+  padding: 1px 5px; color: var(--muted);
+}
+
+/* ── API TABLE ── */
+.api-endpoint {
+  display: flex; align-items: flex-start; gap: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 8px;
+}
+.api-method {
+  font-family: var(--mono); font-size: 11px; font-weight: 700;
+  padding: 3px 8px; border-radius: 4px; flex-shrink: 0;
+  min-width: 48px; text-align: center;
+}
+.method-get { background: rgba(52,211,153,0.15); color: var(--l2); border: 1px solid rgba(52,211,153,0.3); }
+.method-post { background: rgba(56,189,248,0.15); color: var(--l0); border: 1px solid rgba(56,189,248,0.3); }
+.api-path { font-family: var(--mono); font-size: 12px; color: var(--text); font-weight: 500; }
+.api-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+/* ── CONFIG TABLE ── */
+.config-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.config-group {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+}
+.config-group-title {
+  font-family: var(--mono); font-size: 11px; font-weight: 700;
+  letter-spacing: 1px; text-transform: uppercase; padding: 10px 16px;
+  background: var(--surface2); border-bottom: 1px solid var(--border);
+  color: var(--muted);
+}
+.config-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 9px 16px; border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.config-item:last-child { border-bottom: none; }
+.config-key { font-family: var(--mono); color: var(--l3); }
+.config-val { font-family: var(--mono); color: var(--muted); font-size: 11px; }
+
+/* ── STATUS TABLE ── */
+.status-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.status-item {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 12px 14px;
+}
+.status-icon { font-size: 18px; flex-shrink: 0; }
+.status-label { font-size: 13px; font-weight: 500; color: var(--text); }
+.status-note { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+/* ── FOOTER ── */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 32px 40px;
+  display: flex; align-items: center; justify-content: space-between;
+  max-width: 1100px; margin: 0 auto;
+}
+.footer-left { font-size: 12px; color: var(--muted); }
+.footer-right { display: flex; gap: 12px; }
+.footer-tag {
+  font-family: var(--mono); font-size: 10px; font-weight: 500;
+  letter-spacing: 1px; color: var(--muted); text-transform: uppercase;
+}
+
+@media (max-width: 900px) {
+  .hero { grid-template-columns: 1fr; padding: 60px 24px 40px; }
+  .hero-visual { display: none; }
+  .layers-grid, .info-grid, .config-grid, .skills-grid, .status-grid { grid-template-columns: 1fr; }
+  .main { padding: 0 24px 80px; }
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-brand">
+    <div class="nav-logo">A</div>
+    <span class="nav-title">Agentic System</span>
+    <span class="nav-badge">PHASE 1</span>
+  </div>
+  <div class="nav-links">
+    <a href="#overview">Overview</a>
+    <a href="#architecture">Architecture</a>
+    <a href="#flow">Data Flow</a>
+    <a href="#skills">Skills</a>
+    <a href="#hooks">Hooks</a>
+    <a href="#api">API</a>
+    <a href="#config">Config</a>
+    <a href="#status">Status</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div>
+    <div class="hero-kicker">Phase 1 — Technical Reference Document</div>
+    <h1 class="hero-title">7-Layer Agentic<br><span>AI System</span></h1>
+    <p class="hero-desc">A complete, production-grade implementation of a multi-layer agentic AI architecture. Supports Anthropic Claude, OpenAI GPT-4, and Ollama. Includes built-in skills, governance, observability, and MCP integration.</p>
+    <div class="hero-meta">
+      <div class="meta-chip"><span class="dot"></span>Phase 1 Complete</div>
+      <div class="meta-chip">Python 3.10+</div>
+      <div class="meta-chip">FastAPI + Async</div>
+      <div class="meta-chip">MCP Ready</div>
+    </div>
+  </div>
+  <div class="hero-visual">
+<span class="comment"># 7-Layer Architecture Stack</span>
+
+<span class="hl0">Layer 0</span>  →  Interface       <span class="comment"># REST · CLI · MCP</span>
+    ↓
+<span class="hl1">Layer 1</span>  →  Orchestration    <span class="comment"># Plan · Route · Feedback</span>
+    ↓
+<span class="hl2">Layer 2</span>  →  Agent Runtime     <span class="comment"># 4 archetypes</span>
+    ↓
+<span class="hl3">Layer 3</span>  →  Skills & Tools    <span class="comment"># 15+ registered skills</span>
+    ↓
+<span class="hl4">Layer 4</span>  →  Hook System       <span class="comment"># pre·mid·post·error</span>
+    ↓
+<span class="hl5">Layer 5</span>  →  Observability     <span class="comment"># traces·metrics·policy</span>
+    ↓
+<span class="hl6">Layer 6</span>  →  Infrastructure    <span class="comment"># LLM · MCP · Cache</span>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- OVERVIEW METRICS -->
+  <div class="section" id="overview">
+    <div class="section-header">
+      <span class="section-num">01</span>
+      <h2 class="section-title">Phase 1 Overview</h2>
+    </div>
+
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="info-card-label">Layers Implemented</div>
+        <div class="info-card-value">7</div>
+        <div class="info-card-sub">All layers functional with mock fallbacks</div>
+      </div>
+      <div class="info-card">
+        <div class="info-card-label">Registered Skills</div>
+        <div class="info-card-value">15+</div>
+        <div class="info-card-sub">Built-in + GitHub + Jira + Slack + .NET + MCP</div>
+      </div>
+      <div class="info-card">
+        <div class="info-card-label">Agent Archetypes</div>
+        <div class="info-card-value">4</div>
+        <div class="info-card-sub">Autonomous, Assistant, Pipeline, Event-Driven</div>
+      </div>
+      <div class="info-card">
+        <div class="info-card-label">Hook Phases</div>
+        <div class="info-card-value">4</div>
+        <div class="info-card-sub">Pre, Mid, Post, Error lifecycle hooks</div>
+      </div>
+      <div class="info-card">
+        <div class="info-card-label">LLM Providers</div>
+        <div class="info-card-value">3</div>
+        <div class="info-card-sub">Anthropic, OpenAI, Ollama — swappable via config</div>
+      </div>
+      <div class="info-card">
+        <div class="info-card-label">MCP Integration</div>
+        <div class="info-card-value">Bi-dir</div>
+        <div class="info-card-sub">Client (connects to MCP) + Server (exposes via MCP)</div>
+      </div>
+    </div>
+
+    <div class="callout callout-info">
+      <div class="callout-icon">ℹ️</div>
+      <div class="callout-text"><strong>Demo Mode:</strong> All external integrations (GitHub, Jira, Slack, Redis) have realistic mock fallbacks. The system runs fully end-to-end without any API keys configured. Set real keys in <code>config/.env</code> to activate live integrations.</div>
+    </div>
+  </div>
+
+  <!-- ARCHITECTURE -->
+  <div class="section" id="architecture">
+    <div class="section-header">
+      <span class="section-num">02</span>
+      <h2 class="section-title">Architecture — All 7 Layers</h2>
+    </div>
+
+    <div class="layers-grid">
+
+      <!-- L0 -->
+      <div class="layer-card lc0">
+        <div class="layer-num">Layer 0</div>
+        <div class="layer-name">Developer Interface</div>
+        <div class="layer-desc">The external surface. Accepts goals via REST API, CLI commands, or as an MCP server that other AI tools can call. Handles CORS, request validation, background task queuing, and webhook event ingestion.</div>
+        <div class="layer-files">
+          <div class="file-item"><span>📄</span><span class="fi-name">api.py</span> — FastAPI REST server (POST /run, tasks, webhooks)</div>
+          <div class="file-item"><span>📄</span><span class="fi-name">cli.py</span> — Typer CLI for terminal usage</div>
+          <div class="file-item"><span>📄</span><span class="fi-name">mcp_server.py</span> — Exposes system as an MCP server</div>
+        </div>
+      </div>
+
+      <!-- L1 -->
+      <div class="layer-card lc1">
+        <div class="layer-num">Layer 1</div>
+        <div class="layer-name">Orchestration Engine</div>
+        <div class="layer-desc">The decision brain. Contains Planner (LLM-based goal decomposition via CoT), TaskRouter (maps plan to agent archetype), ContextManager (session state), and FeedbackLoop (quality scoring with automatic retry).</div>
+        <div class="layer-files">
+          <div class="file-item"><span>📄</span><span class="fi-name">orchestrator.py</span> — Planner + Router + Context + Feedback + Orchestrator</div>
+        </div>
+      </div>
+
+      <!-- L2 -->
+      <div class="layer-card lc2">
+        <div class="layer-num">Layer 2</div>
+        <div class="layer-name">Agent Runtime</div>
+        <div class="layer-desc">Four specialised agent archetypes extending a common BaseAgent. Each runs the ReAct agentic loop (reason → tool-call → observe → repeat) and auto-invokes the Layer 4 hook lifecycle.</div>
+        <div class="layer-files">
+          <div class="file-item"><span>📄</span><span class="fi-name">base_agent.py</span> — BaseAgent + all 4 archetypes in one module</div>
+        </div>
+      </div>
+
+      <!-- L3 -->
+      <div class="layer-card lc3">
+        <div class="layer-num">Layer 3</div>
+        <div class="layer-name">Skills & Tools</div>
+        <div class="layer-desc">All agent capabilities are expressed as skills. The @skill decorator auto-generates JSON tool schemas from Python type hints. Skills are invoked by the LLM via tool_use blocks in the agentic loop.</div>
+        <div class="layer-files">
+          <div class="file-item"><span>📄</span><span class="fi-name">registry.py</span> — SkillRegistry + @skill decorator + schema builder</div>
+          <div class="file-item"><span>📄</span><span class="fi-name">builtin_skills.py</span> — File I/O, web search, code execution, summarisation</div>
+          <div class="file-item"><span>📄</span><span class="fi-name">custom_skills.py</span> — GitHub, Jira, Slack connectors</div>
+          <div class="file-item"><span>📄</span><span class="fi-name">dotnet_skills.py</span> — 10-step .NET Clean Architecture generator</div>
+          <div class="file-item"><span>📄</span><span class="fi-name">mcp_skills.py</span> — MCP tool → skill bridge</div>
+        </div>
+      </div>
+
+      <!-- L4 -->
+      <div class="layer-card lc4">
+        <div class="layer-num">Layer 4</div>
+        <div class="layer-name">Hook System</div>
+        <div class="layer-desc">Declarative lifecycle hooks using the @hook decorator. Hooks run in priority order at pre/mid/post/error phases. Enables cross-cutting concerns (auth, rate-limiting, audit) without modifying agent code.</div>
+        <div class="layer-files">
+          <div class="file-item"><span>📄</span><span class="fi-name">hook_engine.py</span> — HookEngine + @hook decorator + all default hooks</div>
+        </div>
+      </div>
+
+      <!-- L5 -->
+      <div class="layer-card lc5">
+        <div class="layer-num">Layer 5</div>
+        <div class="layer-name">Observability</div>
+        <div class="layer-desc">Full run telemetry: every LLM call, tool invocation, and hook execution generates a span. MetricsCollector tracks tokens, cost, latency, and success rate per run. PolicyEngine enforces PII redaction, cost caps, and safety filters.</div>
+        <div class="layer-files">
+          <div class="file-item"><span>📄</span><span class="fi-name">tracer.py</span> — Tracer (spans) + MetricsCollector (cost/tokens/latency)</div>
+          <div class="file-item"><span>📄</span><span class="fi-name">policy_engine.py</span> — PolicyEngine + EvalHarness regression suite</div>
+        </div>
+      </div>
+
+      <!-- L6 full width -->
+      <div class="layer-card lc6" style="grid-column: 1 / -1;">
+        <div class="layer-num">Layer 6</div>
+        <div class="layer-name">Infrastructure</div>
+        <div class="layer-desc">The foundational plumbing. LLM provider abstraction (swap Claude/GPT-4/Ollama via one config key, zero agent changes). MCP client manager that connects to external MCP servers and exposes their tools as skills. Redis cache with in-memory fallback.</div>
+        <div class="layer-files" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;">
+          <div class="file-item"><span>📄</span><span class="fi-name">llm_provider.py</span> — Anthropic + OpenAI + Ollama + mock fallback</div>
+          <div class="file-item"><span>📄</span><span class="fi-name">mcp_client.py</span> — MCPClientManager (stdio + HTTP/SSE transports)</div>
+          <div class="file-item"><span>📄</span><span class="fi-name">cache.py</span> — Redis cache with in-memory fallback</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DATA FLOW -->
+  <div class="section" id="flow">
+    <div class="section-header">
+      <span class="section-num">03</span>
+      <h2 class="section-title">End-to-End Data Flow</h2>
+    </div>
+
+    <h3 class="section-sub">Primary Use Case: Autonomous Code Review</h3>
+
+    <div class="flow-diagram">
+      <div class="flow-row">
+        <div class="flow-box fb0">
+          <div class="flow-box-title">L0 — Interface</div>
+          <div class="flow-box-sub">POST /api/v1/run<br>{goal, user_id, roles}</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box fb1">
+          <div class="flow-box-title">L1 — Planner</div>
+          <div class="flow-box-sub">LLM → CoT decomposition<br>→ TaskPlan JSON</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box fb1">
+          <div class="flow-box-title">L1 — Router</div>
+          <div class="flow-box-sub">agent_type: "autonomous"<br>→ AutonomousAgent</div>
+        </div>
+      </div>
+      <div class="flow-down">↓</div>
+      <div class="flow-row">
+        <div class="flow-box fb4">
+          <div class="flow-box-title">L4 — Pre-Hooks</div>
+          <div class="flow-box-sub">auth_check · rate_limit<br>policy_engine · org_policy</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box fb4">
+          <div class="flow-box-title">L4 — Mid-Hooks</div>
+          <div class="flow-box-sub">context_enrichment<br>(org metadata inject)</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box fb2">
+          <div class="flow-box-title">L2 — Agentic Loop</div>
+          <div class="flow-box-sub">ReAct: reason → tool-call<br>→ observe (max 10 iters)</div>
+        </div>
+      </div>
+      <div class="flow-down">↓</div>
+      <div class="flow-row">
+        <div class="flow-box fb3">
+          <div class="flow-box-title">L3 — github_get_pr</div>
+          <div class="flow-box-sub">Fetch PR diff &amp; metadata<br>from GitHub API</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box fb3">
+          <div class="flow-box-title">L3 — summarise_text</div>
+          <div class="flow-box-sub">Extractive bullet-point<br>summary of PR diff</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box fb2">
+          <div class="flow-box-title">L2 — LLM Final Turn</div>
+          <div class="flow-box-sub">end_turn → review text<br>with verdict</div>
+        </div>
+      </div>
+      <div class="flow-down">↓</div>
+      <div class="flow-row">
+        <div class="flow-box fb4">
+          <div class="flow-box-title">L4 — Post-Hooks</div>
+          <div class="flow-box-sub">audit_log · slack_notification</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box fb5">
+          <div class="flow-box-title">L5 — Metrics</div>
+          <div class="flow-box-sub">tokens · cost · latency<br>trace spans recorded</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box fb0">
+          <div class="flow-box-title">L0 — Response</div>
+          <div class="flow-box-sub">{result, session_id,<br>agent_type, eval_score}</div>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="section-sub" style="margin-top: 40px;">Fan-Out: Concurrent Goal Execution</h3>
+    <div class="callout callout-note">
+      <div class="callout-icon">🌐</div>
+      <div class="callout-text"><strong>Fan-Out Pattern:</strong> <code>Orchestrator.fan_out(goals)</code> dispatches multiple goals concurrently using <code>asyncio.gather()</code>. Each goal gets its own independent Planner → Router → Agent execution path. Results are collected and returned together. This enables parallel workloads with no agent-level changes.</div>
+    </div>
+
+    <h3 class="section-sub" style="margin-top: 32px;">Pipeline Agent: DAG Execution</h3>
+    <div class="pipeline">
+      <div class="pipeline-step">
+        <div class="pipe-connector">
+          <div class="pipe-dot" style="border-color: var(--l3); background: var(--l3d);"></div>
+          <div class="pipe-line"></div>
+        </div>
+        <div class="pipe-card">
+          <div class="pipe-card-title">Step 1 — github_get_pr</div>
+          <div class="pipe-card-detail">Fetch PR #42 from acme/api-service. No dependencies.</div>
+          <span class="pipe-tag" style="background: var(--l3d); color: var(--l3); border: 1px solid rgba(251,146,60,0.3);">depends_on: []</span>
+        </div>
+      </div>
+      <div class="pipeline-step">
+        <div class="pipe-connector">
+          <div class="pipe-dot" style="border-color: var(--l3); background: var(--l3d);"></div>
+          <div class="pipe-line"></div>
+        </div>
+        <div class="pipe-card">
+          <div class="pipe-card-title">Step 2 — summarise_text</div>
+          <div class="pipe-card-detail">Summarise output of fetch_pr into key bullet points. Waits for Step 1 via topological sort.</div>
+          <span class="pipe-tag" style="background: var(--l3d); color: var(--l3); border: 1px solid rgba(251,146,60,0.3);">depends_on: [fetch_pr]</span>
+        </div>
+      </div>
+      <div class="pipeline-step">
+        <div class="pipe-connector">
+          <div class="pipe-dot" style="border-color: var(--l3); background: var(--l3d);"></div>
+        </div>
+        <div class="pipe-card">
+          <div class="pipe-card-title">Step 3 — jira_create_ticket</div>
+          <div class="pipe-card-detail">Create a Jira task using the summary as description. Waits for Step 2.</div>
+          <span class="pipe-tag" style="background: var(--l3d); color: var(--l3); border: 1px solid rgba(251,146,60,0.3);">depends_on: [summarise]</span>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="section-sub" style="margin-top: 40px;">Agentic Loop (ReAct) — Internal Detail</h3>
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">Python — _agentic_loop() in base_agent.py</span>
+        <div class="code-dots"><div class="code-dot cd-r"></div><div class="code-dot cd-y"></div><div class="code-dot cd-g"></div></div>
+      </div>
+      <div class="code-body"><span class="ck">for</span> iteration <span class="ck">in</span> <span class="cf">range</span>(<span class="cn">MAX_ITERATIONS</span>):          <span class="cm"># max 10 iterations</span>
+    response = <span class="ck">await</span> llm.<span class="cf">complete</span>(messages, tools)   <span class="cm"># LLM reasons</span>
+    metrics.llm_calls += <span class="cs">1</span>
+
+    <span class="ck">if</span> response.stop_reason == <span class="cs">"end_turn"</span>:          <span class="cm"># done — return</span>
+        <span class="ck">return</span> response.content
+
+    <span class="cm"># Process tool calls from LLM</span>
+    <span class="ck">for</span> tc <span class="ck">in</span> response.tool_calls:
+        result = <span class="ck">await</span> skill_registry.<span class="cf">invoke</span>(tc.name, tc.arguments)
+
+    <span class="cm"># Feed tool results back — LLM observes & reasons again</span>
+    messages.<span class="cf">append</span>(LLMMessage(role=<span class="cs">"user"</span>, content=tool_results))</div>
+    </div>
+
+    <h3 class="section-sub" style="margin-top: 40px;">Feedback Loop — Quality Assurance</h3>
+    <div class="callout callout-note">
+      <div class="callout-icon">🔁</div>
+      <div class="callout-text"><strong>FeedbackLoop:</strong> When <code>use_feedback_loop=True</code>, the Orchestrator scores the agent output 0.0–1.0 using a secondary LLM call. If score &lt; 0.7, the agent is retried (up to 2 times) with an augmented prompt indicating the score and asking for improvement. Minimum threshold and max retries are configurable.</div>
+    </div>
+  </div>
+
+  <!-- AGENT ARCHETYPES -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-num">04</span>
+      <h2 class="section-title">Agent Archetypes</h2>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Archetype</th>
+          <th>Class</th>
+          <th>Use Case</th>
+          <th>Key Mechanism</th>
+          <th>History</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Autonomous</strong></td>
+          <td class="td-code td-blue">AutonomousAgent</td>
+          <td>Code review, deployments, analysis, file ops</td>
+          <td>Full ReAct loop · uses all available skills</td>
+          <td>Per-run only</td>
+        </tr>
+        <tr>
+          <td><strong>Assistant</strong></td>
+          <td class="td-code td-blue">AssistantAgent</td>
+          <td>Interactive Q&amp;A, explanations, chat</td>
+          <td>ReAct loop · maintains _history across turns</td>
+          <td>Cross-turn persistent</td>
+        </tr>
+        <tr>
+          <td><strong>Pipeline</strong></td>
+          <td class="td-code td-blue">PipelineAgent</td>
+          <td>Deterministic multi-step workflows (ETL, CI)</td>
+          <td>Topological DAG · concurrent independent steps</td>
+          <td>Step result dict</td>
+        </tr>
+        <tr>
+          <td><strong>Event-Driven</strong></td>
+          <td class="td-code td-blue">EventDrivenAgent</td>
+          <td>Reactive to PR events, alerts, cron, webhooks</td>
+          <td>matches() predicate · ReAct loop on event match</td>
+          <td>Per-event only</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SKILLS CATALOG -->
+  <div class="section" id="skills">
+    <div class="section-header">
+      <span class="section-num">05</span>
+      <h2 class="section-title">Skills Catalog (Phase 1)</h2>
+    </div>
+
+    <div class="callout callout-info">
+      <div class="callout-icon">🔧</div>
+      <div class="callout-text"><strong>@skill decorator:</strong> Any Python function decorated with <code>@skill(name, description)</code> is automatically registered and its JSON tool schema is generated from Python type annotations. The LLM calls skills via <code>tool_use</code> blocks and receives the return value as a <code>tool_result</code>.</div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Skill Name</th>
+          <th>Module</th>
+          <th>Real / Mock</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="td-code">read_file</td>
+          <td>builtin_skills</td>
+          <td><span class="badge badge-green">REAL</span></td>
+          <td>Read file from filesystem</td>
+        </tr>
+        <tr>
+          <td class="td-code">write_file</td>
+          <td>builtin_skills</td>
+          <td><span class="badge badge-green">REAL</span></td>
+          <td>Write content to a file, creates directories</td>
+        </tr>
+        <tr>
+          <td class="td-code">web_search</td>
+          <td>builtin_skills</td>
+          <td><span class="badge badge-yellow">MOCK</span></td>
+          <td>Web search (replace with Brave/Serper API)</td>
+        </tr>
+        <tr>
+          <td class="td-code">execute_python</td>
+          <td>builtin_skills</td>
+          <td><span class="badge badge-green">REAL</span></td>
+          <td>Sandboxed subprocess Python execution (10s timeout)</td>
+        </tr>
+        <tr>
+          <td class="td-code">summarise_text</td>
+          <td>builtin_skills</td>
+          <td><span class="badge badge-green">REAL</span></td>
+          <td>Extractive bullet-point summarisation</td>
+        </tr>
+        <tr>
+          <td class="td-code">github_get_pr</td>
+          <td>custom_skills</td>
+          <td><span class="badge badge-blue">HYBRID</span></td>
+          <td>Fetch PR diff &amp; metadata — real if GITHUB_TOKEN set</td>
+        </tr>
+        <tr>
+          <td class="td-code">github_post_review</td>
+          <td>custom_skills</td>
+          <td><span class="badge badge-blue">HYBRID</span></td>
+          <td>Post APPROVE / REQUEST_CHANGES / COMMENT review</td>
+        </tr>
+        <tr>
+          <td class="td-code">jira_get_ticket</td>
+          <td>custom_skills</td>
+          <td><span class="badge badge-blue">HYBRID</span></td>
+          <td>Fetch Jira ticket by key — real if JIRA_TOKEN set</td>
+        </tr>
+        <tr>
+          <td class="td-code">jira_create_ticket</td>
+          <td>custom_skills</td>
+          <td><span class="badge badge-blue">HYBRID</span></td>
+          <td>Create Jira ticket in a project</td>
+        </tr>
+        <tr>
+          <td class="td-code">slack_send_message</td>
+          <td>custom_skills</td>
+          <td><span class="badge badge-blue">HYBRID</span></td>
+          <td>Post message to Slack channel</td>
+        </tr>
+        <tr>
+          <td class="td-code">analyze_dotnet_requirements</td>
+          <td>dotnet_skills</td>
+          <td><span class="badge badge-green">REAL</span></td>
+          <td>Parse .NET requirements → structured spec JSON</td>
+        </tr>
+        <tr>
+          <td class="td-code">plan_dotnet_architecture</td>
+          <td>dotnet_skills</td>
+          <td><span class="badge badge-green">REAL</span></td>
+          <td>Generate project plan with NuGet packages &amp; layers</td>
+        </tr>
+        <tr>
+          <td class="td-code">generate_solution_files</td>
+          <td>dotnet_skills</td>
+          <td><span class="badge badge-green">REAL</span></td>
+          <td>Generate .sln + .csproj file content</td>
+        </tr>
+        <tr>
+          <td class="td-code">write_solution_to_disk</td>
+          <td>dotnet_skills</td>
+          <td><span class="badge badge-green">REAL</span></td>
+          <td>Write all generated .NET files to output directory</td>
+        </tr>
+        <tr>
+          <td class="td-code">mcp__&lt;server&gt;__&lt;tool&gt;</td>
+          <td>mcp_skills</td>
+          <td><span class="badge badge-purple">MCP</span></td>
+          <td>Auto-registered from connected MCP servers at runtime</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- HOOKS -->
+  <div class="section" id="hooks">
+    <div class="section-header">
+      <span class="section-num">06</span>
+      <h2 class="section-title">Hook System — Lifecycle</h2>
+    </div>
+
+    <div class="hook-timeline">
+
+      <div class="hook-phase">
+        <div class="hook-phase-connector">
+          <div class="hook-phase-dot" style="border-color: var(--l4); background: var(--l4d);"></div>
+          <div class="hook-phase-line"></div>
+        </div>
+        <div class="hook-body">
+          <div class="hook-phase-label" style="color: var(--l4);">Pre-Phase — Before Execution</div>
+          <div class="hook-items">
+            <div class="hook-item"><span class="priority">P10</span> <strong>auth_check</strong> — Rejects anonymous users (user_id = "anonymous")</div>
+            <div class="hook-item"><span class="priority">P20</span> <strong>enforce_org_policy</strong> — Checks LEAD role for private repo reviews [scoped to "code-review" agent]</div>
+            <div class="hook-item"><span class="priority">P30</span> <strong>rate_limit_check</strong> — In-memory rate limiter (Redis in production)</div>
+            <div class="hook-item"><span class="priority">P40</span> <strong>policy_engine_check</strong> — PII redaction, cost caps, content safety blocklist</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hook-phase">
+        <div class="hook-phase-connector">
+          <div class="hook-phase-dot" style="border-color: var(--l0); background: var(--l0d);"></div>
+          <div class="hook-phase-line"></div>
+        </div>
+        <div class="hook-body">
+          <div class="hook-phase-label" style="color: var(--l0);">Mid-Phase — Context Enrichment</div>
+          <div class="hook-items">
+            <div class="hook-item"><span class="priority">P50</span> <strong>context_enrichment</strong> — Injects org metadata (org name, timestamps) into ctx.metadata</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hook-phase">
+        <div class="hook-phase-connector">
+          <div class="hook-phase-dot" style="border-color: var(--l2); background: var(--l2d);"></div>
+          <div class="hook-phase-line"></div>
+        </div>
+        <div class="hook-body">
+          <div class="hook-phase-label" style="color: var(--l2);">Post-Phase — After Execution</div>
+          <div class="hook-items">
+            <div class="hook-item"><span class="priority">P10</span> <strong>audit_log</strong> — Writes structured log entry {run_id, agent_id, user_id, timestamp, success}</div>
+            <div class="hook-item"><span class="priority">P20</span> <strong>slack_notification</strong> — Sends Slack alert for "code-review" and "deployment" agents</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hook-phase">
+        <div class="hook-phase-connector">
+          <div class="hook-phase-dot" style="border-color: var(--red); background: rgba(248,81,73,0.1);"></div>
+        </div>
+        <div class="hook-body">
+          <div class="hook-phase-label" style="color: var(--red);">Error-Phase — Failure Handling</div>
+          <div class="hook-items">
+            <div class="hook-item"><span class="priority">P10</span> <strong>exponential_backoff_retry</strong> — Logs error, calculates 2^retry_count delay, signals re-queue</div>
+            <div class="hook-item"><span class="priority">P20</span> <strong>dlq_route</strong> — Routes permanently failed tasks to dead-letter queue (Postgres/SQS in prod)</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- OBSERVABILITY -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-num">07</span>
+      <h2 class="section-title">Observability — Tracing &amp; Metrics</h2>
+    </div>
+
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="info-card-label">Tracer</div>
+        <div class="info-card-value" style="font-size: 18px; margin: 8px 0;">Span Tree</div>
+        <div class="info-card-sub">agent.run → hooks.pre → hooks.mid → agent.execute → llm.call.N → tool.NAME → hooks.post</div>
+      </div>
+      <div class="info-card">
+        <div class="info-card-label">Metrics Per Run</div>
+        <div class="info-card-value" style="font-size: 18px; margin: 8px 0;">6 Dimensions</div>
+        <div class="info-card-sub">input_tokens · output_tokens · cost_usd · llm_calls · tool_calls · latency_ms</div>
+      </div>
+      <div class="info-card">
+        <div class="info-card-label">Policy Engine</div>
+        <div class="info-card-value" style="font-size: 18px; margin: 8px 0;">4 Guards</div>
+        <div class="info-card-sub">PII redaction (email/phone/card/SSN) · cost cap · token budget · keyword blocklist</div>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr><th>Metric</th><th>Source</th><th>Export Target</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Span duration (ms)</td><td>Tracer.span()</td><td>Jaeger / Datadog / LangFuse (OTel compatible)</td></tr>
+        <tr><td>LLM token usage</td><td>LLMResponse.input/output_tokens</td><td>MetricsCollector → summary()</td></tr>
+        <tr><td>Cost per run (USD)</td><td>LLMResponse.cost_usd</td><td>MetricsCollector → total_cost_usd</td></tr>
+        <tr><td>Tool invocations</td><td>metrics.tool_calls += 1</td><td>MetricsCollector per run</td></tr>
+        <tr><td>Success rate</td><td>metrics.finish(success=bool)</td><td>MetricsCollector.summary()</td></tr>
+        <tr><td>PII events</td><td>PolicyEngine.check()</td><td>Pre-hook log (console → Postgres in prod)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- MCP INTEGRATION -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-num">08</span>
+      <h2 class="section-title">MCP Integration (Bi-Directional)</h2>
+    </div>
+
+    <div class="skills-grid">
+      <div class="skill-row">
+        <div class="skill-icon" style="background: var(--l0d);">🔌</div>
+        <div>
+          <div class="skill-name">MCP CLIENT — Connects TO servers</div>
+          <div class="skill-desc">MCPClientManager connects to stdio (npx) or HTTP/SSE MCP servers at startup. Tools discovered from servers are auto-registered as mcp__&lt;server&gt;__&lt;tool&gt; skills — agents use them identically to built-in skills.</div>
+        </div>
+      </div>
+      <div class="skill-row">
+        <div class="skill-icon" style="background: var(--l2d);">📡</div>
+        <div>
+          <div class="skill-name">MCP SERVER — Exposes AS server</div>
+          <div class="skill-desc">The system exposes itself at GET /mcp/sse. Claude Desktop, Cursor, VS Code Copilot, or other agents can call run_agent, list_skills, get_metrics, generate_dotnet_app as MCP tools.</div>
+        </div>
+      </div>
+      <div class="skill-row">
+        <div class="skill-icon" style="background: var(--l3d);">📁</div>
+        <div>
+          <div class="skill-name">Filesystem MCP Server</div>
+          <div class="skill-desc">Default enabled. Connects via npx @modelcontextprotocol/server-filesystem. Provides file read/write/list skills scoped to MCP_FILESYSTEM_ROOT.</div>
+        </div>
+      </div>
+      <div class="skill-row">
+        <div class="skill-icon" style="background: var(--l1d);">🐙</div>
+        <div>
+          <div class="skill-name">GitHub / Postgres / Slack / Brave</div>
+          <div class="skill-desc">Supported MCP servers — enable in MCP_ENABLED_SERVERS setting. Each adds their full tool suite to skill_registry automatically after connection.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REST API -->
+  <div class="section" id="api">
+    <div class="section-header">
+      <span class="section-num">09</span>
+      <h2 class="section-title">REST API Endpoints (Layer 0)</h2>
+    </div>
+
+    <div class="api-endpoint">
+      <div class="api-method method-get">GET</div>
+      <div>
+        <div class="api-path">/health</div>
+        <div class="api-desc">Returns system health: skill count, MCP server status, task queue size</div>
+      </div>
+    </div>
+    <div class="api-endpoint">
+      <div class="api-method method-post">POST</div>
+      <div>
+        <div class="api-path">/api/v1/run</div>
+        <div class="api-desc">Run an agent synchronously. Body: {goal, user_id, user_roles, session_id, use_feedback_loop}</div>
+      </div>
+    </div>
+    <div class="api-endpoint">
+      <div class="api-method method-post">POST</div>
+      <div>
+        <div class="api-path">/api/v1/tasks</div>
+        <div class="api-desc">Create a background task. Body: {goal, agent_type, schedule, user_id}</div>
+      </div>
+    </div>
+    <div class="api-endpoint">
+      <div class="api-method method-get">GET</div>
+      <div>
+        <div class="api-path">/api/v1/tasks</div>
+        <div class="api-desc">List all tasks with status, result, and timestamps</div>
+      </div>
+    </div>
+    <div class="api-endpoint">
+      <div class="api-method method-post">POST</div>
+      <div>
+        <div class="api-path">/api/v1/webhook</div>
+        <div class="api-desc">Receive external events (PR opened, alert fired). Triggers matching EventDrivenAgents</div>
+      </div>
+    </div>
+    <div class="api-endpoint">
+      <div class="api-method method-post">POST</div>
+      <div>
+        <div class="api-path">/api/v1/mcp/connect</div>
+        <div class="api-desc">Connect a new MCP server on-demand and register its tools. Body: MCPServerConfig</div>
+      </div>
+    </div>
+    <div class="api-endpoint">
+      <div class="api-method method-get">GET</div>
+      <div>
+        <div class="api-path">/api/v1/mcp/servers</div>
+        <div class="api-desc">List all MCP server connections and connection status</div>
+      </div>
+    </div>
+    <div class="api-endpoint">
+      <div class="api-method method-get">GET</div>
+      <div>
+        <div class="api-path">/api/v1/skills</div>
+        <div class="api-desc">List all registered skills with names and descriptions</div>
+      </div>
+    </div>
+    <div class="api-endpoint">
+      <div class="api-method method-get">GET</div>
+      <div>
+        <div class="api-path">/api/v1/metrics</div>
+        <div class="api-desc">Observability summary: total runs, success rate, avg latency, total cost</div>
+      </div>
+    </div>
+    <div class="api-endpoint">
+      <div class="api-method method-get">GET</div>
+      <div>
+        <div class="api-path">/mcp/sse</div>
+        <div class="api-desc">MCP server endpoint — Claude Desktop / Cursor / VS Code can connect here</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIGURATION -->
+  <div class="section" id="config">
+    <div class="section-header">
+      <span class="section-num">10</span>
+      <h2 class="section-title">Configuration Reference</h2>
+    </div>
+
+    <div class="config-grid">
+      <div class="config-group">
+        <div class="config-group-title">LLM Provider</div>
+        <div class="config-item"><span class="config-key">LLM_PROVIDER</span><span class="config-val">anthropic | openai | ollama</span></div>
+        <div class="config-item"><span class="config-key">LLM_MODEL</span><span class="config-val">claude-opus-4-5</span></div>
+        <div class="config-item"><span class="config-key">ANTHROPIC_API_KEY</span><span class="config-val">sk-ant-...</span></div>
+        <div class="config-item"><span class="config-key">OPENAI_API_KEY</span><span class="config-val">sk-...</span></div>
+        <div class="config-item"><span class="config-key">OLLAMA_BASE_URL</span><span class="config-val">http://localhost:11434</span></div>
+      </div>
+      <div class="config-group">
+        <div class="config-group-title">Governance</div>
+        <div class="config-item"><span class="config-key">MAX_COST_PER_RUN_USD</span><span class="config-val">0.50</span></div>
+        <div class="config-item"><span class="config-key">MAX_TOKENS_PER_RUN</span><span class="config-val">100000</span></div>
+        <div class="config-item"><span class="config-key">ENABLE_PII_REDACTION</span><span class="config-val">true</span></div>
+        <div class="config-item"><span class="config-key">KEYCLOAK_URL</span><span class="config-val">http://localhost:8080</span></div>
+        <div class="config-item"><span class="config-key">KEYCLOAK_REALM</span><span class="config-val">agentic</span></div>
+      </div>
+      <div class="config-group">
+        <div class="config-group-title">Connectors</div>
+        <div class="config-item"><span class="config-key">GITHUB_TOKEN</span><span class="config-val">ghp_...</span></div>
+        <div class="config-item"><span class="config-key">JIRA_URL</span><span class="config-val">https://org.atlassian.net</span></div>
+        <div class="config-item"><span class="config-key">JIRA_TOKEN</span><span class="config-val">atl_...</span></div>
+        <div class="config-item"><span class="config-key">SLACK_BOT_TOKEN</span><span class="config-val">xoxb-...</span></div>
+      </div>
+      <div class="config-group">
+        <div class="config-group-title">MCP &amp; Infrastructure</div>
+        <div class="config-item"><span class="config-key">MCP_ENABLED_SERVERS</span><span class="config-val">filesystem</span></div>
+        <div class="config-item"><span class="config-key">MCP_FILESYSTEM_ROOT</span><span class="config-val">/tmp</span></div>
+        <div class="config-item"><span class="config-key">REDIS_URL</span><span class="config-val">redis://localhost:6379</span></div>
+        <div class="config-item"><span class="config-key">POSTGRES_URL</span><span class="config-val">postgresql://user:pass@.../agentdb</span></div>
+        <div class="config-item"><span class="config-key">OTEL_ENDPOINT</span><span class="config-val">http://localhost:4317</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOW TO RUN -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-num">11</span>
+      <h2 class="section-title">Running the System</h2>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">bash — Quick Start</span>
+        <div class="code-dots"><div class="code-dot cd-r"></div><div class="code-dot cd-y"></div><div class="code-dot cd-g"></div></div>
+      </div>
+      <div class="code-body"><span class="cm"># 1. Install dependencies</span>
+<span class="cf">pip</span> install -r requirements.txt
+
+<span class="cm"># 2. Configure environment (optional — runs in demo mode without keys)</span>
+<span class="cf">cp</span> config/.env.example config/.env
+<span class="cm"># Edit config/.env with your API keys</span>
+
+<span class="cm"># 3a. Run the demo (all 4 demos + observability summary)</span>
+<span class="cf">python</span> main.py
+
+<span class="cm"># 3b. Start the REST API server</span>
+<span class="cf">uvicorn</span> src.layer0_interface.api:app --reload --host 0.0.0.0 --port 8000
+<span class="cm"># → API docs at http://localhost:8000/docs</span>
+<span class="cm"># → MCP server at http://localhost:8000/mcp/sse</span>
+
+<span class="cm"># 3c. Run tests</span>
+<span class="cf">python</span> -m pytest tests/ -v
+<span class="cm"># OR</span>
+<span class="cf">python</span> tests/test_all_layers.py
+
+<span class="cm"># 3d. Use CLI</span>
+<span class="cf">python</span> -m src.layer0_interface.cli run <span class="cs">"Review PR #42 in acme/api-service"</span></div>
+    </div>
+  </div>
+
+  <!-- IMPLEMENTATION STATUS -->
+  <div class="section" id="status">
+    <div class="section-header">
+      <span class="section-num">12</span>
+      <h2 class="section-title">Phase 1 — Implementation Status</h2>
+    </div>
+
+    <div class="status-grid">
+      <div class="status-item">
+        <div class="status-icon">✅</div>
+        <div>
+          <div class="status-label">All 7 Layers Functional</div>
+          <div class="status-note">Full pipeline runs end-to-end with mock fallbacks</div>
+        </div>
+      </div>
+      <div class="status-item">
+        <div class="status-icon">✅</div>
+        <div>
+          <div class="status-label">LLM Provider Abstraction</div>
+          <div class="status-note">Anthropic, OpenAI, Ollama — swap via one config key</div>
+        </div>
+      </div>
+      <div class="status-item">
+        <div class="status-icon">✅</div>
+        <div>
+          <div class="status-label">4 Agent Archetypes</div>
+          <div class="status-note">Autonomous, Assistant, Pipeline, Event-Driven</div>
+        </div>
+      </div>
+      <div class="status-item">
+        <div class="status-icon">✅</div>
+        <div>
+          <div class="status-label">MCP Bi-Directional</div>
+          <div class="status-note">Client (consumes MCP) + Server (exposes via MCP)</div>
+        </div>
+      </div>
+      <div class="status-item">
+        <div class="status-icon">✅</div>
+        <div>
+          <div class="status-label">Hook Lifecycle</div>
+          <div class="status-note">Pre/Mid/Post/Error with auth, policy, audit</div>
+        </div>
+      </div>
+      <div class="status-item">
+        <div class="status-icon">✅</div>
+        <div>
+          <div class="status-label">Policy &amp; Governance</div>
+          <div class="status-note">PII redaction, cost caps, content safety</div>
+        </div>
+      </div>
+      <div class="status-item">
+        <div class="status-icon">✅</div>
+        <div>
+          <div class="status-label">Skills Registry</div>
+          <div class="status-note">15+ skills with auto-generated JSON schemas</div>
+        </div>
+      </div>
+      <div class="status-item">
+        <div class="status-icon">✅</div>
+        <div>
+          <div class="status-label">REST API + Tests</div>
+          <div class="status-note">FastAPI + pytest integration tests for all layers</div>
+        </div>
+      </div>
+      <div class="status-item">
+        <div class="status-icon">⚠️</div>
+        <div>
+          <div class="status-label">Redis / Postgres</div>
+          <div class="status-note">In-memory fallback — external infra not required for Phase 1</div>
+        </div>
+      </div>
+      <div class="status-item">
+        <div class="status-icon">⚠️</div>
+        <div>
+          <div class="status-label">OTel Export</div>
+          <div class="status-note">In-process tracer complete — OTLP export wire-up deferred to Phase 2</div>
+        </div>
+      </div>
+      <div class="status-item">
+        <div class="status-icon">⚠️</div>
+        <div>
+          <div class="status-label">Keycloak Auth</div>
+          <div class="status-note">Auth hook present — Keycloak JWT validation deferred to Phase 2</div>
+        </div>
+      </div>
+      <div class="status-item">
+        <div class="status-icon">🔜</div>
+        <div>
+          <div class="status-label">Vector Store / RAG</div>
+          <div class="status-note">Planned Phase 2 — embeddings + semantic retrieval</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<footer>
+  <div class="footer-left">Agentic System — Phase 1 Technical Reference &nbsp;·&nbsp; April 2026</div>
+  <div class="footer-right">
+    <span class="footer-tag">v1.0.0</span>
+    <span class="footer-tag">Python 3.10+</span>
+    <span class="footer-tag">FastAPI</span>
+    <span class="footer-tag">MCP Ready</span>
+  </div>
+</footer>
+
+</body>
+</html>

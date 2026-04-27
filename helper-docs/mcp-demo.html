@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgentOS — MCP + .NET App Generation</title>
+<link href="https://fonts.googleapis.com/css2?family=Cabinet+Grotesk:wght@400;700;800&family=Fira+Code:wght@400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0e1117; --panel:#161b27; --panel2:#1c2333;
+  --border:#252d3d; --border2:#2f3a52;
+  --accent:#6ee7b7; --blue:#60a5fa; --purple:#c084fc;
+  --amber:#fbbf24; --red:#f87171; --pink:#f472b6;
+  --text:#e8edf5; --muted:#5a6580; --muted2:#8892a4;
+  --head:'Cabinet Grotesk',sans-serif; --mono:'Fira Code',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:var(--head);font-size:14px;}
+::-webkit-scrollbar{width:4px;} ::-webkit-scrollbar-thumb{background:var(--border2);}
+
+/* NAV */
+.nav{position:sticky;top:0;z-index:99;height:50px;background:rgba(22,27,39,.95);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 40px;gap:12px;}
+.logo{font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px;}
+.logo-dot{width:20px;height:20px;border-radius:6px;background:linear-gradient(135deg,var(--accent),var(--blue));
+  display:flex;align-items:center;justify-content:center;font-size:10px;color:#000;font-weight:900;}
+.sep{width:1px;height:20px;background:var(--border);}
+.nav-sub{font-size:12px;color:var(--muted2);}
+.nav-links{margin-left:auto;display:flex;gap:4px;}
+.nav-link{padding:5px 12px;border-radius:6px;font-size:12px;font-weight:600;color:var(--muted2);
+  cursor:pointer;transition:.15s;border:none;background:none;font-family:var(--head);}
+.nav-link:hover,.nav-link.active{background:var(--panel2);color:var(--text);}
+
+/* HERO */
+.hero{text-align:center;padding:64px 40px 48px;max-width:700px;margin:0 auto;}
+.hero-tag{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:700;
+  letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin-bottom:16px;
+  padding:5px 14px;border-radius:20px;background:rgba(110,231,183,.08);border:1px solid rgba(110,231,183,.2);}
+.hero h1{font-size:clamp(28px,4vw,46px);font-weight:800;line-height:1.1;margin-bottom:14px;}
+.hero h1 span{background:linear-gradient(90deg,var(--accent),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.hero p{font-size:15px;color:var(--muted2);line-height:1.7;}
+
+/* WRAP */
+.wrap{max-width:1100px;margin:0 auto;padding:0 40px 80px;}
+
+/* SECTION HEADER */
+.sh{display:flex;align-items:center;gap:14px;margin-bottom:28px;margin-top:60px;}
+.sh-icon{width:34px;height:34px;border-radius:9px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:15px;
+  background:linear-gradient(135deg,var(--accent),var(--blue));}
+.sh-title{font-size:19px;font-weight:800;}
+.sh-sub{font-size:12px;color:var(--muted2);margin-top:2px;}
+
+/* CONCEPT GRID */
+.cg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+.cc{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px;transition:.2s;}
+.cc:hover{border-color:var(--border2);transform:translateY(-2px);}
+.cc-icon{font-size:22px;margin-bottom:10px;}
+.cc-title{font-size:13px;font-weight:800;margin-bottom:5px;}
+.cc-desc{font-size:12px;color:var(--muted2);line-height:1.6;}
+
+/* FLOW STEPS */
+.flow{display:flex;flex-direction:column;gap:0;}
+.fs{display:grid;grid-template-columns:40px 1fr;gap:16px;position:relative;}
+.fs:not(:last-child)::after{content:'';position:absolute;left:19px;top:40px;
+  width:2px;height:calc(100% - 10px);background:linear-gradient(var(--border2),var(--border));}
+.fs-left{padding-top:10px;}
+.fs-num{width:32px;height:32px;border-radius:50%;border:2px solid var(--border2);
+  background:var(--bg);display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:800;color:var(--muted2);position:relative;z-index:1;}
+.fs-num.done{background:var(--panel2);border-color:var(--accent);color:var(--accent);}
+.fs-num.active{background:var(--accent);border-color:var(--accent);color:#000;}
+.fs-body{padding:10px 0 28px;}
+.fs-layer{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-bottom:4px;}
+.fs-title{font-size:15px;font-weight:800;margin-bottom:6px;}
+.fs-desc{font-size:12px;color:var(--muted2);line-height:1.6;margin-bottom:12px;}
+
+/* CODE */
+.code{background:#070a0f;border:1px solid var(--border2);border-radius:10px;overflow:hidden;margin-top:8px;}
+.code-hdr{padding:9px 14px;background:var(--panel);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:8px;}
+.code-dots{display:flex;gap:5px;}
+.code-dot{width:9px;height:9px;border-radius:50%;}
+.code-lang{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted2);}
+.code-file{font-size:10px;color:var(--muted);font-family:var(--mono);margin-left:auto;}
+.code-body{padding:14px 18px;font-family:var(--mono);font-size:12px;line-height:1.9;overflow-x:auto;}
+.kw{color:#c084fc;} .str{color:#6ee7b7;} .fn{color:#60a5fa;}
+.key{color:#fbbf24;} .num{color:#fb923c;} .cmt{color:#374151;font-style:italic;}
+.type{color:#34d399;} .attr{color:#a78bfa;}
+
+/* TERMINAL */
+.term{background:#060810;border:1px solid var(--border2);border-radius:10px;overflow:hidden;margin-top:8px;}
+.term-bar{padding:9px 14px;background:var(--panel);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:6px;}
+.td{width:9px;height:9px;border-radius:50%;}
+.term-title{font-size:11px;color:var(--muted);margin:0 auto;font-family:var(--mono);}
+.term-body{padding:16px 18px;font-family:var(--mono);font-size:12px;line-height:1.9;}
+.tp{color:var(--accent);} .tc{color:var(--text);} .to{color:var(--muted2);}
+.ts{color:var(--accent);} .ti{color:var(--blue);} .tw{color:var(--amber);}
+.tl{display:flex;gap:8px;}
+
+/* MCP SERVERS GRID */
+.mcp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.mcp-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px;position:relative;}
+.mcp-card.connected{border-color:rgba(110,231,183,.3);}
+.mcp-card.optional{border-style:dashed;}
+.mcp-badge{position:absolute;top:10px;right:10px;font-size:9px;font-weight:700;
+  padding:2px 7px;border-radius:10px;letter-spacing:.5px;}
+.mcp-badge.on{background:rgba(110,231,183,.15);color:var(--accent);border:1px solid rgba(110,231,183,.3);}
+.mcp-badge.opt{background:rgba(251,191,36,.1);color:var(--amber);border:1px solid rgba(251,191,36,.2);}
+.mcp-icon{font-size:22px;margin-bottom:8px;}
+.mcp-name{font-size:13px;font-weight:800;margin-bottom:4px;font-family:var(--mono);}
+.mcp-desc{font-size:11px;color:var(--muted2);line-height:1.5;margin-bottom:8px;}
+.mcp-tools{display:flex;flex-wrap:wrap;gap:4px;}
+.mcp-tool{font-size:10px;padding:2px 8px;border-radius:5px;font-family:var(--mono);
+  background:var(--panel2);color:var(--muted2);border:1px solid var(--border2);}
+
+/* CALLOUT */
+.callout{padding:14px 18px;border-radius:9px;border-left:3px solid var(--accent);
+  background:rgba(110,231,183,.06);display:flex;gap:10px;margin-top:12px;}
+.callout.blue{border-color:var(--blue);background:rgba(96,165,250,.06);}
+.callout.amber{border-color:var(--amber);background:rgba(251,191,36,.06);}
+.callout.purple{border-color:var(--purple);background:rgba(192,132,252,.06);}
+.callout-icon{font-size:14px;margin-top:1px;flex-shrink:0;}
+.callout-text{font-size:12px;color:var(--text);line-height:1.6;}
+.callout-text strong{font-weight:700;}
+
+/* SIDE BY SIDE */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+
+/* ARCH DIAGRAM */
+.arch{display:flex;flex-direction:column;gap:4px;}
+.arch-row{display:flex;align-items:center;gap:8px;}
+.arch-layer{flex:1;padding:9px 13px;border-radius:8px;border:1px solid var(--border2);
+  font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px;}
+.arch-arrow{color:var(--muted);font-size:11px;flex-shrink:0;}
+.l0{border-color:rgba(96,165,250,.3);background:rgba(96,165,250,.05);color:var(--blue);}
+.l1{border-color:rgba(192,132,252,.3);background:rgba(192,132,252,.05);color:var(--purple);}
+.l2{border-color:rgba(110,231,183,.3);background:rgba(110,231,183,.05);color:var(--accent);}
+.l3{border-color:rgba(251,191,36,.3);background:rgba(251,191,36,.05);color:var(--amber);}
+.l4{border-color:rgba(244,114,182,.3);background:rgba(244,114,182,.05);color:var(--pink);}
+.l5{border-color:rgba(248,113,113,.3);background:rgba(248,113,113,.05);color:var(--red);}
+.l6{border-color:rgba(96,165,250,.2);background:rgba(96,165,250,.04);color:var(--muted2);}
+.mcp-hl{border-color:rgba(110,231,183,.5)!important;background:rgba(110,231,183,.12)!important;color:var(--accent)!important;}
+
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse;}
+.tbl th{text-align:left;padding:10px 14px;font-size:10px;font-weight:700;
+  letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);
+  border-bottom:1px solid var(--border2);background:var(--panel2);}
+.tbl td{padding:12px 14px;border-bottom:1px solid var(--border);font-size:12px;}
+.tbl tr:last-child td{border-bottom:none;}
+.tbl tr:hover td{background:var(--panel2);}
+.tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:700;}
+.tag-grn{background:rgba(110,231,183,.12);color:var(--accent);border:1px solid rgba(110,231,183,.25);}
+.tag-blu{background:rgba(96,165,250,.12);color:var(--blue);border:1px solid rgba(96,165,250,.25);}
+.tag-amb{background:rgba(251,191,36,.12);color:var(--amber);border:1px solid rgba(251,191,36,.25);}
+.tag-pur{background:rgba(192,132,252,.12);color:var(--purple);border:1px solid rgba(192,132,252,.25);}
+
+/* FILE TREE */
+.ftree{background:#070a0f;border:1px solid var(--border2);border-radius:10px;
+  padding:16px 18px;font-family:var(--mono);font-size:12px;line-height:2;}
+.fdir{color:var(--blue);font-weight:600;}
+.fcs{color:var(--purple);} .fproj{color:var(--amber);}
+.fjson{color:var(--accent);} .fyml{color:var(--pink);}
+.fnew{font-size:9px;margin-left:6px;padding:1px 5px;border-radius:4px;
+  background:rgba(110,231,183,.1);color:var(--accent);border:1px solid rgba(110,231,183,.25);font-weight:700;}
+.gr{color:var(--border2);}
+
+/* FOOTER */
+.footer{border-top:1px solid var(--border);padding:30px 40px;
+  display:flex;align-items:center;gap:12px;max-width:1100px;margin:0 auto;}
+.footer-copy{margin-left:auto;font-size:12px;color:var(--muted);}
+
+/* TABS */
+.tabs{display:flex;gap:4px;margin-bottom:10px;}
+.tab{padding:6px 14px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;
+  border:1px solid var(--border2);background:none;color:var(--muted2);font-family:var(--head);transition:.15s;}
+.tab.active{background:var(--panel2);color:var(--text);}
+.tab-pane{display:none;} .tab-pane.active{display:block;}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="logo"><div class="logo-dot">A</div>AgentOS</div>
+  <div class="sep"></div>
+  <span class="nav-sub">MCP + .NET App Generation — Simple Flow Guide</span>
+  <div class="nav-links">
+    <button class="nav-link active" onclick="scrollTo('concept')">Concept</button>
+    <button class="nav-link" onclick="scrollTo('setup')">Setup</button>
+    <button class="nav-link" onclick="scrollTo('flow')">Flow</button>
+    <button class="nav-link" onclick="scrollTo('result')">Result</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-tag">🔌 MCP Integration Guide</div>
+  <h1>Generate a <span>.NET App</span> using MCP Servers</h1>
+  <p>One plain-English goal triggers MCP agents (GitHub, filesystem, web search) together with the .NET skills pipeline — files land on disk, PR opened automatically.</p>
+</div>
+
+<div class="wrap">
+
+  <!-- CONCEPT -->
+  <div id="concept">
+    <div class="sh">
+      <div class="sh-icon">💡</div>
+      <div><div class="sh-title">What MCP Adds to This Project</div>
+      <div class="sh-sub">Without MCP the system generates code in isolation. With MCP it connects to the real world.</div></div>
+    </div>
+    <div class="cg">
+      <div class="cc">
+        <div class="cc-icon">📁</div>
+        <div class="cc-title">Filesystem MCP</div>
+        <div class="cc-desc">Agent reads your existing project folder before generating — avoids overwriting files, respects current structure.</div>
+      </div>
+      <div class="cc">
+        <div class="cc-icon">🐙</div>
+        <div class="cc-title">GitHub MCP</div>
+        <div class="cc-desc">After generation, agent opens a Pull Request with all 38 files automatically. No manual git commands.</div>
+      </div>
+      <div class="cc">
+        <div class="cc-icon">🔍</div>
+        <div class="cc-title">Brave Search MCP</div>
+        <div class="cc-desc">Agent looks up the latest NuGet package versions before writing .csproj — always up to date, no stale versions.</div>
+      </div>
+      <div class="cc">
+        <div class="cc-icon">🗄️</div>
+        <div class="cc-title">Postgres MCP</div>
+        <div class="cc-desc">Agent reads your existing DB schema and generates EF Core models that match your actual tables exactly.</div>
+      </div>
+      <div class="cc">
+        <div class="cc-icon">💬</div>
+        <div class="cc-title">Slack MCP</div>
+        <div class="cc-desc">Agent posts a summary to your #dev channel when generation completes — team is notified automatically.</div>
+      </div>
+      <div class="cc">
+        <div class="cc-icon">🤖</div>
+        <div class="cc-title">AgentOS as MCP Server</div>
+        <div class="cc-desc">Claude Desktop and Cursor IDE can call AgentOS directly as an MCP tool — no HTTP client needed from your side.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETUP -->
+  <div id="setup">
+    <div class="sh">
+      <div class="sh-icon">⚙️</div>
+      <div><div class="sh-title">Setup — 3 Steps</div>
+      <div class="sh-sub">One-time configuration. MCP servers auto-connect on startup.</div></div>
+    </div>
+
+    <!-- Step 1 -->
+    <div style="margin-bottom:20px">
+      <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent);margin-bottom:10px">Step 1 — .env (add your tokens)</div>
+      <div class="code">
+        <div class="code-hdr"><div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div><span class="code-lang">ENV</span><span class="code-file">agentic-system/config/.env</span></div>
+        <div class="code-body">
+<span class="cmt"># LLM (required)</span>
+ANTHROPIC_API_KEY=sk-ant-your-key-here
+
+<span class="cmt"># MCP Servers (add the tokens you have)</span>
+GITHUB_TOKEN=ghp_your_github_token      <span class="cmt"># → enables mcp__github__* skills</span>
+BRAVE_API_KEY=BSA_your_brave_key        <span class="cmt"># → enables mcp__brave-search__* skills</span>
+SLACK_BOT_TOKEN=xoxb-your-slack-token   <span class="cmt"># → enables mcp__slack__* skills</span>
+POSTGRES_URL=postgresql://user:pass@localhost:5432/mydb  <span class="cmt"># → mcp__postgres__query</span>
+MCP_FILESYSTEM_ROOT=C:/projects         <span class="cmt"># root folder the filesystem MCP can access</span>
+        </div>
+      </div>
+      <div class="callout" style="margin-top:10px">
+        <span class="callout-icon">ℹ️</span>
+        <span class="callout-text"><strong>Filesystem MCP always connects</strong> — no token needed. All others are optional. The system only connects servers whose tokens are present.</span>
+      </div>
+    </div>
+
+    <!-- Step 2 -->
+    <div style="margin-bottom:20px">
+      <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--blue);margin-bottom:10px">Step 2 — Start the Agentic System</div>
+      <div class="term">
+        <div class="term-bar"><div class="td" style="background:#f87171"></div><div class="td" style="background:#fbbf24"></div><div class="td" style="background:#6ee7b7"></div><span class="term-title">bash</span></div>
+        <div class="term-body">
+<div class="tl"><span class="tp">$</span><span class="tc">cd agentic-system && pip install -r requirements.txt</span></div>
+<div class="tl"><span class="tp">$</span><span class="tc">uvicorn src.layer0_interface.api:app --port 8000</span></div>
+<br>
+<div class="tl"><span class="ti">INFO</span><span class="to">  🔌 Connecting MCP servers...</span></div>
+<div class="tl"><span class="ts">  ✓</span><span class="to">  MCP [filesystem] connected — 6 tools available</span></div>
+<div class="tl"><span class="ts">  ✓</span><span class="to">  MCP [github] connected — 12 tools available</span></div>
+<div class="tl"><span class="ts">  ✓</span><span class="to">  MCP [brave-search] connected — 1 tool available</span></div>
+<div class="tl"><span class="ts">  ✓</span><span class="to">  MCP [slack] connected — 4 tools available</span></div>
+<div class="tl"><span class="ti">INFO</span><span class="to">  23 MCP skills registered into skill_registry</span></div>
+<div class="tl"><span class="ti">INFO</span><span class="to">  Skills total: 38 (15 built-in + 23 MCP)</span></div>
+<div class="tl"><span class="ts">INFO</span><span class="tc">  Uvicorn running on http://0.0.0.0:8000 ✓</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3 (optional - Claude Desktop) -->
+    <div>
+      <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--purple);margin-bottom:10px">Step 3 (Optional) — Connect Claude Desktop or Cursor</div>
+      <div class="two">
+        <div class="code">
+          <div class="code-hdr"><div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div><span class="code-lang">JSON</span><span class="code-file">claude_desktop_config.json</span></div>
+          <div class="code-body">
+{
+  <span class="key">"mcpServers"</span>: {
+    <span class="key">"agentos"</span>: {
+      <span class="key">"url"</span>: <span class="str">"http://localhost:8000/mcp/sse"</span>,
+      <span class="key">"type"</span>: <span class="str">"sse"</span>
+    }
+  }
+}
+          </div>
+        </div>
+        <div class="code">
+          <div class="code-hdr"><div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div><span class="code-lang">JSON</span><span class="code-file">.vscode/mcp.json (Cursor / VS Code)</span></div>
+          <div class="code-body">
+{
+  <span class="key">"servers"</span>: {
+    <span class="key">"agentos"</span>: {
+      <span class="key">"type"</span>: <span class="str">"sse"</span>,
+      <span class="key">"url"</span>: <span class="str">"http://localhost:8000/mcp/sse"</span>
+    }
+  }
+}
+          </div>
+        </div>
+      </div>
+      <div class="callout purple" style="margin-top:10px">
+        <span class="callout-icon">✨</span>
+        <span class="callout-text">After adding this config, Claude Desktop and Cursor show <strong>AgentOS as an available tool</strong>. You type a goal in chat — it calls your system automatically.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOW -->
+  <div id="flow">
+    <div class="sh">
+      <div class="sh-icon">▶</div>
+      <div><div class="sh-title">End-to-End Flow — One Goal, Everything Happens</div>
+      <div class="sh-sub">Here's exactly what runs when you ask for a .NET Risk Assessment App</div></div>
+    </div>
+
+    <!-- THE GOAL INPUT -->
+    <div style="margin-bottom:24px">
+      <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:10px">🎯 The Goal — 3 ways to send it</div>
+      <div class="tabs">
+        <button class="tab active" onclick="sw(this,'t-curl')">curl / HTTP</button>
+        <button class="tab" onclick="sw(this,'t-mcp-call')">MCP tool call</button>
+        <button class="tab" onclick="sw(this,'t-claude')">Claude Desktop chat</button>
+      </div>
+      <div class="tab-pane active" id="t-curl">
+        <div class="code">
+          <div class="code-hdr"><div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div><span class="code-lang">bash</span></div>
+          <div class="code-body">
+curl -X POST http://localhost:8000/api/v1/run \
+  -H <span class="str">"Content-Type: application/json"</span> \
+  -d <span class="str">'{
+    "goal": "Create a production .NET 8 Risk Assessment API.
+             Entities: RiskAssessment, Finding, Mitigation.
+             Search for latest package versions first.
+             Output to C:/projects/RiskApp.
+             After generating, open a GitHub PR on myorg/backend repo.",
+    "user_id": "architect-1",
+    "user_roles": ["architect"]
+  }'</span>
+          </div>
+        </div>
+      </div>
+      <div class="tab-pane" id="t-mcp-call">
+        <div class="code">
+          <div class="code-hdr"><div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div><span class="code-lang">bash — MCP JSON-RPC</span></div>
+          <div class="code-body">
+curl -X POST http://localhost:8000/mcp/ \
+  -H <span class="str">"Content-Type: application/json"</span> \
+  -d <span class="str">'{
+    "jsonrpc": "2.0", "id": "1",
+    "method": "tools/call",
+    "params": {
+      "name": "generate_dotnet_app",
+      "arguments": {
+        "app_name": "RiskAssessmentApp",
+        "entities": ["RiskAssessment", "Finding", "Mitigation"],
+        "features": "JWT auth, EF Core, Serilog, xUnit, Docker",
+        "output_dir": "C:/projects/RiskApp"
+      }
+    }
+  }'</span>
+          </div>
+        </div>
+      </div>
+      <div class="tab-pane" id="t-claude">
+        <div style="background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:20px;">
+          <div style="font-size:11px;color:var(--muted2);margin-bottom:12px;font-weight:600">You type in Claude Desktop / Cursor chat:</div>
+          <div style="background:rgba(96,165,250,.08);border:1px solid rgba(96,165,250,.2);border-radius:8px;padding:14px;font-size:13px;line-height:1.7;color:var(--text);">
+            Use <strong style="color:var(--accent)">agentos → generate_dotnet_app</strong> to create a Risk Assessment API. Entities: RiskAssessment, Finding, Mitigation. Include JWT, EF Core, Docker. Output to C:/projects/RiskApp. Then open a PR on myorg/backend.
+          </div>
+          <div style="font-size:11px;color:var(--muted2);margin-top:10px">→ Claude sees <code style="font-family:var(--mono);color:var(--amber)">generate_dotnet_app</code> in its tool list and calls it automatically</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- THE FLOW STEPS -->
+    <div class="flow">
+
+      <div class="fs">
+        <div class="fs-left"><div class="fs-num done">1</div></div>
+        <div class="fs-body">
+          <div class="fs-layer" style="color:var(--blue)">Layer 0 — Interface + Layer 4 — Hooks</div>
+          <div class="fs-title">Request received → Pre-flight checks pass</div>
+          <div class="fs-desc">Auth, rate limit, cost cap, PII policy all checked before any LLM token is spent.</div>
+          <div class="term">
+            <div class="term-bar"><div class="td" style="background:#f87171"></div><div class="td" style="background:#fbbf24"></div><div class="td" style="background:#6ee7b7"></div><span class="term-title">pre_hooks.log</span></div>
+            <div class="term-body">
+<div class="tl"><span class="ts">✓</span><span class="to">[p=10] auth_check         user 'architect-1' authenticated</span></div>
+<div class="tl"><span class="ts">✓</span><span class="to">[p=20] org_policy_check    role 'architect' authorized</span></div>
+<div class="tl"><span class="ts">✓</span><span class="to">[p=30] rate_limit_check    2/100 requests used</span></div>
+<div class="tl"><span class="ts">✓</span><span class="to">[p=40] policy_engine        cost within $0.50 cap, no PII detected</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fs">
+        <div class="fs-left"><div class="fs-num done">2</div></div>
+        <div class="fs-body">
+          <div class="fs-layer" style="color:var(--purple)">Layer 1 — Orchestrator (Planner)</div>
+          <div class="fs-title">LLM decomposes goal → 12-step pipeline plan</div>
+          <div class="fs-desc">The Planner sees all 38 registered skills (15 built-in + 23 MCP). It picks the right ones for this goal — including MCP tools like <code style="font-family:var(--mono);color:var(--amber)">mcp__brave-search__web_search</code> and <code style="font-family:var(--mono);color:var(--amber)">mcp__github__create_pull_request</code>.</div>
+          <div class="code">
+            <div class="code-hdr"><div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div><span class="code-lang">JSON — LLM Task Plan</span></div>
+            <div class="code-body" style="font-size:11px">
+{ <span class="key">"agent_type"</span>: <span class="str">"pipeline"</span>, <span class="key">"steps"</span>: [
+  { <span class="key">"id"</span>:<span class="str">"s1"</span>, <span class="key">"skill"</span>:<span class="str">"mcp__brave-search__web_search"</span>,       <span class="key">"depends_on"</span>:[] },
+  { <span class="key">"id"</span>:<span class="str">"s2"</span>, <span class="key">"skill"</span>:<span class="str">"analyze_dotnet_requirements"</span>,           <span class="key">"depends_on"</span>:[] },
+  { <span class="key">"id"</span>:<span class="str">"s3"</span>, <span class="key">"skill"</span>:<span class="str">"plan_dotnet_architecture"</span>,             <span class="key">"depends_on"</span>:[<span class="str">"s1"</span>,<span class="str">"s2"</span>] },
+  { <span class="key">"id"</span>:<span class="str">"s4"</span>, <span class="key">"skill"</span>:<span class="str">"generate_domain_layer"</span>,                <span class="key">"depends_on"</span>:[<span class="str">"s3"</span>] },
+  { <span class="key">"id"</span>:<span class="str">"s5"</span>, <span class="key">"skill"</span>:<span class="str">"generate_application_layer"</span>,           <span class="key">"depends_on"</span>:[<span class="str">"s4"</span>] },
+  { <span class="key">"id"</span>:<span class="str">"s6"</span>, <span class="key">"skill"</span>:<span class="str">"generate_infrastructure_layer"</span>,        <span class="key">"depends_on"</span>:[<span class="str">"s5"</span>] },
+  { <span class="key">"id"</span>:<span class="str">"s7"</span>, <span class="key">"skill"</span>:<span class="str">"generate_api_layer"</span>,                   <span class="key">"depends_on"</span>:[<span class="str">"s6"</span>] },
+  { <span class="key">"id"</span>:<span class="str">"s8"</span>, <span class="key">"skill"</span>:<span class="str">"generate_dotnet_tests"</span>,               <span class="key">"depends_on"</span>:[<span class="str">"s7"</span>] },
+  { <span class="key">"id"</span>:<span class="str">"s9"</span>, <span class="key">"skill"</span>:<span class="str">"generate_devops_files"</span>,               <span class="key">"depends_on"</span>:[<span class="str">"s3"</span>] },
+  { <span class="key">"id"</span>:<span class="str">"s10"</span>,<span class="key">"skill"</span>:<span class="str">"write_dotnet_solution_to_disk"</span>,       <span class="key">"depends_on"</span>:[<span class="str">"s4"</span>,<span class="str">"s5"</span>,<span class="str">"s6"</span>,<span class="str">"s7"</span>,<span class="str">"s8"</span>,<span class="str">"s9"</span>] },
+  { <span class="key">"id"</span>:<span class="str">"s11"</span>,<span class="key">"skill"</span>:<span class="str">"mcp__github__create_pull_request"</span>,    <span class="key">"depends_on"</span>:[<span class="str">"s10"</span>] },
+  { <span class="key">"id"</span>:<span class="str">"s12"</span>,<span class="key">"skill"</span>:<span class="str">"mcp__slack__post_message"</span>,           <span class="key">"depends_on"</span>:[<span class="str">"s11"</span>] }
+]}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fs">
+        <div class="fs-left"><div class="fs-num done">3</div></div>
+        <div class="fs-body">
+          <div class="fs-layer" style="color:var(--amber)">Layer 3 — MCP Skills (s1)</div>
+          <div class="fs-title">Brave Search fetches latest NuGet versions</div>
+          <div class="fs-desc">Before writing any <code style="font-family:var(--mono);color:var(--amber)">.csproj</code>, the agent searches for the latest stable versions of MediatR, FluentValidation, EF Core — so generated code is never outdated.</div>
+          <div class="term">
+            <div class="term-bar"><div class="td" style="background:#f87171"></div><div class="td" style="background:#fbbf24"></div><div class="td" style="background:#6ee7b7"></div><span class="term-title">skill execution — mcp__brave-search__web_search</span></div>
+            <div class="term-body">
+<div class="tl"><span class="ti">🔧</span><span class="to">Calling MCP skill: mcp__brave-search__web_search</span></div>
+<div class="tl"><span class="to">&nbsp;&nbsp;&nbsp;args: { "query": "MediatR FluentValidation EFCore latest nuget version 2026" }</span></div>
+<div class="tl"><span class="ts">→</span><span class="to">&nbsp;MediatR 12.4.1  |  FluentValidation 11.11.0  |  EF Core 9.0.4</span></div>
+<div class="tl"><span class="ts">✓</span><span class="to">&nbsp;Package versions cached for plan step s3</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fs">
+        <div class="fs-left"><div class="fs-num done">4</div></div>
+        <div class="fs-body">
+          <div class="fs-layer" style="color:var(--accent)">Layer 2 + 3 — PipelineAgent + .NET Skills (s2–s9)</div>
+          <div class="fs-title">All .NET generation skills execute in dependency order</div>
+          <div class="fs-desc">Steps s3 and s9 (devops files) run concurrently — they both only depend on s3. The LLM uses the package versions from step s1 when writing the <code style="font-family:var(--mono);color:var(--amber)">.csproj</code> files.</div>
+          <div class="term">
+            <div class="term-bar"><div class="td" style="background:#f87171"></div><div class="td" style="background:#fbbf24"></div><div class="td" style="background:#6ee7b7"></div><span class="term-title">pipeline_agent.log</span></div>
+            <div class="term-body">
+<div class="tl"><span class="ts">✓</span><span class="to">&nbsp;[s2] analyze_dotnet_requirements    → entities: RiskAssessment, Finding, Mitigation</span></div>
+<div class="tl"><span class="ts">✓</span><span class="to">&nbsp;[s3] plan_dotnet_architecture        → 6 projects planned</span></div>
+<div class="tl"><span class="ts">✓</span><span class="to">&nbsp;[s4] generate_domain_layer           → 12 files (entities, interfaces, exceptions)</span></div>
+<div class="tl"><span class="ts">✓</span><span class="to">&nbsp;[s5] generate_application_layer      → 18 files (CQRS, DTOs, validators)</span></div>
+<div class="tl"><span class="ts">✓</span><span class="to">&nbsp;[s6] generate_infrastructure_layer   → 8 files (DbContext, repos, JWT)</span></div>
+<div class="tl"><span class="ts">✓</span><span class="to">&nbsp;[s7] generate_api_layer              → 6 files (controllers, Program.cs)</span></div>
+<div class="tl"><span class="ts">✓</span><span class="to">&nbsp;[s8] generate_dotnet_tests           → 4 files (unit + integration)</span></div>
+<div class="tl"><span class="ts">✓</span><span class="to">&nbsp;[s9] generate_devops_files           → 4 files (Dockerfile, compose, CI/CD)</span></div>
+<div class="tl"><span class="ts">✓</span><span class="to">&nbsp;[s10] write_dotnet_solution_to_disk  → 38 files written to C:/projects/RiskApp</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fs">
+        <div class="fs-left"><div class="fs-num done">5</div></div>
+        <div class="fs-body">
+          <div class="fs-layer" style="color:var(--pink)">Layer 3 — MCP Skills (s11)</div>
+          <div class="fs-title">GitHub MCP opens a Pull Request automatically</div>
+          <div class="fs-desc">The agent uses <code style="font-family:var(--mono);color:var(--amber)">mcp__github__create_pull_request</code> — commits all 38 files, opens a PR with a generated description, ready for review.</div>
+          <div class="term">
+            <div class="term-bar"><div class="td" style="background:#f87171"></div><div class="td" style="background:#fbbf24"></div><div class="td" style="background:#6ee7b7"></div><span class="term-title">skill execution — mcp__github__create_pull_request</span></div>
+            <div class="term-body">
+<div class="tl"><span class="ti">🔧</span><span class="to">Calling MCP skill: mcp__github__create_pull_request</span></div>
+<div class="tl"><span class="to">&nbsp;&nbsp;&nbsp;args: { "repo": "myorg/backend", "title": "feat: RiskAssessmentApp — AI Generated",</span></div>
+<div class="tl"><span class="to">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; "branch": "feat/risk-assessment-app", "files": [38 files] }</span></div>
+<div class="tl"><span class="ts">→</span><span class="to">&nbsp;PR #247 opened: https://github.com/myorg/backend/pull/247</span></div>
+<div class="tl"><span class="ts">✓</span><span class="to">&nbsp;38 files committed, PR ready for review</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fs">
+        <div class="fs-left"><div class="fs-num done">6</div></div>
+        <div class="fs-body">
+          <div class="fs-layer" style="color:var(--amber)">Layer 3 — MCP Skills (s12) + Layer 4 — Post Hooks</div>
+          <div class="fs-title">Slack notified + audit log written</div>
+          <div class="fs-desc">The <code style="font-family:var(--mono);color:var(--amber)">mcp__slack__post_message</code> skill posts a summary to #dev. Post-hooks write the immutable audit trail with cost, tokens, and run ID.</div>
+          <div class="term">
+            <div class="term-bar"><div class="td" style="background:#f87171"></div><div class="td" style="background:#fbbf24"></div><div class="td" style="background:#6ee7b7"></div><span class="term-title">post_execution.log</span></div>
+            <div class="term-body">
+<div class="tl"><span class="ti">🔧</span><span class="to">mcp__slack__post_message → #dev</span></div>
+<div class="tl"><span class="ts">→</span><span class="to">&nbsp;"✅ RiskAssessmentApp generated. 38 files. PR #247 open. Run it: docker-compose up"</span></div>
+<div class="tl"><span class="ts">✓</span><span class="to">&nbsp;[POST-HOOK] audit_log written — run_id: run_9a2f4c, cost: $0.21, tokens: 28,400</span></div>
+<div class="tl"><span class="ts">✓</span><span class="to">&nbsp;[EVAL] score: 0.96 — quality threshold met, no retry needed</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fs">
+        <div class="fs-left"><div class="fs-num active">7</div></div>
+        <div class="fs-body">
+          <div class="fs-layer" style="color:var(--blue)">Layer 0 — Response</div>
+          <div class="fs-title">You get back a structured result</div>
+          <div class="fs-desc">Files on disk, PR URL, run cost, eval score — all in one JSON response.</div>
+          <div class="code">
+            <div class="code-hdr"><div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div><span class="code-lang">JSON — HTTP 200 Response</span></div>
+            <div class="code-body" style="font-size:11px">
+{
+  <span class="key">"session_id"</span>:   <span class="str">"sess_a1b2c3"</span>,
+  <span class="key">"agent_type"</span>:   <span class="str">"pipeline"</span>,
+  <span class="key">"eval_score"</span>:   <span class="num">0.96</span>,
+  <span class="key">"result"</span>: {
+    <span class="key">"output_directory"</span>: <span class="str">"C:/projects/RiskApp"</span>,
+    <span class="key">"files_written"</span>:    <span class="num">38</span>,
+    <span class="key">"pull_request_url"</span>: <span class="str">"https://github.com/myorg/backend/pull/247"</span>,
+    <span class="key">"slack_posted"</span>:     <span class="str">"#dev"</span>,
+    <span class="key">"next_steps"</span>: [
+      <span class="str">"cd C:/projects/RiskApp"</span>,
+      <span class="str">"docker-compose up"</span>,
+      <span class="str">"open http://localhost:8080/swagger"</span>
+    ]
+  },
+  <span class="key">"metrics"</span>: { <span class="key">"latency_ms"</span>: <span class="num">51200</span>, <span class="key">"tokens"</span>: <span class="num">28400</span>, <span class="key">"cost_usd"</span>: <span class="num">0.21</span> }
+}
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end flow -->
+  </div>
+
+  <!-- RESULT -->
+  <div id="result">
+    <div class="sh">
+      <div class="sh-icon">📁</div>
+      <div><div class="sh-title">What's on Disk After the Run</div>
+      <div class="sh-sub">38 files, immediately runnable</div></div>
+    </div>
+
+    <div class="two">
+      <div>
+        <div class="ftree">
+<span class="fdir">📁 RiskApp/</span>
+<span class="gr">├── </span><span class="fproj">RiskAssessmentApp.sln</span> <span class="fnew">NEW</span>
+<span class="gr">├── </span><span class="fproj">Dockerfile</span> <span class="fnew">NEW</span>
+<span class="gr">├── </span><span class="fyml">docker-compose.yml</span> <span class="fnew">NEW</span>
+<span class="gr">├── </span><span class="fyml">.github/workflows/ci.yml</span> <span class="fnew">NEW</span>
+<span class="gr">│</span>
+<span class="gr">├── </span><span class="fdir">📁 src/Domain/</span>
+<span class="gr">│   ├── </span><span class="fcs">Entities/RiskAssessment.cs</span>
+<span class="gr">│   ├── </span><span class="fcs">Entities/Finding.cs</span>
+<span class="gr">│   ├── </span><span class="fcs">Entities/Mitigation.cs</span>
+<span class="gr">│   └── </span><span class="fcs">Common/BaseEntity.cs  Result.cs</span>
+<span class="gr">│</span>
+<span class="gr">├── </span><span class="fdir">📁 src/Application/</span>
+<span class="gr">│   ├── </span><span class="fcs">RiskAssessment/Commands/...</span>
+<span class="gr">│   ├── </span><span class="fcs">RiskAssessment/Queries/...</span>
+<span class="gr">│   └── </span><span class="fcs">DependencyInjection.cs</span>
+<span class="gr">│</span>
+<span class="gr">├── </span><span class="fdir">📁 src/Infrastructure/</span>
+<span class="gr">│   ├── </span><span class="fcs">Persistence/AppDbContext.cs</span>
+<span class="gr">│   ├── </span><span class="fcs">Persistence/Repositories/...</span>
+<span class="gr">│   └── </span><span class="fcs">Identity/JwtService.cs</span>
+<span class="gr">│</span>
+<span class="gr">├── </span><span class="fdir">📁 src/API/</span>
+<span class="gr">│   ├── </span><span class="fcs">Controllers/RiskAssessmentsController.cs</span>
+<span class="gr">│   ├── </span><span class="fcs">Middleware/ExceptionMiddleware.cs</span>
+<span class="gr">│   ├── </span><span class="fcs">Program.cs</span>
+<span class="gr">│   └── </span><span class="fjson">appsettings.json</span>
+<span class="gr">│</span>
+<span class="gr">└── </span><span class="fdir">📁 tests/</span>
+<span class="gr">    ├── </span><span class="fcs">Unit/CreateRiskAssessmentHandlerTests.cs</span>
+<span class="gr">    └── </span><span class="fcs">Integration/ApiIntegrationTests.cs</span>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:4px">Run it immediately</div>
+        <div class="term">
+          <div class="term-bar"><div class="td" style="background:#f87171"></div><div class="td" style="background:#fbbf24"></div><div class="td" style="background:#6ee7b7"></div><span class="term-title">bash</span></div>
+          <div class="term-body">
+<div class="tl"><span class="tp">$</span><span class="tc">cd C:/projects/RiskApp</span></div>
+<div class="tl"><span class="tp">$</span><span class="tc">docker-compose up</span></div>
+<div class="tl"><span class="ts">✓</span><span class="to">&nbsp;SQL Server started</span></div>
+<div class="tl"><span class="ts">✓</span><span class="to">&nbsp;API at http://localhost:8080</span></div>
+<br>
+<div class="tl"><span class="tp">$</span><span class="tc">dotnet test</span></div>
+<div class="tl"><span class="ts">✓</span><span class="to">&nbsp;Passed: 8 | Failed: 0</span></div>
+<br>
+<div class="tl"><span class="tp">$</span><span class="tc">start http://localhost:8080/swagger</span></div>
+          </div>
+        </div>
+
+        <!-- MCP Servers used summary -->
+        <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-top:8px;margin-bottom:6px">MCP Servers that ran</div>
+        <div class="mcp-grid" style="grid-template-columns:1fr 1fr;">
+          <div class="mcp-card connected">
+            <div class="mcp-badge on">USED</div>
+            <div class="mcp-icon">🔍</div>
+            <div class="mcp-name">brave-search</div>
+            <div class="mcp-desc">Fetched latest NuGet versions</div>
+            <div class="mcp-tools"><span class="mcp-tool">web_search</span></div>
+          </div>
+          <div class="mcp-card connected">
+            <div class="mcp-badge on">USED</div>
+            <div class="mcp-icon">🐙</div>
+            <div class="mcp-name">github</div>
+            <div class="mcp-desc">Opened PR #247</div>
+            <div class="mcp-tools"><span class="mcp-tool">create_pull_request</span></div>
+          </div>
+          <div class="mcp-card connected">
+            <div class="mcp-badge on">USED</div>
+            <div class="mcp-icon">📁</div>
+            <div class="mcp-name">filesystem</div>
+            <div class="mcp-desc">Wrote 38 files to disk</div>
+            <div class="mcp-tools"><span class="mcp-tool">write_file</span></div>
+          </div>
+          <div class="mcp-card connected">
+            <div class="mcp-badge on">USED</div>
+            <div class="mcp-icon">💬</div>
+            <div class="mcp-name">slack</div>
+            <div class="mcp-desc">Notified #dev channel</div>
+            <div class="mcp-tools"><span class="mcp-tool">post_message</span></div>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px">
+          <div style="background:var(--panel);border:1px solid var(--border);border-radius:9px;padding:14px;text-align:center">
+            <div style="font-size:24px;font-weight:800;color:var(--accent)">38</div>
+            <div style="font-size:11px;color:var(--muted2)">Files Written</div>
+          </div>
+          <div style="background:var(--panel);border:1px solid var(--border);border-radius:9px;padding:14px;text-align:center">
+            <div style="font-size:24px;font-weight:800;color:var(--blue)">$0.21</div>
+            <div style="font-size:11px;color:var(--muted2)">Total Cost</div>
+          </div>
+          <div style="background:var(--panel);border:1px solid var(--border);border-radius:9px;padding:14px;text-align:center">
+            <div style="font-size:24px;font-weight:800;color:var(--purple)">51s</div>
+            <div style="font-size:11px;color:var(--muted2)">End-to-End</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALL MCP SERVERS AVAILABLE -->
+    <div class="sh" style="margin-top:48px">
+      <div class="sh-icon">🔌</div>
+      <div><div class="sh-title">All Available MCP Servers</div>
+      <div class="sh-sub">Add the token to .env — server auto-connects on next startup</div></div>
+    </div>
+    <div class="mcp-grid">
+      <div class="mcp-card connected">
+        <div class="mcp-badge on">AUTO</div>
+        <div class="mcp-icon">📁</div>
+        <div class="mcp-name">@mcp/server-filesystem</div>
+        <div class="mcp-desc">Read/write local files. Always enabled, no token needed.</div>
+        <div class="mcp-tools"><span class="mcp-tool">read_file</span><span class="mcp-tool">write_file</span><span class="mcp-tool">list_dir</span></div>
+      </div>
+      <div class="mcp-card connected">
+        <div class="mcp-badge on">GITHUB_TOKEN</div>
+        <div class="mcp-icon">🐙</div>
+        <div class="mcp-name">@mcp/server-github</div>
+        <div class="mcp-desc">Repos, PRs, issues, code search, commits.</div>
+        <div class="mcp-tools"><span class="mcp-tool">create_pull_request</span><span class="mcp-tool">search_code</span><span class="mcp-tool">get_file</span></div>
+      </div>
+      <div class="mcp-card connected">
+        <div class="mcp-badge on">BRAVE_API_KEY</div>
+        <div class="mcp-icon">🔍</div>
+        <div class="mcp-name">@mcp/server-brave-search</div>
+        <div class="mcp-desc">Real web search. Used for package versions, docs lookup.</div>
+        <div class="mcp-tools"><span class="mcp-tool">web_search</span></div>
+      </div>
+      <div class="mcp-card optional">
+        <div class="mcp-badge opt">POSTGRES_URL</div>
+        <div class="mcp-icon">🗄️</div>
+        <div class="mcp-name">@mcp/server-postgres</div>
+        <div class="mcp-desc">Read existing DB schema → generate matching EF Core models.</div>
+        <div class="mcp-tools"><span class="mcp-tool">query</span><span class="mcp-tool">list_tables</span><span class="mcp-tool">describe_table</span></div>
+      </div>
+      <div class="mcp-card optional">
+        <div class="mcp-badge opt">SLACK_BOT_TOKEN</div>
+        <div class="mcp-icon">💬</div>
+        <div class="mcp-name">@mcp/server-slack</div>
+        <div class="mcp-desc">Post to channels, read messages, create threads.</div>
+        <div class="mcp-tools"><span class="mcp-tool">post_message</span><span class="mcp-tool">list_channels</span></div>
+      </div>
+      <div class="mcp-card optional">
+        <div class="mcp-badge opt">NO TOKEN</div>
+        <div class="mcp-icon">🌐</div>
+        <div class="mcp-name">@mcp/server-puppeteer</div>
+        <div class="mcp-desc">Browser automation — screenshot, scrape, test UI flows.</div>
+        <div class="mcp-tools"><span class="mcp-tool">navigate</span><span class="mcp-tool">screenshot</span><span class="mcp-tool">click</span></div>
+      </div>
+    </div>
+
+  </div>
+
+</div><!-- end wrap -->
+
+<div style="height:1px;background:var(--border);max-width:1100px;margin:0 auto;"></div>
+<div class="footer">
+  <div class="logo"><div class="logo-dot">A</div>AgentOS</div>
+  <span style="font-size:12px;color:var(--muted2)">MCP + .NET Generation Flow</span>
+  <div class="footer-copy">Layer 6 → Layer 3 → Layer 2 → Layer 1 → Layer 0</div>
+</div>
+
+<script>
+function sw(btn, id) {
+  const p = btn.closest('.wrap') || document;
+  btn.closest('.tabs').querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  p.querySelectorAll('.tab-pane').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(id).classList.add('active');
+}
+function scrollTo(id) {
+  document.getElementById(id).scrollIntoView({behavior:'smooth', block:'start'});
+  document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+  event.target.classList.add('active');
+}
+</script>
+</body>
+</html>

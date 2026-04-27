@@ -282,6 +282,34 @@ async def mcp_skills_list():
     return {"mcp_skills": list_mcp_skills(), "count": len(list_mcp_skills())}
 
 
+@app.get("/api/v1/mcp/config")
+async def mcp_client_config(host: str = "localhost", port: int = 8000):
+    """
+    Phase 4: Auto-generate IDE config snippets for connecting to this MCP server.
+    Returns ready-to-paste configs for VS Code, Cursor, Claude Desktop.
+
+    Usage: GET /api/v1/mcp/config?host=localhost&port=8000
+    """
+    sse_url = f"http://{host}:{port}/mcp/sse"
+    return {
+        "sse_url": sse_url,
+        "vscode_mcp_json": {
+            "file": ".vscode/mcp.json",
+            "content": {"servers": {"agentos": {"type": "sse", "url": sse_url}}},
+        },
+        "cursor_mcp_json": {
+            "file": ".cursor/mcp.json",
+            "content": {"mcpServers": {"agentos": {"type": "sse", "url": sse_url}}},
+        },
+        "claude_desktop": {
+            "file": "~/AppData/Roaming/Claude/claude_desktop_config.json",
+            "content": {"mcpServers": {"agentos": {"type": "sse", "url": sse_url}}},
+        },
+        "skills_exposed": len(skill_registry.list_skills()),
+        "tip": "Copy the relevant config block to your IDE's MCP config file, then reload.",
+    }
+
+
 # ════════════════════════════════════════════════════════════
 # CHAT  —  streaming SSE so UI shows words as they arrive
 # ════════════════════════════════════════════════════════════
@@ -311,11 +339,52 @@ async def run_agent_stream(request: RunRequest):
     """
     Streaming version — emits real-time Server-Sent Events as the agent
     actually plans, routes, calls tools, and completes.
-    Events are emitted as they happen, not simulated with sleep delays.
+
+    Special event: `needs_input`
+      When the goal matches a skill but required parameters are missing, the
+      stream immediately emits a `needs_input` event with the questions and
+      then ends. The UI renders a form; the developer fills it in and posts
+      to /api/v1/run/clarify to resume.
     """
     async def event_stream():
         def send(event: str, data: dict) -> str:
             return f"event: {event}\ndata: {json.dumps(data, default=str)}\n\n"
+
+        # ── Clarification check — before running the agent ────────────────
+        try:
+            from src.layer1_orchestration.clarification_engine import clarification_engine
+            clarification = clarification_engine.check(
+                goal=request.goal,
+                session_id=request.session_id,
+            )
+            if clarification:
+                yield send("needs_input", {
+                    "session_id": clarification.session_id,
+                    "matched_skill": clarification.matched_skill,
+                    "skill_description": clarification.skill_description,
+                    "original_goal": clarification.original_goal,
+                    "confidence": clarification.confidence,
+                    "questions": [
+                        {
+                            "key": q.key,
+                            "label": q.label,
+                            "description": q.description,
+                            "type": q.type,
+                            "required": q.required,
+                            "options": q.options,
+                            "placeholder": q.placeholder,
+                            "default": q.default,
+                        }
+                        for q in clarification.questions
+                    ],
+                    "message": (
+                        f"I found the skill '{clarification.matched_skill}' for your goal. "
+                        f"Please fill in the required parameters to continue."
+                    ),
+                })
+                return   # stream ends; UI shows the form
+        except Exception:
+            pass   # clarification is optional — never blocks execution
 
         queue: asyncio.Queue = asyncio.Queue()
         result_holder: dict = {}
@@ -356,10 +425,391 @@ async def run_agent_stream(request: RunRequest):
                 "session_id": result.get("session_id", ""),
                 "agent_type": result.get("agent_type", "autonomous"),
                 "steps": result.get("steps", 1),
+                "trace_id": result.get("trace_id", ""),
             })
 
     return StreamingResponse(event_stream(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+# ════════════════════════════════════════════════════════════
+# CLARIFICATION  —  resolve missing parameters interactively
+# ════════════════════════════════════════════════════════════
+
+class ClarifyRequest(BaseModel):
+    session_id: str                          # matches the session_id from needs_input event
+    answers: dict[str, Any]                  # {param_name: value} from developer
+    user_id: str = "user"
+    user_roles: list[str] = ["USER"]
+
+
+@app.post("/api/v1/run/clarify")
+async def clarify_and_run(request: ClarifyRequest):
+    """
+    Continue a run that was paused for clarification.
+
+    Flow:
+      1. Developer got a `needs_input` SSE event with questions
+      2. Developer filled in the form
+      3. This endpoint resolves the answers into an enriched goal
+      4. The agent runs immediately and streams results back
+
+    Returns the same structure as /api/v1/run.
+    """
+    from src.layer1_orchestration.clarification_engine import clarification_engine
+
+    enriched_goal = clarification_engine.resolve(request.session_id, request.answers)
+    if not enriched_goal:
+        raise HTTPException(404, f"No pending clarification for session '{request.session_id}'")
+
+    try:
+        result = await orchestrator.run(
+            goal=enriched_goal,
+            user_id=request.user_id,
+            user_roles=request.user_roles,
+            session_id=request.session_id,
+        )
+        return {
+            **result,
+            "clarified": True,
+            "answers": request.answers,
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Agent error: {e}")
+
+
+@app.post("/api/v1/run/clarify/stream")
+async def clarify_and_run_stream(request: ClarifyRequest):
+    """
+    Streaming version of /api/v1/run/clarify.
+    Resolves answers and streams the agent run as SSE events.
+    """
+    from src.layer1_orchestration.clarification_engine import clarification_engine
+
+    enriched_goal = clarification_engine.resolve(request.session_id, request.answers)
+    if not enriched_goal:
+        raise HTTPException(404, f"No pending clarification for session '{request.session_id}'")
+
+    async def event_stream():
+        def send(event: str, data: dict) -> str:
+            return f"event: {event}\ndata: {json.dumps(data, default=str)}\n\n"
+
+        yield send("status", {"message": f"Running with your parameters...", "phase": "clarified"})
+
+        queue: asyncio.Queue = asyncio.Queue()
+        result_holder: dict = {}
+        error_holder: dict = {}
+
+        async def _run():
+            try:
+                result_holder["result"] = await orchestrator.run(
+                    goal=enriched_goal,
+                    user_id=request.user_id,
+                    user_roles=request.user_roles,
+                    session_id=request.session_id,
+                    event_queue=queue,
+                )
+            except Exception as e:
+                error_holder["error"] = str(e)
+            finally:
+                await queue.put(None)
+
+        asyncio.create_task(_run())
+
+        while True:
+            item = await queue.get()
+            if item is None:
+                break
+            yield send(item["event"], item["data"])
+
+        if "error" in error_holder:
+            yield send("error", {"message": error_holder["error"]})
+        else:
+            result = result_holder.get("result", {})
+            yield send("complete", {
+                "result": result.get("result", ""),
+                "session_id": result.get("session_id", ""),
+                "agent_type": result.get("agent_type", "autonomous"),
+                "steps": result.get("steps", 1),
+                "trace_id": result.get("trace_id", ""),
+                "clarified": True,
+            })
+
+    return StreamingResponse(event_stream(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+
+# ════════════════════════════════════════════════════════════
+# FEEDBACK  —  Phase 2 (Langfuse) + Phase 8 (analytics)
+# ════════════════════════════════════════════════════════════
+
+class FeedbackCreate(BaseModel):
+    session_id: str
+    trace_id: str = ""                    # Langfuse trace_id — links rating to exact LLM call
+    score: int = Field(ge=1, le=5)        # 1–5 stars
+    thumbs: str = "none"                  # "up" | "down" | "none"
+    tags: list[str] = []                  # ["accurate", "too_slow", "wrong"]
+    comment: str = ""
+    agent_type: str = ""
+
+
+@app.post("/api/v1/feedback")
+async def submit_feedback(fb: FeedbackCreate):
+    """Submit user feedback for an agent response. Links to Langfuse trace."""
+    from src.layer5_observability.tracer import tracer
+
+    # Normalise 1-5 stars → 0.0-1.0 for Langfuse score API
+    normalised = (fb.score - 1) / 4.0
+
+    # Record in Langfuse (no-op if not configured)
+    if fb.trace_id:
+        tracer.record_user_feedback(
+            trace_id=fb.trace_id,
+            score=normalised,
+            comment=fb.comment or f"thumbs:{fb.thumbs} tags:{fb.tags}",
+        )
+
+    # Persist to Postgres
+    record = {
+        "id": uuid.uuid4().hex,
+        "session_id": fb.session_id,
+        "trace_id": fb.trace_id,
+        "score": fb.score,
+        "normalised_score": normalised,
+        "thumbs": fb.thumbs,
+        "tags": fb.tags,
+        "comment": fb.comment,
+        "agent_type": fb.agent_type,
+        "created_at": time.time(),
+    }
+    if db.available:
+        try:
+            await db._pool.execute(
+                """INSERT INTO user_feedback
+                   (id, session_id, trace_id, score, normalised_score,
+                    thumbs, tags, comment, agent_type, created_at)
+                   VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)""",
+                record["id"], record["session_id"], record["trace_id"],
+                record["score"], record["normalised_score"], record["thumbs"],
+                json.dumps(record["tags"]), record["comment"],
+                record["agent_type"], record["created_at"],
+            )
+        except Exception:
+            pass   # table may not exist yet — fails silently, Langfuse still recorded
+
+    # Phase 7: Store negative feedback (score ≤ 2) as semantic memory
+    if fb.score <= 2:
+        try:
+            from src.layer6_infrastructure.memory import memory_manager
+            await memory_manager.store_negative_feedback(
+                session_id=fb.session_id,
+                goal="",   # not available from feedback endpoint alone
+                result="",
+                user_id=fb.session_id,  # use session as user proxy
+                score=fb.score,
+                comment=fb.comment,
+            )
+        except Exception:
+            pass
+
+    return {"recorded": True, "trace_id": fb.trace_id, "score": fb.score}
+
+
+@app.get("/api/v1/feedback/analytics")
+async def feedback_analytics():
+    """Return aggregated feedback stats for the dashboard."""
+    if not db.available:
+        return {"total": 0, "avg_score": 0, "note": "Postgres offline"}
+    try:
+        rows = await db._pool.fetch(
+            "SELECT score, thumbs, tags, agent_type FROM user_feedback ORDER BY created_at DESC LIMIT 1000"
+        )
+        if not rows:
+            return {"total": 0, "avg_score": 0}
+        scores = [r["score"] for r in rows]
+        thumbs_up = sum(1 for r in rows if r["thumbs"] == "up")
+        by_agent: dict[str, list[int]] = {}
+        for r in rows:
+            by_agent.setdefault(r["agent_type"] or "unknown", []).append(r["score"])
+        return {
+            "total": len(rows),
+            "avg_score": round(sum(scores) / len(scores), 2),
+            "thumbs_up_pct": round(thumbs_up / len(rows) * 100, 1),
+            "agent_scores": {k: round(sum(v)/len(v), 2) for k, v in by_agent.items()},
+        }
+    except Exception as e:
+        return {"total": 0, "error": str(e)}
+
+
+# ════════════════════════════════════════════════════════════
+# PHASE 7 — Semantic Memory (mem0ai)
+# ════════════════════════════════════════════════════════════
+
+@app.get("/api/v1/memory/{user_id}")
+async def get_user_memories(user_id: str):
+    """Phase 7: Return all semantic memories stored for a user."""
+    from src.layer6_infrastructure.memory import memory_manager
+    memories = await memory_manager.get_all_memories(user_id=user_id)
+    return {"user_id": user_id, "memories": memories, "count": len(memories)}
+
+
+@app.delete("/api/v1/memory/{user_id}")
+async def clear_user_memories(user_id: str):
+    """Phase 7: Clear all memories for a user (GDPR right to erasure)."""
+    from src.layer6_infrastructure.memory import memory_manager, _init_client
+    client = _init_client()
+    if client is None:
+        return {"cleared": False, "reason": "mem0ai not configured"}
+    try:
+        import asyncio
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, lambda: client.delete_all(user_id=user_id))
+        return {"cleared": True, "user_id": user_id}
+    except Exception as e:
+        return {"cleared": False, "error": str(e)}
+
+
+# ════════════════════════════════════════════════════════════
+# PHASE 10 — Developer Standards Engine
+# ════════════════════════════════════════════════════════════
+
+class StandardCreate(BaseModel):
+    name: str
+    description: str
+    language: str = "any"        # "typescript" | "python" | "csharp" | "any"
+    rule: str                    # natural-language rule injected into agent prompts
+    severity: str = "required"   # "required" | "preferred" | "informational"
+
+
+@app.get("/api/v1/standards")
+async def list_standards():
+    """Phase 10: List all org coding standards."""
+    if db.available:
+        try:
+            rows = await db._pool.fetch("SELECT * FROM coding_standards ORDER BY created_at DESC")
+            return {"standards": [dict(r) for r in rows]}
+        except Exception:
+            pass
+    return {"standards": [], "note": "Postgres offline or table not yet created"}
+
+
+@app.post("/api/v1/standards")
+async def create_standard(std: StandardCreate):
+    """
+    Phase 10: Define an org coding standard.
+    All agents will automatically follow this standard via system prompt injection.
+
+    Example:
+      POST /api/v1/standards
+      { "name": "TypeScript strict", "language": "typescript",
+        "rule": "Always use TypeScript strict mode with no implicit any" }
+    """
+    record = {
+        "id": uuid.uuid4().hex,
+        "name": std.name,
+        "description": std.description,
+        "language": std.language,
+        "rule": std.rule,
+        "severity": std.severity,
+        "created_at": time.time(),
+    }
+    if db.available:
+        try:
+            await db._pool.execute(
+                """INSERT INTO coding_standards (id, name, description, language, rule, severity, created_at)
+                   VALUES ($1,$2,$3,$4,$5,$6,$7)""",
+                record["id"], record["name"], record["description"],
+                record["language"], record["rule"], record["severity"], record["created_at"],
+            )
+        except Exception as e:
+            return {"created": False, "error": str(e)}
+    from src.layer4_hooks.standards_hook import invalidate_standards_cache
+    invalidate_standards_cache()
+    return {"created": True, "standard": record}
+
+
+@app.delete("/api/v1/standards/{standard_id}")
+async def delete_standard(standard_id: str):
+    """Phase 10: Delete a coding standard by ID."""
+    if db.available:
+        try:
+            await db._pool.execute("DELETE FROM coding_standards WHERE id=$1", standard_id)
+            from src.layer4_hooks.standards_hook import invalidate_standards_cache
+            invalidate_standards_cache()
+            return {"deleted": True, "id": standard_id}
+        except Exception as e:
+            return {"deleted": False, "error": str(e)}
+    return {"deleted": False, "reason": "Postgres offline"}
+
+
+# ════════════════════════════════════════════════════════════
+# PHASE 5 — Human-in-the-loop approve/reject
+# ════════════════════════════════════════════════════════════
+
+@app.post("/api/v1/run/{session_id}/approve")
+async def approve_run(session_id: str):
+    """
+    Phase 5: Approve a paused LangGraph workflow that requires human review.
+    Call this after receiving requires_human_review=True in the SSE complete event.
+    """
+    from src.layer1_orchestration.graph import get_graph
+    graph = get_graph()
+    if graph is None:
+        return {"approved": False, "reason": "LangGraph not enabled (USE_LANGGRAPH=False)"}
+    try:
+        config = {"configurable": {"thread_id": session_id}}
+        await graph.aupdate_state(config, {"human_approved": True})
+        return {"approved": True, "session_id": session_id}
+    except Exception as e:
+        return {"approved": False, "error": str(e)}
+
+
+@app.post("/api/v1/run/{session_id}/reject")
+async def reject_run(session_id: str):
+    """Phase 5: Reject and cancel a paused LangGraph workflow."""
+    from src.layer1_orchestration.graph import get_graph
+    graph = get_graph()
+    if graph is None:
+        return {"rejected": False, "reason": "LangGraph not enabled"}
+    try:
+        config = {"configurable": {"thread_id": session_id}}
+        await graph.aupdate_state(config, {"human_approved": False, "error": "Rejected by human reviewer"})
+        return {"rejected": True, "session_id": session_id}
+    except Exception as e:
+        return {"rejected": False, "error": str(e)}
+
+
+# ════════════════════════════════════════════════════════════
+# PHASE 6 — A2A Handoff history
+# ════════════════════════════════════════════════════════════
+
+@app.get("/api/v1/agents/handoffs")
+async def list_handoffs(session_id: str | None = None):
+    """Phase 6: View the A2A handoff history (which agent delegated to which)."""
+    from src.layer2_agents.handoff import agent_bus
+    return {"handoffs": agent_bus.get_history(session_id=session_id)}
+
+
+@app.post("/api/v1/agents/{agent_id}/handoff")
+async def trigger_handoff(agent_id: str, body: dict):
+    """
+    Phase 6: Trigger an A2A handoff manually.
+    Body: { "to_agent": "security_scanner", "task": "scan this code for issues" }
+    """
+    from src.layer2_agents.handoff import agent_bus
+    to_agent = body.get("to_agent", "")
+    task = body.get("task", "")
+    if not to_agent or not task:
+        raise HTTPException(status_code=400, detail="to_agent and task are required")
+    result = await agent_bus.delegate(
+        from_agent=agent_id,
+        to_agent=to_agent,
+        task=task,
+        payload=body.get("payload", {}),
+        session_id=body.get("session_id", ""),
+    )
+    return {"handoff_id": result.handoff_id, "result": result.result, "success": result.success}
 
 
 # ════════════════════════════════════════════════════════════
@@ -811,12 +1261,20 @@ async def store_uninstall(name: str):
 
 
 @app.post("/api/v1/store/skills/{name}/test")
-async def store_test_skill(name: str, arguments: dict = {}):
+async def store_test_skill(name: str, body: dict = {}):
     """Execute a skill directly with provided arguments (test sandbox)."""
     from src.layer3_skills.registry import skill_registry
     sk = skill_registry.get(name)
     if not sk:
         raise HTTPException(404, f"Skill '{name}' not found in registry")
+
+    # The UI sends {"args": {...}} — unwrap to get the flat kwargs the skill expects.
+    # Also accept a flat body (e.g. direct API calls or legacy format).
+    if "args" in body and isinstance(body["args"], dict):
+        arguments = body["args"]
+    else:
+        arguments = body
+
     start = time.time()
     try:
         result = await skill_registry.invoke(name, arguments)
@@ -1418,6 +1876,303 @@ async def skill_analytics():
         return {"analytics": analytics}
     except Exception:
         return {"analytics": {}}
+
+
+# ════════════════════════════════════════════════════════════
+# SKILL PACK DISTRIBUTION  —  IDE-native skill installation
+# ════════════════════════════════════════════════════════════
+
+from src.layer3_skills.skill_pack import skill_pack_registry, ide_installer
+from fastapi.responses import Response as _Response
+
+@app.get("/api/v1/store/skill-packs")
+async def list_skill_packs(category: str | None = None, tag: str | None = None):
+    """
+    List all available skill packs.
+    A skill pack is a curated bundle of skills installable into any IDE as
+    native instruction files (VS Code, Cursor, Windsurf, Codex, Claude).
+    """
+    packs = skill_pack_registry.list_packs()
+    if category:
+        packs = [p for p in packs if p.get("category") == category]
+    if tag:
+        packs = [p for p in packs if tag.lower() in [t.lower() for t in p.get("tags", [])]]
+    return {"packs": packs, "total": len(packs)}
+
+
+@app.get("/api/v1/store/skill-packs/{pack_id}")
+async def get_skill_pack(pack_id: str):
+    """Get details and file manifest for a specific skill pack."""
+    pack = skill_pack_registry.get(pack_id)
+    if not pack:
+        raise HTTPException(404, f"Skill pack '{pack_id}' not found")
+
+    skills = pack.resolve_skills()
+    files = ide_installer.build_file_tree(pack)
+
+    return {
+        "id":          pack.id,
+        "label":       pack.label,
+        "description": pack.description,
+        "icon":        pack.icon,
+        "category":    pack.category,
+        "tags":        pack.tags,
+        "version":     pack.version,
+        "author":      pack.author,
+        "skills": [
+            {
+                "name":        sk.name,
+                "description": sk.description,
+                "category":    getattr(sk, "category", "custom"),
+                "tags":        getattr(sk, "tags", []) or [],
+                "parameters": [
+                    {"name": k, "description": v.get("description", k),
+                     "required": k in sk.schema.get("input_schema", {}).get("required", [])}
+                    for k, v in sk.schema.get("input_schema", {}).get("properties", {}).items()
+                ],
+            }
+            for sk in skills
+        ],
+        "files_created": list(files.keys()),
+        "file_count": len(files),
+        "ide_targets": ["vscode", "cursor", "windsurf", "codex", "claude"],
+        "install_methods": {
+            "zip_download": f"/api/v1/store/skill-packs/{pack_id}/download",
+            "json_manifest": f"/api/v1/store/skill-packs/{pack_id}/manifest",
+            "mcp_tool": "install_skill_pack",
+        },
+    }
+
+
+@app.get("/api/v1/store/skill-packs/{pack_id}/manifest")
+async def skill_pack_manifest(pack_id: str, ide: str | None = None):
+    """
+    Return the full JSON file manifest for a skill pack.
+    The IDE's AI assistant uses this to create the files locally.
+
+    ?ide=vscode|cursor|windsurf|codex|claude  — filter to one IDE
+    """
+    pack = skill_pack_registry.get(pack_id)
+    if not pack:
+        raise HTTPException(404, f"Skill pack '{pack_id}' not found")
+
+    ide_targets = [ide] if ide else None
+    files = ide_installer.build_file_tree(pack, ide_targets)
+
+    return {
+        "pack_id":      pack.id,
+        "pack_label":   pack.label,
+        "version":      pack.version,
+        "file_count":   len(files),
+        "files": [
+            {"path": path, "content": content}
+            for path, content in files.items()
+        ],
+        "instructions": (
+            "Create each file at the given relative path in your project root. "
+            "For ZIP install: GET /download. "
+            "For MCP install: call MCP tool install_skill_pack."
+        ),
+    }
+
+
+@app.get("/api/v1/store/skill-packs/{pack_id}/download")
+async def download_skill_pack(pack_id: str, ide: str | None = None):
+    """
+    Download a skill pack as a ZIP archive.
+    Extract to your project root to install all IDE files.
+
+    ?ide=vscode|cursor|windsurf|codex|claude  — filter to one IDE (default: all)
+
+    Usage:
+      curl -o skill-pack.zip https://agentos.company.com/api/v1/store/skill-packs/dotnet-cqrs/download
+      unzip skill-pack.zip -d ./my-project/
+    """
+    pack = skill_pack_registry.get(pack_id)
+    if not pack:
+        raise HTTPException(404, f"Skill pack '{pack_id}' not found")
+
+    ide_targets = [ide] if ide else None
+    zip_bytes = ide_installer.build_zip(pack, ide_targets)
+
+    filename = f"agentos-{pack_id}-skills.zip"
+    return _Response(
+        content=zip_bytes,
+        media_type="application/zip",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
+
+
+# ════════════════════════════════════════════════════════════
+# GENERIC CODE GENERATION  —  works for any generative skill
+# Remote-safe: server generates in-memory, client receives ZIP or file list.
+# ════════════════════════════════════════════════════════════
+
+from src.layer3_skills.code_generator import code_generator as _code_generator
+
+
+class GenerateRequest(BaseModel):
+    """Request body for all /api/v1/generate endpoints."""
+    skill_name: str                    # any generative skill, e.g. "scaffold_dotnet_cqrs_service"
+    params: dict[str, Any] = {}        # skill parameters (exclude output_dir — platform manages it)
+    output_dir: str = ""               # local path: set only when server IS local; empty = remote mode
+
+
+@app.get("/api/v1/generate/skills")
+async def list_generative_skills():
+    """
+    List all platform skills capable of generating code/files.
+    Returns skill name, description, parameters (excluding output_dir), and endpoints to call.
+    This is the entry point for any IDE, UI, or CI/CD tool wanting to know what can be generated.
+    """
+    return {
+        "skills": _code_generator.list_generative_skills(),
+        "how_to_use": {
+            "preview":  "POST /api/v1/generate/preview   → JSON file tree",
+            "download": "POST /api/v1/generate/download  → ZIP file",
+            "mcp_write":"POST /api/v1/generate/mcp-files → file list for IDE agent to write",
+        },
+    }
+
+
+@app.post("/api/v1/generate/preview")
+async def generate_preview(request: GenerateRequest):
+    """
+    Run any generative skill in dry-run mode and return the file tree as JSON.
+    Does NOT write anything to disk — server or client.
+    Use this to preview what will be generated before committing.
+
+    Response: { skill_name, file_count, files: [{path, content}] }
+    """
+    try:
+        result = await _code_generator.run(request.skill_name, request.params)
+        return {
+            "skill_name":  result.skill_name,
+            "file_count":  result.file_count,
+            "files": [
+                {"path": p, "content": c}
+                for p, c in result.files.items()
+            ],
+        }
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except Exception as e:
+        raise HTTPException(500, f"Generation error: {e}")
+
+
+@app.post("/api/v1/generate/download")
+async def generate_download(request: GenerateRequest):
+    """
+    Run any generative skill and stream the result as a ZIP file.
+
+    This is the PRIMARY remote delivery method:
+      - Developer fills in parameters in the UI or IDE
+      - Server generates all files in-memory
+      - ZIP is downloaded to the developer's machine
+      - Developer extracts to their project root
+
+    The `output_dir` in the request is used as the top-level folder name
+    inside the ZIP (not a server path).
+
+    curl example:
+      curl -X POST https://agentos.company.com/api/v1/generate/download \\
+        -H "Content-Type: application/json" \\
+        -d '{"skill_name":"scaffold_dotnet_cqrs_service",
+             "params":{"service_name":"Orders","namespace":"AdPorts.Orders",
+                       "entities":"Order,OrderItem","database":"postgres"}}' \\
+        -o orders-service.zip
+    """
+    try:
+        result = await _code_generator.run(request.skill_name, request.params)
+        folder_name = (
+            request.params.get("service_name")
+            or request.params.get("app_name")
+            or request.params.get("chart_name")
+            or request.skill_name.replace("_", "-")
+        )
+        zip_bytes = result.as_zip(folder_name=folder_name)
+        filename = f"{folder_name}.zip"
+        return _Response(
+            content=zip_bytes,
+            media_type="application/zip",
+            headers={"Content-Disposition": f"attachment; filename={filename}"},
+        )
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except Exception as e:
+        raise HTTPException(500, f"Generation error: {e}")
+
+
+@app.post("/api/v1/generate/mcp-files")
+async def generate_mcp_files(request: GenerateRequest):
+    """
+    Run any generative skill and return a file list for an IDE AI agent to write.
+
+    This is used by the MCP `generate_code` tool — the IDE's AI assistant
+    calls this endpoint, receives the file list, then creates each file
+    in the developer's open workspace.
+
+    The `output_dir` field is IGNORED (server never writes to developer's disk).
+    The IDE agent handles writing using its own file system access.
+
+    Response:
+    {
+      "skill_name": "...",
+      "file_count": 47,
+      "files": [{"path": "src/Domain/Entity.cs", "content": "..."}, ...],
+      "action_required": "CREATE each file at its path in the workspace root."
+    }
+    """
+    try:
+        result = await _code_generator.run(request.skill_name, request.params)
+        return {
+            "skill_name":   result.skill_name,
+            "file_count":   result.file_count,
+            "files":        result.as_manifest(),
+            "action_required": (
+                f"CREATE each of the {result.file_count} files at their relative paths "
+                "in the workspace root. Do not ask the developer to do this manually — "
+                "create the files directly using your file system tools."
+            ),
+        }
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except Exception as e:
+        raise HTTPException(500, f"Generation error: {e}")
+
+
+@app.post("/api/v1/generate/local")
+async def generate_local(request: GenerateRequest):
+    """
+    Run any generative skill and write files DIRECTLY to a local path.
+
+    Only valid when the AgentOS server runs on the SAME machine as the developer.
+    If server is remote, use /generate/download or /generate/mcp-files instead.
+
+    The `output_dir` field is REQUIRED and must be an absolute path on the
+    server's filesystem (which is the developer's machine when local).
+    """
+    if not request.output_dir:
+        raise HTTPException(
+            400,
+            "output_dir is required for /generate/local. "
+            "For remote servers use /generate/download or /generate/mcp-files."
+        )
+    try:
+        result = await _code_generator.run(request.skill_name, request.params)
+        summary = result.write_to_disk(request.output_dir)
+        return {
+            "skill_name":    result.skill_name,
+            "output_dir":    summary["output_dir"],
+            "files_written": summary["files_written"],
+            "errors":        summary["errors"],
+            "delivery_mode": "local",
+        }
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except Exception as e:
+        raise HTTPException(500, f"Generation error: {e}")
+
 
 
 # ════════════════════════════════════════════════════════════

@@ -155,6 +155,41 @@ CREATE INDEX IF NOT EXISTS idx_catalog_category ON skill_catalog (category);
 CREATE INDEX IF NOT EXISTS idx_agents_active    ON agents (is_active);
 
 -- ═══════════════════════════════════════════════════════════════════
+-- PHASE 2 — USER FEEDBACK (linked to Langfuse traces)
+-- ═══════════════════════════════════════════════════════════════════
+
+CREATE TABLE IF NOT EXISTS user_feedback (
+    id                TEXT    PRIMARY KEY,
+    session_id        TEXT    NOT NULL DEFAULT '',
+    trace_id          TEXT    NOT NULL DEFAULT '',
+    score             INT     NOT NULL,
+    normalised_score  FLOAT   NOT NULL DEFAULT 0,
+    thumbs            TEXT    NOT NULL DEFAULT 'none',
+    tags              JSONB   NOT NULL DEFAULT '[]',
+    comment           TEXT    NOT NULL DEFAULT '',
+    agent_type        TEXT    NOT NULL DEFAULT '',
+    created_at        FLOAT   NOT NULL DEFAULT EXTRACT(EPOCH FROM NOW())
+);
+CREATE INDEX IF NOT EXISTS idx_feedback_session ON user_feedback (session_id);
+CREATE INDEX IF NOT EXISTS idx_feedback_agent   ON user_feedback (agent_type);
+CREATE INDEX IF NOT EXISTS idx_feedback_created ON user_feedback (created_at DESC);
+
+-- ═══════════════════════════════════════════════════════════════════
+-- PHASE 10 — DEVELOPER CODING STANDARDS
+-- ═══════════════════════════════════════════════════════════════════
+
+CREATE TABLE IF NOT EXISTS coding_standards (
+    id          TEXT    PRIMARY KEY,
+    name        TEXT    NOT NULL,
+    description TEXT    NOT NULL DEFAULT '',
+    language    TEXT    NOT NULL DEFAULT 'any',
+    rule        TEXT    NOT NULL,
+    severity    TEXT    NOT NULL DEFAULT 'required',
+    created_at  FLOAT   NOT NULL DEFAULT EXTRACT(EPOCH FROM NOW())
+);
+CREATE INDEX IF NOT EXISTS idx_standards_language ON coding_standards (language);
+
+-- ═══════════════════════════════════════════════════════════════════
 -- PHASE 1 — AI PORTAL PROJECT & ARTIFACT TABLES
 -- ═══════════════════════════════════════════════════════════════════
 

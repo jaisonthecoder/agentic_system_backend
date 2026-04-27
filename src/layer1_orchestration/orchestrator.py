@@ -8,7 +8,7 @@ from __future__ import annotations
 import asyncio
 import uuid
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../.."))
 
@@ -24,6 +24,7 @@ from src.layer3_skills.registry import skill_registry
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Planner — goal decomposition via chain-of-thought
+# Phase 1 upgrade: uses instructor for typed output — no more regex JSON parsing
 # ─────────────────────────────────────────────────────────────────────────────
 
 @dataclass
@@ -32,13 +33,37 @@ class TaskPlan:
     steps: list[dict]       # [{id, description, agent_type, dependencies}]
     agent_type: str         # top-level routing decision
     parallel_groups: list[list[str]] = field(default_factory=list)
+    requires_human_review: bool = False   # signals workflow_engine to pause
+
+
+# Pydantic models for instructor — strict typing replaces regex JSON parsing
+try:
+    from pydantic import BaseModel as _PydanticBase
+
+    class _PlanStep(_PydanticBase):
+        id: str
+        description: str
+        agent_type: Literal["autonomous", "assistant", "pipeline", "event"]
+        dependencies: list[str] = []
+
+    class _TaskPlanSchema(_PydanticBase):
+        agent_type: Literal["autonomous", "assistant", "pipeline", "event"]
+        steps: list[_PlanStep]
+        requires_human_review: bool = False
+
+    _INSTRUCTOR_AVAILABLE = True
+except ImportError:
+    _INSTRUCTOR_AVAILABLE = False
 
 
 class Planner:
     """
     Converts a high-level goal string into a structured TaskPlan.
-    Uses the LLM with chain-of-thought to do goal decomposition.
+
+    Phase 1: Uses instructor + LiteLLM for typed, validated output.
+    Fallback: If instructor is not installed, falls back to regex JSON parsing.
     """
+
     SYSTEM_PROMPT = """You are a task planning AI. Given a goal, decompose it into ordered steps.
 For each step, decide which agent type to use:
 - autonomous: long-running, unattended work (code gen, file ops, analysis)
@@ -46,44 +71,78 @@ For each step, decide which agent type to use:
 - pipeline:   deterministic multi-step workflow
 - event:      reactive to system events
 
-Respond ONLY as valid JSON:
-{
-  "agent_type": "autonomous|assistant|pipeline|event",
-  "steps": [
-    {"id": "step1", "description": "...", "agent_type": "...", "dependencies": []}
-  ]
-}"""
+Also decide if human review is needed before execution (requires_human_review: true for
+destructive operations like deployments, deletions, or sending external communications)."""
 
     def __init__(self):
         self.llm = get_llm_provider()
+        self._instructor_client = None
+        if _INSTRUCTOR_AVAILABLE:
+            try:
+                import instructor
+                import litellm
+                self._instructor_client = instructor.from_litellm(litellm.acompletion)
+            except ImportError:
+                pass
 
     async def plan(self, goal: str) -> TaskPlan:
         print(f"\n  🧠 Planner: decomposing goal…")
-        messages = [LLMMessage(role="user", content=f"Goal: {goal}")]
-        response = await self.llm.complete(messages=messages, system=self.SYSTEM_PROMPT)
 
+        # ── Path A: instructor typed output (preferred) ────────────────────
+        if self._instructor_client is not None:
+            try:
+                from config.settings import settings
+                import os
+                # Ensure API keys are in env for litellm
+                if settings.anthropic_api_key and settings.anthropic_api_key != "demo-key":
+                    os.environ.setdefault("ANTHROPIC_API_KEY", settings.anthropic_api_key)
+                if settings.openai_api_key:
+                    os.environ.setdefault("OPENAI_API_KEY", settings.openai_api_key)
+                if settings.gemini_api_key:
+                    os.environ.setdefault("GEMINI_API_KEY", settings.gemini_api_key)
+
+                model = self.llm._build_model_string()
+                result: _TaskPlanSchema = await self._instructor_client.chat.completions.create(
+                    model=model,
+                    response_model=_TaskPlanSchema,
+                    max_retries=2,
+                    messages=[
+                        {"role": "system", "content": self.SYSTEM_PROMPT},
+                        {"role": "user", "content": f"Goal: {goal}"},
+                    ],
+                )
+                plan = TaskPlan(
+                    goal=goal,
+                    steps=[s.model_dump() for s in result.steps],
+                    agent_type=result.agent_type,
+                    requires_human_review=result.requires_human_review,
+                )
+                print(f"  🧠 Planner [instructor]: {len(plan.steps)} steps → agent_type={plan.agent_type}")
+                for s in plan.steps:
+                    deps = f" (after: {s.get('dependencies')})" if s.get("dependencies") else ""
+                    print(f"       • [{s['id']}] {s['description'][:60]}{deps}")
+                return plan
+            except Exception as e:
+                print(f"  🧠 Planner [instructor] failed ({e.__class__.__name__}: {e}) — falling back to regex")
+
+        # ── Path B: Regex JSON fallback (when instructor not available) ────
+        messages = [LLMMessage(role="user", content=f"Goal: {goal}\n\nRespond ONLY as valid JSON:\n{{\"agent_type\": \"autonomous|assistant|pipeline|event\", \"steps\": [{{\"id\": \"step1\", \"description\": \"...\", \"agent_type\": \"...\", \"dependencies\": []}}], \"requires_human_review\": false}}")]
+        response = await self.llm.complete(messages=messages, system=self.SYSTEM_PROMPT)
         try:
             import json, re
-            # Extract JSON from response
             raw = response.content.strip()
             match = re.search(r'\{.*\}', raw, re.DOTALL)
-            if match:
-                data = json.loads(match.group())
-            else:
-                raise ValueError("No JSON in planner response")
+            data = json.loads(match.group()) if match else {}
         except Exception:
-            # Fallback: simple single-step plan
-            data = {
-                "agent_type": "autonomous",
-                "steps": [{"id": "step1", "description": goal, "agent_type": "autonomous", "dependencies": []}]
-            }
+            data = {}
 
         plan = TaskPlan(
             goal=goal,
-            steps=data.get("steps", []),
+            steps=data.get("steps", [{"id": "step1", "description": goal, "agent_type": "autonomous", "dependencies": []}]),
             agent_type=data.get("agent_type", "autonomous"),
+            requires_human_review=data.get("requires_human_review", False),
         )
-        print(f"  🧠 Planner: {len(plan.steps)} steps → agent_type={plan.agent_type}")
+        print(f"  🧠 Planner [regex fallback]: {len(plan.steps)} steps → agent_type={plan.agent_type}")
         for s in plan.steps:
             deps = f" (after: {s.get('dependencies')})" if s.get("dependencies") else ""
             print(f"       • [{s['id']}] {s['description'][:60]}{deps}")
@@ -302,9 +361,31 @@ class Orchestrator:
             if event_queue:
                 await event_queue.put({"event": event, "data": data})
 
+        # ── Phase 5: LangGraph path ──────────────────────────────────────────
+        from config.settings import settings
+        if settings.use_langgraph and not agent_id:
+            try:
+                from src.layer1_orchestration.graph import run_with_graph, is_available
+                if is_available():
+                    await _emit("status", {"message": "⚡ Using LangGraph stateful execution…", "phase": "planning"})
+                    from src.layer5_observability.tracer import tracer
+                    trace_id = tracer.start_trace(f"graph.{session_id}", user_id=user_id)
+                    result_dict = await run_with_graph(
+                        goal=goal,
+                        session_id=session_id,
+                        user_id=user_id,
+                        user_roles=user_roles,
+                        trace_id=trace_id,
+                    )
+                    await context_manager.append_history(session_id, "user", goal)
+                    await context_manager.append_history(session_id, "assistant", result_dict.get("result", ""))
+                    return result_dict
+            except Exception as e:
+                print(f"  [LangGraph] failed ({e}), falling back to linear loop")
+
+        # ── Linear orchestrator path (original + Phase 1-4 enhancements) ────
         defn = None
         if agent_id:
-            # Specific agent requested — bypass Planner, use stored definition
             from src.layer2_agents.agent_store import agent_registry
             defn = agent_registry.get(agent_id)
             if not defn:
@@ -312,18 +393,31 @@ class Orchestrator:
             plan = TaskPlan(goal=goal, steps=[], agent_type=defn.archetype)
             await _emit("status", {"message": f"🤖 Using agent: {defn.name}", "phase": "routing"})
         else:
-            # Auto-plan — LLM picks the best archetype
             await _emit("status", {"message": "🧠 Planning your request…", "phase": "planning"})
             plan = await self.planner.plan(goal)
             await _emit("status", {"message": f"📋 {len(plan.steps)} step(s) → agent: {plan.agent_type}", "phase": "planning"})
 
-        # Route to the right archetype
         agent = self.router.route(plan, agent_id=agent_id or f"{plan.agent_type}-{session_id}", defn=defn)
         await _emit("status", {"message": f"🔀 Routing to {type(agent).__name__}…", "phase": "routing"})
 
-        # 3. Execute (with optional feedback loop)
         input_data = {"task": goal, "goal": goal, "session_id": session_id}
         await _emit("status", {"message": "🛡 Running policy & auth checks…", "phase": "hooks"})
+
+        # ── Phase 7: Inject semantic memories into system prompt ─────────────
+        try:
+            from src.layer6_infrastructure.memory import memory_manager
+            memories = await memory_manager.inject_memories(goal=goal, user_id=user_id)
+            if memories and hasattr(agent, 'system_prompt'):
+                agent.system_prompt = agent.system_prompt + "\n\n" + memories
+        except Exception:
+            pass
+
+        # ── Phase 10: Inject org coding standards into system prompt ─────────
+        try:
+            from src.layer4_hooks.standards_hook import standards_hook
+            await standards_hook.on_pre_execute(agent, goal)
+        except Exception:
+            pass
 
         if use_feedback_loop:
             result, score = await self.feedback_loop.run_with_retry(
@@ -333,11 +427,19 @@ class Orchestrator:
             result = await agent.run(input_data, user_id=user_id, user_roles=user_roles, event_queue=event_queue)
             score = None
 
-        # 4. Store in context (async write-through → Redis + Postgres)
+        # ── Phase 7: Store result as memory ──────────────────────────────────
+        try:
+            from src.layer6_infrastructure.memory import memory_manager
+            await memory_manager.store_memory(
+                content=f"For goal '{goal[:80]}', agent produced: {str(result)[:200]}",
+                user_id=user_id,
+            )
+        except Exception:
+            pass
+
         await context_manager.append_history(session_id, "user", goal)
         await context_manager.append_history(session_id, "assistant", str(result))
 
-        # 5. Persist agent-run audit record to Postgres
         asyncio.create_task(db.insert_run({
             "run_id":     f"{agent_id or plan.agent_type}-{session_id}",
             "session_id": session_id,
@@ -356,6 +458,7 @@ class Orchestrator:
             "steps": len(plan.steps),
             "result": result,
             "eval_score": score,
+            "trace_id": "",   # filled by tracer when Langfuse configured
         }
 
     async def fan_out(self, goals: list[str], user_id: str = "system") -> list[dict]:

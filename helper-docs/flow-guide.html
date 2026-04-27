@@ -1,0 +1,1689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agentic System — Complete Flow Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0c0f;
+  --surface: #111318;
+  --surface2: #181c24;
+  --border: #1f2535;
+  --border2: #2a3045;
+  --l0: #38bdf8;
+  --l1: #a78bfa;
+  --l2: #34d399;
+  --l3: #fb923c;
+  --l4: #f472b6;
+  --l5: #facc15;
+  --l6: #94a3b8;
+  --text: #e2e8f0;
+  --muted: #64748b;
+  --mono: 'DM Mono', monospace;
+  --serif: 'DM Serif Display', serif;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+/* ── HERO ── */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 60px 24px;
+  position: relative;
+  overflow: hidden;
+}
+.hero-grid {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(56,189,248,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56,189,248,0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+  animation: gridDrift 20s linear infinite;
+}
+@keyframes gridDrift { to { background-position: 40px 40px; } }
+.hero-glow {
+  position: absolute;
+  width: 600px; height: 600px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(167,139,250,0.08) 0%, transparent 70%);
+  pointer-events: none;
+  animation: pulse 4s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.1);opacity:0.7} }
+.hero-badge {
+  display: inline-block;
+  border: 1px solid var(--border2);
+  background: var(--surface);
+  padding: 6px 16px;
+  border-radius: 100px;
+  font-size: 11px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--l0);
+  margin-bottom: 28px;
+  position: relative;
+}
+.hero h1 {
+  font-family: var(--serif);
+  font-size: clamp(44px, 7vw, 90px);
+  line-height: 1.0;
+  letter-spacing: -2px;
+  position: relative;
+  margin-bottom: 20px;
+}
+.hero h1 em {
+  font-style: italic;
+  background: linear-gradient(90deg, var(--l1), var(--l0));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.hero-sub {
+  color: var(--muted);
+  font-size: 15px;
+  max-width: 500px;
+  margin-bottom: 48px;
+  position: relative;
+}
+.scroll-hint {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.scroll-dot {
+  width: 1px; height: 60px;
+  background: linear-gradient(to bottom, var(--muted), transparent);
+  animation: scrollDot 2s ease-in-out infinite;
+}
+@keyframes scrollDot { 0%{transform:scaleY(0);transform-origin:top} 50%{transform:scaleY(1)} 100%{transform:scaleY(0);transform-origin:bottom} }
+
+/* ── LAYER STRIP ── */
+.layer-strip {
+  display: flex;
+  gap: 0;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(10,12,15,0.95);
+  backdrop-filter: blur(12px);
+}
+.layer-pill {
+  padding: 14px 20px;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  border-right: 1px solid var(--border);
+  transition: background 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  text-decoration: none;
+}
+.layer-pill:hover { background: var(--surface); color: var(--text); }
+.layer-pill .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+/* ── MAIN ── */
+main { max-width: 1000px; margin: 0 auto; padding: 0 24px 120px; }
+
+/* ── SECTION ── */
+.section {
+  padding: 80px 0 0;
+  opacity: 0;
+  transform: translateY(40px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+.section.vis { opacity: 1; transform: none; }
+
+.sec-eyebrow {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sec-eyebrow::after { content:''; flex:1; height:1px; background:var(--border); }
+.sec-title {
+  font-family: var(--serif);
+  font-size: clamp(28px, 4vw, 48px);
+  letter-spacing: -1px;
+  line-height: 1.1;
+  margin-bottom: 14px;
+}
+.sec-desc {
+  color: var(--muted);
+  font-size: 14px;
+  max-width: 650px;
+  margin-bottom: 40px;
+  line-height: 1.8;
+}
+
+/* ── FLOW DIAGRAM ── */
+.flow-diagram {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.flow-row {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.2s;
+  cursor: pointer;
+}
+.flow-row:last-child { border-bottom: none; }
+.flow-row:hover { background: var(--surface2); }
+.flow-label {
+  padding: 20px 16px;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+}
+.flow-num {
+  font-family: var(--serif);
+  font-size: 28px;
+  line-height: 1;
+  font-weight: 400;
+}
+.flow-name {
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  line-height: 1.3;
+}
+.flow-content { padding: 20px 24px; }
+.flow-title {
+  font-family: var(--serif);
+  font-size: 18px;
+  margin-bottom: 6px;
+}
+.flow-body {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.flow-tags {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;
+}
+.ftag {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 500;
+  border: 1px solid var(--border2);
+  color: var(--muted);
+}
+
+/* ── ARROW CONNECTOR ── */
+.arrow-down {
+  text-align: center;
+  padding: 8px 0;
+  color: var(--border2);
+  font-size: 20px;
+  line-height: 1;
+}
+
+/* ── STEP CARDS ── */
+.steps-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.step-card {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 0;
+  border: 1px solid var(--border);
+  border-bottom: none;
+  overflow: hidden;
+  transition: background 0.2s;
+}
+.step-card:first-child { border-radius: 12px 12px 0 0; }
+.step-card:last-child { border-bottom: 1px solid var(--border); border-radius: 0 0 12px 12px; }
+.step-card:hover { background: var(--surface2); }
+.step-num-col {
+  border-right: 1px solid var(--border);
+  display: flex; align-items: flex-start; justify-content: center;
+  padding-top: 22px;
+}
+.step-num-inner {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 500;
+  border: 1px solid var(--border2);
+}
+.step-body { padding: 20px 24px; }
+.step-title {
+  font-family: var(--serif);
+  font-size: 17px;
+  margin-bottom: 6px;
+}
+.step-desc { color: var(--muted); font-size: 12px; line-height: 1.7; }
+.step-cmd {
+  margin-top: 12px;
+  background: #060709;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 12px;
+}
+.step-cmd .prompt { color: var(--l2); margin-right: 8px; }
+.step-cmd .cmd { color: var(--l0); }
+.step-cmd .comment { color: var(--muted); }
+
+/* ── REQUEST FLOW ── */
+.req-flow {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.req-flow-header {
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface2);
+}
+.req-flow-title { font-family: var(--serif); font-size: 16px; }
+.req-flow-body { padding: 24px; }
+.req-step {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 0;
+  position: relative;
+}
+.req-step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 15px; top: 32px;
+  width: 1px;
+  height: calc(100% + 0px);
+  background: var(--border2);
+}
+.req-step-icon {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+  border: 1px solid var(--border2);
+}
+.req-step-content { padding-bottom: 24px; flex: 1; }
+.req-step-title {
+  font-family: var(--serif);
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+.req-step-desc { color: var(--muted); font-size: 12px; line-height: 1.7; }
+.req-step-code {
+  margin-top: 10px;
+  background: #060709;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-size: 11px;
+  line-height: 1.7;
+  overflow-x: auto;
+}
+.kw { color: #c792ea; }
+.str { color: #c3e88d; }
+.fn { color: #82aaff; }
+.cmt { color: var(--muted); font-style: italic; }
+.key { color: #ffcb6b; }
+.val { color: #f78c6c; }
+
+/* ── CONNECT MAP ── */
+.connect-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+}
+.connect-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+}
+.connect-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--card-color, var(--l0));
+}
+.connect-from {
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--card-color, var(--l0));
+  margin-bottom: 6px;
+}
+.connect-arrow {
+  font-size: 18px;
+  margin: 8px 0;
+  color: var(--border2);
+}
+.connect-to {
+  font-family: var(--serif);
+  font-size: 16px;
+  margin-bottom: 8px;
+}
+.connect-desc { color: var(--muted); font-size: 12px; line-height: 1.6; }
+
+/* ── SCENARIO ── */
+.scenario {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+.scenario-header {
+  padding: 16px 24px;
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 12px;
+  cursor: pointer;
+}
+.scenario-icon { font-size: 20px; }
+.scenario-title { font-family: var(--serif); font-size: 18px; flex: 1; }
+.scenario-toggle { color: var(--muted); transition: transform 0.3s; }
+.scenario-toggle.open { transform: rotate(180deg); }
+.scenario-body {
+  display: none;
+  padding: 24px;
+}
+.scenario-body.open { display: block; }
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.tl-step {
+  display: flex;
+  gap: 16px;
+  padding-bottom: 20px;
+  position: relative;
+}
+.tl-step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 15px; top: 34px;
+  width: 1px;
+  height: calc(100% - 14px);
+  background: var(--border2);
+}
+.tl-badge {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 600;
+  flex-shrink: 0;
+  position: relative; z-index: 1;
+}
+.tl-content {}
+.tl-layer {
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 3px;
+}
+.tl-title { font-family: var(--serif); font-size: 15px; margin-bottom: 4px; }
+.tl-desc { color: var(--muted); font-size: 12px; line-height: 1.6; }
+.tl-code {
+  margin-top: 8px;
+  background: #060709;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-size: 11px;
+  line-height: 1.8;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* ── CALLOUT ── */
+.callout {
+  border-radius: 10px;
+  padding: 16px 20px;
+  margin: 24px 0;
+  border-left: 3px solid var(--cc, var(--l0));
+  background: rgba(56,189,248,0.04);
+}
+.callout.purple { --cc: var(--l1); background: rgba(167,139,250,0.04); }
+.callout.green { --cc: var(--l2); background: rgba(52,211,153,0.04); }
+.callout.orange { --cc: var(--l3); background: rgba(251,146,60,0.04); }
+.callout-title { font-size: 13px; font-weight: 500; color: var(--cc); margin-bottom: 6px; }
+.callout p { color: var(--muted); font-size: 12px; line-height: 1.7; }
+
+/* ── FINAL CTA ── */
+.final-section {
+  margin-top: 100px;
+  padding: 60px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.final-section::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse 60% 50% at 50% 0%, rgba(167,139,250,0.08), transparent);
+}
+.final-title { font-family: var(--serif); font-size: clamp(28px, 4vw, 44px); position: relative; margin-bottom: 16px; }
+.final-desc { color: var(--muted); font-size: 14px; max-width: 500px; margin: 0 auto 36px; position: relative; }
+.cmd-block {
+  background: #060709;
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  padding: 20px 28px;
+  text-align: left;
+  display: inline-block;
+  min-width: 340px;
+  position: relative;
+}
+.cmd-line { margin: 4px 0; }
+
+/* scrollbar */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- ══ HERO ══════════════════════════════════════════════════════════════════ -->
+<section class="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-glow"></div>
+  <div class="hero-badge">Complete Flow Guide</div>
+  <h1>How It All<br><em>Connects</em></h1>
+  <p class="hero-sub">A complete step-by-step walkthrough of how every layer of the agentic system connects, communicates, and works together.</p>
+  <div class="scroll-hint">
+    <div class="scroll-dot"></div>
+    Scroll to explore
+  </div>
+</section>
+
+<!-- ══ NAV ═══════════════════════════════════════════════════════════════════ -->
+<nav class="layer-strip">
+  <a href="#overview" class="layer-pill"><span class="dot" style="background:var(--text)"></span>Overview</a>
+  <a href="#setup" class="layer-pill"><span class="dot" style="background:var(--l0)"></span>L0 · Setup</a>
+  <a href="#request" class="layer-pill"><span class="dot" style="background:var(--l1)"></span>L1 · Request Flow</a>
+  <a href="#agents" class="layer-pill"><span class="dot" style="background:var(--l2)"></span>L2 · Agents</a>
+  <a href="#skills" class="layer-pill"><span class="dot" style="background:var(--l3)"></span>L3 · Skills</a>
+  <a href="#hooks" class="layer-pill"><span class="dot" style="background:var(--l4)"></span>L4 · Hooks</a>
+  <a href="#observe" class="layer-pill"><span class="dot" style="background:var(--l5)"></span>L5 · Observe</a>
+  <a href="#infra" class="layer-pill"><span class="dot" style="background:var(--l6)"></span>L6 · Infra</a>
+  <a href="#mcp" class="layer-pill"><span class="dot" style="background:#818cf8"></span>MCP</a>
+  <a href="#scenarios" class="layer-pill"><span class="dot" style="background:var(--l2)"></span>Scenarios</a>
+</nav>
+
+<main>
+
+<!-- ══ OVERVIEW ══════════════════════════════════════════════════════════════ -->
+<section class="section" id="overview">
+  <div class="sec-eyebrow" style="color:var(--text)">Architecture</div>
+  <div class="sec-title">The 7 Layers &amp;<br>How They Connect</div>
+  <p class="sec-desc">Every request flows top-to-bottom through these 7 layers. Each layer has one job and hands off cleanly to the next. No layer holds state from another.</p>
+
+  <div class="flow-diagram">
+    <div class="flow-row" onclick="document.getElementById('setup').scrollIntoView({behavior:'smooth'})">
+      <div class="flow-label" style="color:var(--l0)">
+        <div class="flow-num">0</div>
+        <div class="flow-name">Entry<br>Surface</div>
+      </div>
+      <div class="flow-content">
+        <div class="flow-title" style="color:var(--l0)">Layer 0 — Developer Interface</div>
+        <div class="flow-body">The front door. Accepts requests via REST API, CLI, webhooks, or native integrations. <strong style="color:var(--text)">Completely stateless</strong> — it just translates your intent into a structured task and passes it down.</div>
+        <div class="flow-tags"><span class="ftag">REST API :8000</span><span class="ftag">CLI</span><span class="ftag">Webhooks</span><span class="ftag">SDK</span></div>
+      </div>
+    </div>
+    <div class="arrow-down">↓</div>
+    <div class="flow-row" onclick="document.getElementById('request').scrollIntoView({behavior:'smooth'})">
+      <div class="flow-label" style="color:var(--l1)">
+        <div class="flow-num">1</div>
+        <div class="flow-name">Orch.<br>Brain</div>
+      </div>
+      <div class="flow-content">
+        <div class="flow-title" style="color:var(--l1)">Layer 1 — Orchestration Engine</div>
+        <div class="flow-body">The brain. Receives the task, breaks it into a plan (Planner), routes to the right worker (Router), holds memory (Context Manager), and validates output quality (Feedback Loop).</div>
+        <div class="flow-tags"><span class="ftag">Planner</span><span class="ftag">Task Router</span><span class="ftag">Context Manager</span><span class="ftag">Feedback Loop</span></div>
+      </div>
+    </div>
+    <div class="arrow-down">↓</div>
+    <div class="flow-row" onclick="document.getElementById('agents').scrollIntoView({behavior:'smooth'})">
+      <div class="flow-label" style="color:var(--l2)">
+        <div class="flow-num">2</div>
+        <div class="flow-name">Agent<br>Workers</div>
+      </div>
+      <div class="flow-content">
+        <div class="flow-title" style="color:var(--l2)">Layer 2 — Agent Runtime</div>
+        <div class="flow-body">The workers. Four specialised agent types do the actual execution. Each runs an agentic loop: think → call tool → observe result → repeat until done.</div>
+        <div class="flow-tags"><span class="ftag">Autonomous</span><span class="ftag">Assistant</span><span class="ftag">Pipeline</span><span class="ftag">Event-Driven</span></div>
+      </div>
+    </div>
+    <div class="arrow-down">↓</div>
+    <div class="flow-row" onclick="document.getElementById('skills').scrollIntoView({behavior:'smooth'})">
+      <div class="flow-label" style="color:var(--l3)">
+        <div class="flow-num">3</div>
+        <div class="flow-name">Skills<br>Registry</div>
+      </div>
+      <div class="flow-content">
+        <div class="flow-title" style="color:var(--l3)">Layer 3 — Skills &amp; Tools</div>
+        <div class="flow-body">The toolbox. Agents call skills to take actions in the real world — search the web, read files, call GitHub, create Jira tickets, send Slack messages. 10 skills registered on boot.</div>
+        <div class="flow-tags"><span class="ftag">web_search</span><span class="ftag">github_get_pr</span><span class="ftag">jira_create_ticket</span><span class="ftag">execute_python</span><span class="ftag" style="color:#818cf8;border-color:#818cf8">mcp__server__tool</span></div>
+      </div>
+    </div>
+    <div class="arrow-down">↕</div>
+    <div class="flow-row" onclick="document.getElementById('hooks').scrollIntoView({behavior:'smooth'})">
+      <div class="flow-label" style="color:var(--l4)">
+        <div class="flow-num">4</div>
+        <div class="flow-name">Hook<br>System</div>
+      </div>
+      <div class="flow-content">
+        <div class="flow-title" style="color:var(--l4)">Layer 4 — Lifecycle Hooks</div>
+        <div class="flow-body">The guardrails. Hooks intercept every agent at pre / mid / post / error points — enforcing auth, rate limits, audit logging, notifications, and failure recovery. Runs around Layer 2.</div>
+        <div class="flow-tags"><span class="ftag">Pre-hook: auth</span><span class="ftag">Pre-hook: policy</span><span class="ftag">Post-hook: audit</span><span class="ftag">Error-hook: retry</span></div>
+      </div>
+    </div>
+    <div class="arrow-down">↕</div>
+    <div class="flow-row" onclick="document.getElementById('observe').scrollIntoView({behavior:'smooth'})">
+      <div class="flow-label" style="color:var(--l5)">
+        <div class="flow-num">5</div>
+        <div class="flow-name">Observe<br>&amp; Govern</div>
+      </div>
+      <div class="flow-content">
+        <div class="flow-title" style="color:var(--l5)">Layer 5 — Observability &amp; Governance</div>
+        <div class="flow-body">The watchtower. Passively wraps every operation. Emits OpenTelemetry traces, tracks latency/cost/tokens, enforces PII redaction and cost caps, runs regression evals.</div>
+        <div class="flow-tags"><span class="ftag">Traces &amp; Spans</span><span class="ftag">Cost metrics</span><span class="ftag">Policy Engine</span><span class="ftag">Eval Harness</span></div>
+      </div>
+    </div>
+    <div class="arrow-down">↕</div>
+    <div class="flow-row" onclick="document.getElementById('infra').scrollIntoView({behavior:'smooth'})">
+      <div class="flow-label" style="color:var(--l6)">
+        <div class="flow-num">6</div>
+        <div class="flow-name">Infra<br>&amp; Models</div>
+      </div>
+      <div class="flow-content">
+        <div class="flow-title" style="color:var(--l6)">Layer 6 — Infrastructure</div>
+        <div class="flow-body">The foundation. Pluggable LLM providers (Claude / GPT-4 / Ollama), Redis cache, Postgres state, vector store for RAG. Swap any piece without touching agent code.</div>
+        <div class="flow-tags"><span class="ftag">Claude / GPT-4 / Llama</span><span class="ftag">Redis</span><span class="ftag">Postgres</span><span class="ftag">pgvector</span><span class="ftag" style="color:#818cf8;border-color:#818cf8">MCP Client</span><span class="ftag" style="color:#818cf8;border-color:#818cf8">MCP Server</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout purple" style="margin-top:28px">
+    <div class="callout-title">🔑 The Golden Rule</div>
+    <p>Data flows <strong style="color:var(--text)">downward</strong> (L0→L6) for execution. Hooks (L4) and Observability (L5) wrap L2 horizontally — they don't interrupt the flow, they observe it. The LLM in L6 is called by agents in L2 via the provider abstraction. <strong style="color:var(--text)">No layer knows about layers more than one step away.</strong></p>
+  </div>
+</section>
+
+<!-- ══ SETUP ══════════════════════════════════════════════════════════════════ -->
+<section class="section" id="setup">
+  <div class="sec-eyebrow" style="color:var(--l0)">Step-by-step</div>
+  <div class="sec-title">Getting Started —<br>Installation &amp; Config</div>
+  <p class="sec-desc">Follow these steps in order. Each step builds on the last. The system works in demo mode with no API keys, and fully with your Claude/OpenAI key.</p>
+
+  <div class="steps-grid">
+    <div class="step-card">
+      <div class="step-num-col"><div class="step-num-inner" style="color:var(--l0);border-color:var(--l0)">1</div></div>
+      <div class="step-body">
+        <div class="step-title">Clone &amp; enter the project</div>
+        <div class="step-desc">The project folder contains all 7 layers as Python modules under <code>src/</code>. Each folder is one layer.</div>
+        <div class="step-cmd"><span class="prompt">$</span><span class="cmd">cd agentic-system</span></div>
+      </div>
+    </div>
+    <div class="step-card">
+      <div class="step-num-col"><div class="step-num-inner" style="color:var(--l0);border-color:var(--l0)">2</div></div>
+      <div class="step-body">
+        <div class="step-title">Install Python dependencies</div>
+        <div class="step-desc">All dependencies are in <code>requirements.txt</code>. Key packages: <code>anthropic</code>, <code>openai</code>, <code>fastapi</code>, <code>pydantic</code>, <code>opentelemetry-sdk</code>.</div>
+        <div class="step-cmd"><span class="prompt">$</span><span class="cmd">pip install -r requirements.txt</span></div>
+      </div>
+    </div>
+    <div class="step-card">
+      <div class="step-num-col"><div class="step-num-inner" style="color:var(--l0);border-color:var(--l0)">3</div></div>
+      <div class="step-body">
+        <div class="step-title">Configure your environment</div>
+        <div class="step-desc">Copy the example env file and add your keys. At minimum, set <code>ANTHROPIC_API_KEY</code>. Everything else has sensible defaults. The system runs in demo/mock mode without keys.</div>
+        <div class="step-cmd">
+          <div class="cmd-line"><span class="prompt">$</span><span class="cmd">cp config/.env.example config/.env</span></div>
+          <div class="cmd-line"><span class="prompt">$</span><span class="cmd">nano config/.env</span> <span class="comment"># add your keys</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="step-card">
+      <div class="step-num-col"><div class="step-num-inner" style="color:var(--l0);border-color:var(--l0)">4</div></div>
+      <div class="step-body">
+        <div class="step-title">Run the demo — verify all layers work</div>
+        <div class="step-desc"><code>main.py</code> bootstraps all skill registrations, then runs 4 demo scenarios touching every layer. Watch the console output — each hook, skill call, and trace is printed.</div>
+        <div class="step-cmd"><span class="prompt">$</span><span class="cmd">python main.py</span></div>
+      </div>
+    </div>
+    <div class="step-card">
+      <div class="step-num-col"><div class="step-num-inner" style="color:var(--l0);border-color:var(--l0)">5</div></div>
+      <div class="step-body">
+        <div class="step-title">Run the test suite — validate all 7 layers</div>
+        <div class="step-desc">7 integration tests, one per layer. Tests run against the mock LLM so no API key is needed. All should pass.</div>
+        <div class="step-cmd"><span class="prompt">$</span><span class="cmd">python tests/test_all_layers.py</span> <span class="comment"># expect 7/7 pass</span></div>
+      </div>
+    </div>
+    <div class="step-card">
+      <div class="step-num-col"><div class="step-num-inner" style="color:var(--l0);border-color:var(--l0)">6</div></div>
+      <div class="step-body">
+        <div class="step-title">Start the REST API server (Layer 0)</div>
+        <div class="step-desc">Uvicorn serves the FastAPI app on port 8000. This is Layer 0 — the entry surface for all external requests. Auto-reloads on file save during development.</div>
+        <div class="step-cmd"><span class="prompt">$</span><span class="cmd">uvicorn src.layer0_interface.api:app --reload</span></div>
+      </div>
+    </div>
+    <div class="step-card" style="border-radius: 0 0 12px 12px; border-bottom: 1px solid var(--border)">
+      <div class="step-num-col"><div class="step-num-inner" style="color:var(--l0);border-color:var(--l0)">7</div></div>
+      <div class="step-body">
+        <div class="step-title">Send your first request</div>
+        <div class="step-desc">POST to the <code>/api/v1/run</code> endpoint with a goal. The orchestrator handles everything from planning to execution.</div>
+        <div class="step-cmd">
+<span class="prompt">$</span><span class="cmd">curl -X POST http://localhost:8000/api/v1/run \</span>
+<span style="margin-left:16px">  -H <span class="str">"Content-Type: application/json"</span> \</span>
+<span style="margin-left:16px">  -d <span class="str">'{"goal":"Review PR #42","user_id":"alice"}'</span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ REQUEST FLOW ═══════════════════════════════════════════════════════════ -->
+<section class="section" id="request">
+  <div class="sec-eyebrow" style="color:var(--l1)">Data Flow</div>
+  <div class="sec-title">What Happens When<br>You Send a Request</div>
+  <p class="sec-desc">Trace the exact path of a single request — from your HTTP call to the final response — through every layer.</p>
+
+  <div class="req-flow">
+    <div class="req-flow-header">
+      <div style="color:var(--l2)">▶</div>
+      <div class="req-flow-title">Example: "Review PR #42 in acme/api-service"</div>
+    </div>
+    <div class="req-flow-body">
+
+      <div class="req-step">
+        <div class="req-step-icon" style="background:rgba(56,189,248,0.1);color:var(--l0)">0</div>
+        <div class="req-step-content">
+          <div class="req-step-title" style="color:var(--l0)">Layer 0: REST API receives the request</div>
+          <div class="req-step-desc">FastAPI parses the JSON body into a <code>RunRequest</code> Pydantic model. Validates fields. Extracts <code>user_id</code> and <code>goal</code>. Calls <code>orchestrator.run()</code>. No state is stored here.</div>
+          <div class="req-step-code"><span class="cmt"># src/layer0_interface/api.py</span>
+<span class="kw">@app</span>.<span class="fn">post</span>(<span class="str">"/api/v1/run"</span>)
+<span class="kw">async def</span> <span class="fn">run_agent</span>(request: RunRequest):
+    result = <span class="kw">await</span> orchestrator.<span class="fn">run</span>(goal=request.goal, user_id=request.user_id)
+    <span class="kw">return</span> RunResponse(**result)</div>
+        </div>
+      </div>
+
+      <div class="req-step">
+        <div class="req-step-icon" style="background:rgba(167,139,250,0.1);color:var(--l1)">1a</div>
+        <div class="req-step-content">
+          <div class="req-step-title" style="color:var(--l1)">Layer 1: Planner decomposes the goal</div>
+          <div class="req-step-desc">Orchestrator calls the Planner, which sends the goal to the LLM with a chain-of-thought prompt. LLM returns a JSON plan: 3 steps (fetch PR → analyse → write review) and agent_type=autonomous.</div>
+          <div class="req-step-code"><span class="cmt"># Planner prompt → LLM → structured plan</span>
+{
+  <span class="key">"agent_type"</span>: <span class="str">"autonomous"</span>,
+  <span class="key">"steps"</span>: [
+    { <span class="key">"id"</span>: <span class="str">"step1"</span>, <span class="key">"description"</span>: <span class="str">"Fetch PR details"</span>, <span class="key">"dependencies"</span>: [] },
+    { <span class="key">"id"</span>: <span class="str">"step2"</span>, <span class="key">"description"</span>: <span class="str">"Analyse code changes"</span>, <span class="key">"dependencies"</span>: [<span class="str">"step1"</span>] },
+    { <span class="key">"id"</span>: <span class="str">"step3"</span>, <span class="key">"description"</span>: <span class="str">"Write review comment"</span>, <span class="key">"dependencies"</span>: [<span class="str">"step2"</span>] }
+  ]
+}</div>
+        </div>
+      </div>
+
+      <div class="req-step">
+        <div class="req-step-icon" style="background:rgba(167,139,250,0.1);color:var(--l1)">1b</div>
+        <div class="req-step-content">
+          <div class="req-step-title" style="color:var(--l1)">Layer 1: Task Router selects agent</div>
+          <div class="req-step-desc">Router sees <code>agent_type=autonomous</code> → instantiates <code>AutonomousAgent</code>. If it was "pipeline", it would build a <code>PipelineAgent</code> with steps wired up. If "event", an <code>EventDrivenAgent</code>.</div>
+          <div class="req-step-code"><span class="cmt"># Router maps agent_type → class instantiation</span>
+agent_map = {
+  <span class="str">"autonomous"</span>: <span class="kw">lambda</span>: <span class="fn">AutonomousAgent</span>(agent_id=<span class="str">"autonomous-abc"</span>),
+  <span class="str">"pipeline"</span>:   <span class="kw">lambda</span>: <span class="fn">PipelineAgent</span>(steps=plan.steps),
+  <span class="str">"assistant"</span>:  <span class="kw">lambda</span>: <span class="fn">AssistantAgent</span>(),
+  <span class="str">"event"</span>:      <span class="kw">lambda</span>: <span class="fn">EventDrivenAgent</span>(triggers=...),
+}</div>
+        </div>
+      </div>
+
+      <div class="req-step">
+        <div class="req-step-icon" style="background:rgba(244,114,182,0.1);color:var(--l4)">4</div>
+        <div class="req-step-content">
+          <div class="req-step-title" style="color:var(--l4)">Layer 4: Pre-hooks fire BEFORE agent runs</div>
+          <div class="req-step-desc">In order: <strong style="color:var(--text)">auth_check</strong> (is user_id valid?), <strong style="color:var(--text)">enforce_org_policy</strong> (does user have the right role?), <strong style="color:var(--text)">rate_limit_check</strong>, <strong style="color:var(--text)">policy_engine_check</strong> (PII in input? cost cap?). Any failure throws and stops execution.</div>
+          <div class="req-step-code"><span class="cmt"># All @hook("pre") functions fire sequentially</span>
+[Pre-hook] ✓ Auth check passed for user 'alice'
+[Pre-hook] ✓ Org policy check passed
+[Pre-hook] ✓ Rate limit OK
+[Pre-hook] ✓ Policy engine check passed</div>
+        </div>
+      </div>
+
+      <div class="req-step">
+        <div class="req-step-icon" style="background:rgba(52,211,153,0.1);color:var(--l2)">2</div>
+        <div class="req-step-content">
+          <div class="req-step-title" style="color:var(--l2)">Layer 2: Agent runs the agentic loop</div>
+          <div class="req-step-desc">AutonomousAgent enters its ReAct loop: (1) sends goal to LLM with all available skills as tools, (2) LLM decides to call <code>github_get_pr</code>, (3) result fed back to LLM, (4) LLM decides to call <code>summarise_text</code>, (5) LLM produces final review text and returns <code>end_turn</code>.</div>
+          <div class="req-step-code"><span class="cmt"># The agentic loop (simplified)</span>
+<span class="kw">while</span> <span class="val">True</span>:
+    response = <span class="kw">await</span> llm.<span class="fn">complete</span>(messages, tools=all_skills)
+    <span class="kw">if</span> response.stop_reason == <span class="str">"end_turn"</span>: <span class="kw">break</span>
+    <span class="kw">for</span> tool_call <span class="kw">in</span> response.tool_calls:
+        result = <span class="kw">await</span> skill_registry.<span class="fn">invoke</span>(tool_call.name, tool_call.args)
+        messages.<span class="fn">append</span>(tool_result(result))</div>
+        </div>
+      </div>
+
+      <div class="req-step">
+        <div class="req-step-icon" style="background:rgba(251,146,60,0.1);color:var(--l3)">3</div>
+        <div class="req-step-content">
+          <div class="req-step-title" style="color:var(--l3)">Layer 3: Skills are invoked by the agent</div>
+          <div class="req-step-desc">When the LLM decides to call <code>github_get_pr</code>, the skill registry looks it up, calls the actual Python function, and returns the result as a string back to the agent's message history. The LLM sees the result and decides what to do next.</div>
+          <div class="req-step-code">🔧 Calling skill: github_get_pr({"repo": "acme/api-service", "pr_number": 42})
+→ {"number":42,"title":"feat: add async support","additions":124,"test_status":"passing"}
+
+🔧 Calling skill: summarise_text({"text": "...", "max_points": 4})
+→ Summary (4 points): • Async patterns added • 124 additions • Tests passing…</div>
+        </div>
+      </div>
+
+      <div class="req-step">
+        <div class="req-step-icon" style="background:rgba(56,189,248,0.1);color:var(--l6)">6</div>
+        <div class="req-step-content">
+          <div class="req-step-title" style="color:var(--l6)">Layer 6: LLM Provider is called</div>
+          <div class="req-step-desc">Every time the agent needs to "think", it calls <code>llm.complete()</code> via the provider abstraction. The abstraction routes to Claude, GPT-4, or Ollama based on your <code>.env</code> config. One config change, no code change.</div>
+          <div class="req-step-code"><span class="cmt"># config/.env controls which model is called</span>
+LLM_PROVIDER=anthropic  <span class="cmt">→ AnthropicProvider → claude-opus-4-5</span>
+LLM_PROVIDER=openai     <span class="cmt">→ OpenAIProvider → gpt-4o</span>
+LLM_PROVIDER=ollama     <span class="cmt">→ OllamaProvider → llama3 (local)</span></div>
+        </div>
+      </div>
+
+      <div class="req-step">
+        <div class="req-step-icon" style="background:rgba(244,114,182,0.1);color:var(--l4)">4</div>
+        <div class="req-step-content">
+          <div class="req-step-title" style="color:var(--l4)">Layer 4: Post-hooks fire AFTER completion</div>
+          <div class="req-step-desc"><strong style="color:var(--text)">audit_log</strong> writes a structured log entry to Postgres. <strong style="color:var(--text)">slack_notification</strong> sends a message to #engineering for critical agents. These fire even if the agent returned a poor result.</div>
+          <div class="req-step-code">[Post-hook] ✓ Audit log written: run_id=3a4505ee
+[Post-hook] ✓ Slack notification sent for agent 'code-review'</div>
+        </div>
+      </div>
+
+      <div class="req-step">
+        <div class="req-step-icon" style="background:rgba(148,163,184,0.1);color:var(--l6)">0</div>
+        <div class="req-step-content">
+          <div class="req-step-title" style="color:var(--l0)">Layer 0: Response returned to caller</div>
+          <div class="req-step-desc">The orchestrator returns a dict with session_id, agent_type, steps, and result. Layer 0 wraps it in a <code>RunResponse</code> Pydantic model and sends the JSON HTTP response.</div>
+          <div class="req-step-code">{
+  <span class="key">"session_id"</span>: <span class="str">"90f23332"</span>,
+  <span class="key">"agent_type"</span>: <span class="str">"autonomous"</span>,
+  <span class="key">"steps"</span>: <span class="val">3</span>,
+  <span class="key">"result"</span>: <span class="str">"✅ APPROVE — Async patterns correctly implemented..."</span>,
+  <span class="key">"eval_score"</span>: <span class="val">null</span>
+}</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ══ AGENTS ══════════════════════════════════════════════════════════════════ -->
+<section class="section" id="agents">
+  <div class="sec-eyebrow" style="color:var(--l2)">Layer 2</div>
+  <div class="sec-title">Choosing the Right<br>Agent Type</div>
+  <p class="sec-desc">The Router automatically picks the right agent. But you should understand what each one does so you can design goals that use them well.</p>
+
+  <div class="connect-grid">
+    <div class="connect-card" style="--card-color:var(--l2)">
+      <div class="connect-from">Autonomous Agent</div>
+      <div class="connect-to">Long-horizon, unattended work</div>
+      <div class="connect-arrow">→</div>
+      <div class="connect-desc">Runs a full agentic loop. Uses as many tool calls as needed. Best for: code review, PR analysis, test execution, research reports. No human in loop once started.</div>
+    </div>
+    <div class="connect-card" style="--card-color:var(--l0)">
+      <div class="connect-from">Assistant Agent</div>
+      <div class="connect-to">Interactive back-and-forth chat</div>
+      <div class="connect-arrow">→</div>
+      <div class="connect-desc">Keeps conversation history across turns. Best for: chatbots, Q&amp;A over your docs, code explanation, CLI chat mode. Call <code>agent.reset()</code> to start a new session.</div>
+    </div>
+    <div class="connect-card" style="--card-color:var(--l5)">
+      <div class="connect-from">Pipeline Agent</div>
+      <div class="connect-to">Deterministic ordered steps</div>
+      <div class="connect-arrow">→</div>
+      <div class="connect-desc">Steps run in dependency order. Independent steps run concurrently (fan-out). Best for: fetch→process→notify chains, CI/CD pipelines, ETL workflows.</div>
+    </div>
+    <div class="connect-card" style="--card-color:var(--l4)">
+      <div class="connect-from">Event-Driven Agent</div>
+      <div class="connect-to">Reactive to external triggers</div>
+      <div class="connect-arrow">→</div>
+      <div class="connect-desc">Wakes on events: PR opened, alert fired, cron, webhook. Checks event type against registered triggers. Best for: monitoring, auto-triage, notification workflows.</div>
+    </div>
+  </div>
+
+  <div class="callout green" style="margin-top:24px">
+    <div class="callout-title">💡 When to use Pipeline vs Autonomous</div>
+    <p>Use <strong style="color:var(--text)">Pipeline</strong> when you know the exact steps in advance and need guaranteed execution order (e.g. "always fetch, then summarise, then post"). Use <strong style="color:var(--text)">Autonomous</strong> when the agent should figure out what steps to take on its own (e.g. "do whatever it takes to review this PR").</p>
+  </div>
+</section>
+
+<!-- ══ SKILLS ══════════════════════════════════════════════════════════════════ -->
+<section class="section" id="skills">
+  <div class="sec-eyebrow" style="color:var(--l3)">Layer 3</div>
+  <div class="sec-title">Adding Your Own<br>Skills</div>
+  <p class="sec-desc">Skills are how agents take actions. Adding a new skill takes 5 lines. The <code>@skill</code> decorator auto-generates the JSON schema the LLM needs to call it.</p>
+
+  <div class="req-flow">
+    <div class="req-flow-header">
+      <div style="color:var(--l3)">+</div>
+      <div class="req-flow-title">How to add a new skill in 3 steps</div>
+    </div>
+    <div class="req-flow-body">
+      <div class="req-step">
+        <div class="req-step-icon" style="background:rgba(251,146,60,0.1);color:var(--l3)">1</div>
+        <div class="req-step-content">
+          <div class="req-step-title">Write your function in <code>custom_skills.py</code></div>
+          <div class="req-step-desc">Add the <code>@skill</code> decorator with a name and description. The description is what the LLM reads to decide when to call this skill — make it precise.</div>
+          <div class="req-step-code"><span class="cmt"># src/layer3_skills/custom_skills.py</span>
+<span class="kw">from</span> src.layer3_skills.registry <span class="kw">import</span> skill
+
+<span class="fn">@skill</span>(name=<span class="str">"send_email"</span>, description=<span class="str">"Send an email to a recipient"</span>)
+<span class="kw">async def</span> <span class="fn">send_email</span>(to: <span class="kw">str</span>, subject: <span class="kw">str</span>, body: <span class="kw">str</span>) -> <span class="kw">str</span>:
+    <span class="cmt"># Your real implementation here</span>
+    result = <span class="kw">await</span> smtp_client.<span class="fn">send</span>(to, subject, body)
+    <span class="kw">return</span> <span class="fn">f</span><span class="str">"Email sent to {to}"</span></div>
+        </div>
+      </div>
+      <div class="req-step">
+        <div class="req-step-icon" style="background:rgba(251,146,60,0.1);color:var(--l3)">2</div>
+        <div class="req-step-content">
+          <div class="req-step-title">The decorator auto-registers it — no other code needed</div>
+          <div class="req-step-desc">When Python imports <code>custom_skills.py</code>, the <code>@skill</code> decorator runs and registers the function in the global <code>skill_registry</code>. Every agent automatically has access to it.</div>
+          <div class="req-step-code"><span class="cmt"># main.py already imports this — no change needed</span>
+<span class="kw">from</span> src.layer3_skills <span class="kw">import</span> builtin_skills, custom_skills  <span class="cmt"># ← triggers registration</span>
+
+<span class="cmt"># Verify it's registered:</span>
+skill_registry.<span class="fn">list_skills</span>()
+<span class="cmt"># → ['read_file', 'web_search', ..., 'send_email']  ← your new skill is here</span></div>
+        </div>
+      </div>
+      <div class="req-step">
+        <div class="req-step-icon" style="background:rgba(251,146,60,0.1);color:var(--l3)">3</div>
+        <div class="req-step-content">
+          <div class="req-step-title">Test it — agents will call it automatically</div>
+          <div class="req-step-desc">Run a goal that would logically require this skill. The LLM reads all skill descriptions and decides when to call yours. No routing code needed.</div>
+          <div class="req-step-code"><span class="cmt"># The agent will call send_email automatically when appropriate</span>
+result = <span class="kw">await</span> orchestrator.<span class="fn">run</span>(
+    goal=<span class="str">"Analyse the PR and email alice@acme.com a summary"</span>,
+    user_id=<span class="str">"bob"</span>
+)
+<span class="cmt"># Console output:</span>
+<span class="cmt"># 🔧 Calling skill: send_email({"to": "alice@acme.com", "subject": "PR Summary", ...})</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ HOOKS ═══════════════════════════════════════════════════════════════════ -->
+<section class="section" id="hooks">
+  <div class="sec-eyebrow" style="color:var(--l4)">Layer 4</div>
+  <div class="sec-title">Adding Hooks —<br>Lifecycle Control</div>
+  <p class="sec-desc">Hooks inject governance logic without touching agent code. The <code>@hook</code> decorator registers your function to fire at the right moment.</p>
+
+  <div class="req-flow">
+    <div class="req-flow-header">
+      <div style="color:var(--l4)">🪝</div>
+      <div class="req-flow-title">Hook execution order for every agent run</div>
+    </div>
+    <div class="req-flow-body">
+      <div class="req-step">
+        <div class="req-step-icon" style="background:rgba(244,114,182,0.1);color:var(--l4)">PRE</div>
+        <div class="req-step-content">
+          <div class="req-step-title" style="color:var(--l4)">Pre-hooks fire first — can BLOCK execution</div>
+          <div class="req-step-desc">Run before the agent starts. If any pre-hook throws an exception, the agent never runs. Use for auth, policy enforcement, input validation.</div>
+          <div class="req-step-code"><span class="fn">@hook</span>(<span class="str">"pre"</span>, agent_id=<span class="str">"code-review"</span>, priority=<span class="val">20</span>)
+<span class="kw">async def</span> <span class="fn">my_custom_guard</span>(ctx: AgentContext):
+    <span class="kw">if</span> ctx.input.get(<span class="str">"repo"</span>) == <span class="str">"acme/secrets"</span>:
+        <span class="kw">raise</span> <span class="fn">PermissionError</span>(<span class="str">"secrets repo is off-limits"</span>)
+<span class="cmt"># priority=20 means it runs after priority=10 hooks but before priority=30</span></div>
+        </div>
+      </div>
+      <div class="req-step">
+        <div class="req-step-icon" style="background:rgba(244,114,182,0.1);color:var(--l4)">MID</div>
+        <div class="req-step-content">
+          <div class="req-step-title" style="color:var(--l4)">Mid-hooks — transform context mid-flight</div>
+          <div class="req-step-desc">Fire after pre-hooks, before agent execution. Can enrich the context or inject cached results. The agent sees the enriched context.</div>
+          <div class="req-step-code"><span class="fn">@hook</span>(<span class="str">"mid"</span>)
+<span class="kw">async def</span> <span class="fn">inject_user_prefs</span>(ctx: AgentContext):
+    prefs = <span class="kw">await</span> db.<span class="fn">get_user_preferences</span>(ctx.user_id)
+    ctx.metadata[<span class="str">"user_prefs"</span>] = prefs  <span class="cmt"># agent can read ctx.metadata</span></div>
+        </div>
+      </div>
+      <div class="req-step">
+        <div class="req-step-icon" style="background:rgba(244,114,182,0.1);color:var(--l4)">POST</div>
+        <div class="req-step-content">
+          <div class="req-step-title" style="color:var(--l4)">Post-hooks — side effects after success</div>
+          <div class="req-step-desc">Receive both the context and the result. Use for audit logging, sending notifications, triggering downstream workflows.</div>
+          <div class="req-step-code"><span class="fn">@hook</span>(<span class="str">"post"</span>)
+<span class="kw">async def</span> <span class="fn">save_result_to_db</span>(ctx: AgentContext, result: Any):
+    <span class="kw">await</span> db.<span class="fn">insert</span>(<span class="str">"agent_runs"</span>, {
+        <span class="str">"run_id"</span>: ctx.run_id, <span class="str">"result"</span>: result, <span class="str">"user"</span>: ctx.user_id
+    })</div>
+        </div>
+      </div>
+      <div class="req-step">
+        <div class="req-step-icon" style="background:rgba(244,114,182,0.1);color:var(--l4)">ERR</div>
+        <div class="req-step-content">
+          <div class="req-step-title" style="color:var(--l4)">Error-hooks — graceful failure handling</div>
+          <div class="req-step-desc">Fire on any unhandled exception. Use <code>ctx.retry_count</code> to implement backoff logic. After max retries, route to DLQ or fire PagerDuty alert.</div>
+          <div class="req-step-code"><span class="fn">@hook</span>(<span class="str">"error"</span>)
+<span class="kw">async def</span> <span class="fn">alert_on_critical</span>(ctx: AgentContext, error: Exception):
+    <span class="kw">if</span> ctx.retry_count >= <span class="val">3</span>:
+        <span class="kw">await</span> pagerduty.<span class="fn">fire</span>(<span class="fn">f</span><span class="str">"Agent {ctx.agent_id} failed: {error}"</span>)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout" style="--cc:var(--l4);background:rgba(244,114,182,0.04);margin-top:24px">
+    <div class="callout-title">🎯 Hook scope: target one agent or all agents</div>
+    <p>Use <code>agent_id="code-review"</code> to target only that agent. Omit <code>agent_id</code> to apply the hook to every agent in the system. <code>priority</code> controls order — lower number runs first.</p>
+  </div>
+</section>
+
+<!-- ══ OBSERVE ════════════════════════════════════════════════════════════════ -->
+<section class="section" id="observe">
+  <div class="sec-eyebrow" style="color:var(--l5)">Layer 5</div>
+  <div class="sec-title">Observability —<br>What to Watch</div>
+  <p class="sec-desc">Layer 5 is passive — it wraps every operation automatically. Here's what it collects and where to see it.</p>
+
+  <div class="connect-grid">
+    <div class="connect-card" style="--card-color:var(--l5)">
+      <div class="connect-from">Traces &amp; Spans</div>
+      <div class="connect-to">Full execution timeline</div>
+      <div class="connect-arrow">→</div>
+      <div class="connect-desc">Every LLM call, tool invocation, and hook is a span. Use <code>tracer.print_trace(trace_id)</code> to see the timeline. In production: export to LangFuse, Jaeger, or Datadog via OTLP.</div>
+    </div>
+    <div class="connect-card" style="--card-color:var(--l5)">
+      <div class="connect-from">Metrics</div>
+      <div class="connect-to">Cost, latency, tokens</div>
+      <div class="connect-arrow">→</div>
+      <div class="connect-desc">Hit <code>GET /api/v1/metrics</code> for a live summary: total runs, success rate, avg latency, total cost in USD, total tokens consumed.</div>
+    </div>
+    <div class="connect-card" style="--card-color:var(--l5)">
+      <div class="connect-from">Policy Engine</div>
+      <div class="connect-to">Automatic PII redaction</div>
+      <div class="connect-arrow">→</div>
+      <div class="connect-desc">Every input passes through <code>policy_engine.check()</code> via the pre-hook. Emails, phone numbers, SSNs are redacted automatically. Blocked content and cost cap violations stop execution.</div>
+    </div>
+    <div class="connect-card" style="--card-color:var(--l5)">
+      <div class="connect-from">Eval Harness</div>
+      <div class="connect-to">Regression testing</div>
+      <div class="connect-arrow">→</div>
+      <div class="connect-desc">Register <code>EvalCase</code> objects with expected/forbidden keywords and latency budgets. Run before deploying new models or skills. Score 0.0–1.0 per case.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ INFRA ═══════════════════════════════════════════════════════════════════ -->
+<section class="section" id="infra">
+  <div class="sec-eyebrow" style="color:var(--l6)">Layer 6</div>
+  <div class="sec-title">Swapping Models<br>&amp; Infrastructure</div>
+  <p class="sec-desc">Layer 6 is fully pluggable. Change your LLM, cache, or storage without touching any agent or skill code.</p>
+
+  <div class="req-flow">
+    <div class="req-flow-header">
+      <div style="color:var(--l6)">⚙</div>
+      <div class="req-flow-title">config/.env controls everything in Layer 6</div>
+    </div>
+    <div class="req-flow-body">
+      <div class="req-step">
+        <div class="req-step-icon" style="background:rgba(148,163,184,0.1);color:var(--l6)">🔀</div>
+        <div class="req-step-content">
+          <div class="req-step-title">Switch LLM provider — one line change</div>
+          <div class="req-step-code"><span class="cmt"># Use Claude (default)</span>
+LLM_PROVIDER=anthropic
+LLM_MODEL=claude-opus-4-5
+
+<span class="cmt"># Switch to GPT-4o</span>
+LLM_PROVIDER=openai
+LLM_MODEL=gpt-4o
+
+<span class="cmt"># Use local Llama 3 via Ollama (free, offline)</span>
+LLM_PROVIDER=ollama
+LLM_MODEL=llama3</div>
+        </div>
+      </div>
+      <div class="req-step">
+        <div class="req-step-icon" style="background:rgba(148,163,184,0.1);color:var(--l6)">📦</div>
+        <div class="req-step-content">
+          <div class="req-step-title">Enable Redis caching</div>
+          <div class="req-step-desc">The cache layer auto-falls back to in-memory if Redis is unavailable. Enable real Redis for production to cache LLM responses and avoid duplicate calls.</div>
+          <div class="req-step-code"><span class="cmt"># Start Redis (Docker)</span>
+<span class="prompt">$</span> docker run -d -p 6379:6379 redis:alpine
+
+<span class="cmt"># config/.env</span>
+REDIS_URL=redis://localhost:6379</div>
+        </div>
+      </div>
+      <div class="req-step">
+        <div class="req-step-icon" style="background:rgba(129,140,248,0.1);color:#818cf8">🔌</div>
+        <div class="req-step-content">
+          <div class="req-step-title">Enable MCP server connections</div>
+          <div class="req-step-desc">Enable any MCP server by name. The system will auto-connect at startup and register all discovered tools as skills. Node.js + npx required for stdio servers.</div>
+          <div class="req-step-code"><span class="cmt"># config/.env — enable MCP servers (comma-separated)</span>
+MCP_ENABLED_SERVERS=filesystem,github,brave-search
+MCP_FILESYSTEM_ROOT=/home/user/projects  <span class="cmt"># scoped root for filesystem server</span>
+BRAVE_API_KEY=your_brave_key             <span class="cmt"># for web search MCP server</span>
+
+<span class="cmt"># Or connect on-demand without restart:</span>
+POST /api/v1/mcp/connect { "name": "postgres", "transport": "stdio",
+  "command": "npx", "args": ["-y", "@modelcontextprotocol/server-postgres", "$DB_URL"] }</div>
+        </div>
+      </div>
+
+      <div class="req-step">
+        <div class="req-step-icon" style="background:rgba(148,163,184,0.1);color:var(--l6)">🗄</div>
+        <div class="req-step-content">
+          <div class="req-step-title">Connect external tool APIs</div>
+          <div class="req-step-desc">Add real API tokens and the mock responses in <code>custom_skills.py</code> are automatically bypassed. Real GitHub, Jira, and Slack calls start flowing immediately.</div>
+          <div class="req-step-code"><span class="cmt"># config/.env — add your real tokens</span>
+GITHUB_TOKEN=ghp_your_real_token
+JIRA_URL=https://yourorg.atlassian.net
+JIRA_TOKEN=your_jira_api_token
+SLACK_BOT_TOKEN=xoxb_your_slack_token</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ MCP ══════════════════════════════════════════════════════════════════ -->
+<section class="section" id="mcp">
+  <div class="sec-eyebrow" style="color:#818cf8">Layer 3 + Layer 6</div>
+  <div class="sec-title">MCP — The AI<br>Tool Standard</div>
+  <p class="sec-desc">Model Context Protocol (MCP) is an open standard by Anthropic — a "USB-C for AI tools". This system speaks MCP in <strong style="color:var(--text)">both directions</strong>: it connects to external MCP servers as a client, and it exposes itself as an MCP server so other AI tools can call it.</p>
+
+  <div class="callout purple">
+    <div class="callout-title">🔌 Bi-Directional MCP Architecture</div>
+    <p>The same running instance is <strong style="color:var(--text)">both</strong> an MCP client (consuming tools from servers like GitHub, Postgres, filesystem) <strong style="color:var(--text)">and</strong> an MCP server (exposing <code>run_agent</code>, <code>list_skills</code>, <code>get_metrics</code>, <code>generate_dotnet_app</code> to Claude Desktop, Cursor, and VS Code Copilot). No extra process needed.</p>
+  </div>
+
+  <!-- Direction 1: Client -->
+  <div class="req-flow" style="margin-top:32px">
+    <div class="req-flow-header">
+      <div style="color:#818cf8">→</div>
+      <div class="req-flow-title">Direction 1: This system AS an MCP Client — connecting to servers</div>
+    </div>
+    <div class="req-flow-body">
+
+      <div class="req-step">
+        <div class="req-step-icon" style="background:rgba(129,140,248,0.1);color:#818cf8">1</div>
+        <div class="req-step-content">
+          <div class="req-step-title" style="color:#818cf8">At startup: MCPClientManager connects to configured servers</div>
+          <div class="req-step-desc">Layer 6's <code>MCPClientManager</code> reads <code>MCP_ENABLED_SERVERS</code> from config and connects to each. For stdio servers (local npx processes), it spawns a subprocess. For HTTP/SSE servers (remote), it opens a streaming connection. A JSON-RPC handshake (<code>initialize</code> → <code>tools/list</code>) discovers all available tools.</div>
+          <div class="req-step-code"><span class="cmt"># config/.env — enable MCP servers</span>
+MCP_ENABLED_SERVERS=filesystem,github
+MCP_FILESYSTEM_ROOT=/home/user/projects
+GITHUB_TOKEN=ghp_your_token
+
+<span class="cmt"># What happens at startup (main.py / api.py):</span>
+await mcp_client.connect_all()
+<span class="cmt"># → spawns: npx @modelcontextprotocol/server-filesystem /home/user/projects</span>
+<span class="cmt"># → connects to: https://api.github.com/mcp (SSE)</span></div>
+        </div>
+      </div>
+
+      <div class="req-step">
+        <div class="req-step-icon" style="background:rgba(129,140,248,0.1);color:#818cf8">2</div>
+        <div class="req-step-content">
+          <div class="req-step-title" style="color:#818cf8">Layer 3 bridge: MCP tools auto-register as skills</div>
+          <div class="req-step-desc">After connection, <code>register_mcp_tools()</code> in <code>mcp_skills.py</code> iterates every tool from every connected server and adds it to the <code>skill_registry</code> under a namespaced name. Agents need zero code changes — MCP tools just appear as extra skills.</div>
+          <div class="req-step-code"><span class="cmt"># mcp_skills.py — the bridge between Layer 6 (MCP) and Layer 3 (skills)</span>
+<span class="kw">for</span> tool <span class="kw">in</span> mcp_client.<span class="fn">all_tools</span>():
+    skill_name = <span class="fn">f</span><span class="str">"mcp__{tool.server_name}__{tool.name}"</span>
+    skill_registry.<span class="fn">register</span>(SkillDefinition(
+        name=skill_name,              <span class="cmt"># e.g. "mcp__filesystem__read_file"</span>
+        fn=<span class="kw">lambda</span> **kwargs: mcp_client.<span class="fn">call</span>(tool.server_name, tool.name, kwargs)
+    ))
+
+<span class="cmt"># Console output at startup:</span>
+✅ MCP skill registered: mcp__filesystem__read_file
+✅ MCP skill registered: mcp__filesystem__write_file
+✅ MCP skill registered: mcp__filesystem__list_directory
+✅ MCP skill registered: mcp__github__create_pull_request
+<span class="cmt"># ... all tools from all connected servers</span></div>
+        </div>
+      </div>
+
+      <div class="req-step">
+        <div class="req-step-icon" style="background:rgba(129,140,248,0.1);color:#818cf8">3</div>
+        <div class="req-step-content">
+          <div class="req-step-title" style="color:#818cf8">Agents use MCP skills exactly like built-in skills</div>
+          <div class="req-step-desc">When the LLM decides to call a tool, the skill registry routes it. If the skill name starts with <code>mcp__</code>, the registry calls <code>mcp_client.call()</code> which sends a JSON-RPC <code>tools/call</code> request to the correct MCP server and returns the result. No agent code changes needed.</div>
+          <div class="req-step-code"><span class="cmt"># LLM calls this exactly like any other skill:</span>
+🔧 Calling skill: mcp__filesystem__read_file({"path": "/projects/api/src/UserService.cs"})
+→ <span class="str">"public class UserService {\n    private readonly IUserRepo _repo;\n..."</span>
+
+🔧 Calling skill: mcp__github__create_pull_request({"title": "fix: async", "body": "..."})
+→ <span class="str">"{\"number\": 43, \"url\": \"https://github.com/acme/api/pull/43\"}"</span></div>
+        </div>
+      </div>
+
+      <div class="req-step">
+        <div class="req-step-icon" style="background:rgba(129,140,248,0.1);color:#818cf8">+</div>
+        <div class="req-step-content">
+          <div class="req-step-title" style="color:#818cf8">Connect a new MCP server on-demand (3 ways)</div>
+          <div class="req-step-code"><span class="cmt"># Option A — .env config (auto-connects at startup)</span>
+MCP_ENABLED_SERVERS=filesystem,github,postgres,brave-search
+
+<span class="cmt"># Option B — API call (no restart needed)</span>
+POST /api/v1/mcp/connect
+{ <span class="str">"name"</span>: <span class="str">"postgres"</span>, <span class="str">"transport"</span>: <span class="str">"stdio"</span>, <span class="str">"command"</span>: <span class="str">"npx"</span>,
+  <span class="str">"args"</span>: [<span class="str">"-y"</span>, <span class="str">"@modelcontextprotocol/server-postgres"</span>, <span class="str">"postgresql://localhost/mydb"</span>] }
+
+<span class="cmt"># Option C — Python code</span>
+config = MCPServerConfig(name=<span class="str">"myserver"</span>, command=<span class="str">"npx"</span>, args=[<span class="str">"my-mcp-server"</span>])
+await mcp_client.<span class="fn">connect_server</span>(config)
+await <span class="fn">register_mcp_tools</span>()   <span class="cmt"># new tools immediately available to all agents</span></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Direction 2: Server -->
+  <div class="req-flow" style="margin-top:24px">
+    <div class="req-flow-header">
+      <div style="color:#818cf8">←</div>
+      <div class="req-flow-title">Direction 2: This system AS an MCP Server — being called by other AI clients</div>
+    </div>
+    <div class="req-flow-body">
+
+      <div class="req-step">
+        <div class="req-step-icon" style="background:rgba(129,140,248,0.1);color:#818cf8">📡</div>
+        <div class="req-step-content">
+          <div class="req-step-title" style="color:#818cf8">The system exposes itself at <code>GET /mcp/sse</code></div>
+          <div class="req-step-desc">Layer 0's <code>mcp_server.py</code> creates an SSE (Server-Sent Events) MCP endpoint. Any MCP-compatible client — Claude Desktop, Cursor, VS Code Copilot, or another agent system — can connect here and call the system as a tool.</div>
+          <div class="req-step-code"><span class="cmt"># Tools this system exposes TO other AI clients:</span>
+• run_agent          → Submit any goal; system plans + executes + returns result
+• list_skills        → See all registered skills (built-in + MCP + custom)
+• get_metrics        → Observability summary: cost, tokens, latency, success rate
+• generate_dotnet_app → Full .NET Clean Architecture app from requirements text</div>
+        </div>
+      </div>
+
+      <div class="req-step">
+        <div class="req-step-icon" style="background:rgba(129,140,248,0.1);color:#818cf8">🖥️</div>
+        <div class="req-step-content">
+          <div class="req-step-title" style="color:#818cf8">Connect Claude Desktop or Cursor to this system</div>
+          <div class="req-step-desc">Add the system as an MCP server in your client's config file. Once connected, you can type "run_agent: Review PR #42" directly in Claude Desktop and it will call this system's full 7-layer pipeline.</div>
+          <div class="req-step-code"><span class="cmt"># Claude Desktop — claude_desktop_config.json</span>
+{
+  <span class="str">"mcpServers"</span>: {
+    <span class="str">"agentos"</span>: {
+      <span class="str">"url"</span>: <span class="str">"http://localhost:8000/mcp/sse"</span>,
+      <span class="str">"type"</span>: <span class="str">"sse"</span>
+    }
+  }
+}
+
+<span class="cmt"># VS Code / Cursor — .vscode/mcp.json</span>
+{
+  <span class="str">"servers"</span>: {
+    <span class="str">"agentos"</span>: {
+      <span class="str">"type"</span>: <span class="str">"sse"</span>,
+      <span class="str">"url"</span>: <span class="str">"http://localhost:8000/mcp/sse"</span>
+    }
+  }
+}</div>
+        </div>
+      </div>
+
+      <div class="req-step">
+        <div class="req-step-icon" style="background:rgba(129,140,248,0.1);color:#818cf8">🔍</div>
+        <div class="req-step-content">
+          <div class="req-step-title" style="color:#818cf8">Verify MCP connections via API</div>
+          <div class="req-step-code"><span class="cmt"># Check which MCP servers are connected and healthy</span>
+GET /api/v1/mcp/servers
+→ { "filesystem": "connected", "github": "connected", "postgres": "disconnected" }
+
+<span class="cmt"># List all MCP-backed skills currently registered</span>
+GET /api/v1/mcp/skills
+→ [
+    { "skill_name": "mcp__filesystem__read_file", "server": "filesystem" },
+    { "skill_name": "mcp__github__create_pull_request", "server": "github" },
+    ...
+  ]
+
+<span class="cmt"># Health check includes MCP status</span>
+GET /health
+→ { "status": "ok", "skills": 18, "mcp_skills": 8, "mcp_servers": {...} }</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Supported MCP servers -->
+  <div style="margin-top:24px">
+    <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:12px">Available MCP Servers (plug in immediately)</div>
+    <div class="connect-grid">
+      <div class="connect-card" style="--card-color:#818cf8">
+        <div class="connect-from" style="color:#818cf8">@modelcontextprotocol/server-filesystem</div>
+        <div class="connect-to">File read / write / list</div>
+        <div class="connect-arrow">→</div>
+        <div class="connect-desc">Read, write, and list files in a scoped directory. Enable via <code>MCP_ENABLED_SERVERS=filesystem</code> and set <code>MCP_FILESYSTEM_ROOT</code>.</div>
+      </div>
+      <div class="connect-card" style="--card-color:#818cf8">
+        <div class="connect-from" style="color:#818cf8">@modelcontextprotocol/server-github</div>
+        <div class="connect-to">Full GitHub API via MCP</div>
+        <div class="connect-arrow">→</div>
+        <div class="connect-desc">Create PRs, list repos, manage issues, search code — all the GitHub REST API exposed as MCP tools. Requires <code>GITHUB_TOKEN</code>.</div>
+      </div>
+      <div class="connect-card" style="--card-color:#818cf8">
+        <div class="connect-from" style="color:#818cf8">@modelcontextprotocol/server-postgres</div>
+        <div class="connect-to">Natural language SQL queries</div>
+        <div class="connect-arrow">→</div>
+        <div class="connect-desc">Query any Postgres database by passing SQL. Agents can read your actual production data when given appropriate credentials.</div>
+      </div>
+      <div class="connect-card" style="--card-color:#818cf8">
+        <div class="connect-from" style="color:#818cf8">@modelcontextprotocol/server-slack</div>
+        <div class="connect-to">Post messages, list channels</div>
+        <div class="connect-arrow">→</div>
+        <div class="connect-desc">Full Slack API access: post messages, read channel history, list members. Supplement or replace the built-in Slack skill.</div>
+      </div>
+      <div class="connect-card" style="--card-color:#818cf8">
+        <div class="connect-from" style="color:#818cf8">@modelcontextprotocol/server-brave-search</div>
+        <div class="connect-to">Real web search</div>
+        <div class="connect-arrow">→</div>
+        <div class="connect-desc">Replace the mock <code>web_search</code> built-in with real Brave Search results. Requires <code>BRAVE_API_KEY</code>.</div>
+      </div>
+      <div class="connect-card" style="--card-color:#818cf8">
+        <div class="connect-from" style="color:#818cf8">@modelcontextprotocol/server-puppeteer</div>
+        <div class="connect-to">Browser automation</div>
+        <div class="connect-arrow">→</div>
+        <div class="connect-desc">Navigate pages, click elements, extract content, take screenshots. Enables agents to interact with web UIs directly.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout orange" style="margin-top:28px">
+    <div class="callout-title">⚠️ MCP Tool Naming Convention</div>
+    <p>All MCP-sourced skills are namespaced as <code>mcp__&lt;server&gt;__&lt;tool&gt;</code> to avoid collisions with built-in skills. For example, the filesystem server's <code>read_file</code> becomes <code>mcp__filesystem__read_file</code> — distinct from the built-in <code>read_file</code> skill. Both are available simultaneously.</p>
+  </div>
+</section>
+
+<!-- ══ SCENARIOS ══════════════════════════════════════════════════════════════ -->
+<section class="section" id="scenarios">
+  <div class="sec-eyebrow" style="color:var(--l2)">Real Scenarios</div>
+  <div class="sec-title">End-to-End<br>Worked Examples</div>
+  <p class="sec-desc">Click any scenario to see the full layer-by-layer trace of what happens.</p>
+
+  <!-- Scenario 1 -->
+  <div class="scenario">
+    <div class="scenario-header" onclick="toggleScenario(this)">
+      <div class="scenario-icon">🔍</div>
+      <div class="scenario-title">Scenario 1: Automated Code Review via REST API</div>
+      <div class="scenario-toggle">▼</div>
+    </div>
+    <div class="scenario-body">
+      <div class="timeline">
+        <div class="tl-step">
+          <div class="tl-badge" style="background:rgba(56,189,248,0.1);color:var(--l0)">L0</div>
+          <div class="tl-content">
+            <div class="tl-layer" style="color:var(--l0)">Layer 0 — REST API</div>
+            <div class="tl-title">POST /api/v1/run</div>
+            <div class="tl-desc">External system (e.g. GitHub Action) calls the API with PR details.</div>
+            <div class="tl-code">POST http://localhost:8000/api/v1/run
+{"goal": "Review PR #42 in acme/api-service", "user_id": "alice", "user_roles": ["USER","LEAD"]}</div>
+          </div>
+        </div>
+        <div class="tl-step">
+          <div class="tl-badge" style="background:rgba(167,139,250,0.1);color:var(--l1)">L1</div>
+          <div class="tl-content">
+            <div class="tl-layer" style="color:var(--l1)">Layer 1 — Orchestrator</div>
+            <div class="tl-title">Planner decomposes → Router picks AutonomousAgent</div>
+            <div class="tl-desc">LLM creates a 3-step plan. Router instantiates AutonomousAgent.</div>
+          </div>
+        </div>
+        <div class="tl-step">
+          <div class="tl-badge" style="background:rgba(244,114,182,0.1);color:var(--l4)">L4</div>
+          <div class="tl-content">
+            <div class="tl-layer" style="color:var(--l4)">Layer 4 — Pre-hooks</div>
+            <div class="tl-title">Auth ✓ · Org policy ✓ (alice has LEAD role) · Rate limit ✓ · Policy ✓</div>
+            <div class="tl-desc">All 4 pre-hooks pass. Execution proceeds.</div>
+          </div>
+        </div>
+        <div class="tl-step">
+          <div class="tl-badge" style="background:rgba(52,211,153,0.1);color:var(--l2)">L2</div>
+          <div class="tl-content">
+            <div class="tl-layer" style="color:var(--l2)">Layer 2 — AutonomousAgent loop</div>
+            <div class="tl-title">LLM calls github_get_pr → summarise_text → writes review</div>
+            <div class="tl-desc">3 LLM calls, 2 skill invocations, produces APPROVE verdict.</div>
+          </div>
+        </div>
+        <div class="tl-step">
+          <div class="tl-badge" style="background:rgba(244,114,182,0.1);color:var(--l4)">L4</div>
+          <div class="tl-content">
+            <div class="tl-layer" style="color:var(--l4)">Layer 4 — Post-hooks</div>
+            <div class="tl-title">Audit log written · Slack notified #engineering</div>
+          </div>
+        </div>
+        <div class="tl-step">
+          <div class="tl-badge" style="background:rgba(56,189,248,0.1);color:var(--l0)">L0</div>
+          <div class="tl-content">
+            <div class="tl-layer" style="color:var(--l0)">Layer 0 — Response</div>
+            <div class="tl-title">JSON response with session_id + full review text</div>
+            <div class="tl-desc">Total time: ~3-8 seconds with real API. ~200ms in demo mode.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scenario 2 -->
+  <div class="scenario">
+    <div class="scenario-header" onclick="toggleScenario(this)">
+      <div class="scenario-icon">⛓</div>
+      <div class="scenario-title">Scenario 2: Pipeline Agent — Fetch → Process → Ticket</div>
+      <div class="scenario-toggle">▼</div>
+    </div>
+    <div class="scenario-body">
+      <div class="timeline">
+        <div class="tl-step">
+          <div class="tl-badge" style="background:rgba(251,146,60,0.1);color:var(--l3)">L3</div>
+          <div class="tl-content">
+            <div class="tl-layer" style="color:var(--l3)">Layer 3 — Skills Registry</div>
+            <div class="tl-title">Steps are mapped to skill names directly</div>
+            <div class="tl-desc">Pipeline steps declare which skill to call. No LLM decision-making needed — execution is deterministic.</div>
+            <div class="tl-code">Step 1: github_get_pr  → fetch PR data
+Step 2: summarise_text → summarise result of step 1
+Step 3: jira_create_ticket → create ticket with step 2 output</div>
+          </div>
+        </div>
+        <div class="tl-step">
+          <div class="tl-badge" style="background:rgba(52,211,153,0.1);color:var(--l2)">L2</div>
+          <div class="tl-content">
+            <div class="tl-layer" style="color:var(--l2)">Layer 2 — PipelineAgent</div>
+            <div class="tl-title">DAG executor runs steps in dependency order</div>
+            <div class="tl-desc">Step 1 runs. When done, step 2 starts (depends on step 1). When step 2 done, step 3 starts. Independent steps (no shared dependencies) run concurrently.</div>
+          </div>
+        </div>
+        <div class="tl-step">
+          <div class="tl-badge" style="background:rgba(52,211,153,0.1);color:var(--l2)">L2</div>
+          <div class="tl-content">
+            <div class="tl-layer" style="color:var(--l2)">Layer 2 — Template resolution</div>
+            <div class="tl-title">&#123;steps.fetch_pr&#125; is resolved to actual PR data</div>
+            <div class="tl-desc">Arguments use <code>&#123;steps.step_name&#125;</code> to pass previous step outputs to the next step.</div>
+            <div class="tl-code">summarise_text(text="{steps.fetch_pr}")
+→ summarise_text(text='{"number":42,"title":"feat: async..."}') ← resolved</div>
+          </div>
+        </div>
+        <div class="tl-step">
+          <div class="tl-badge" style="background:rgba(251,146,60,0.1);color:var(--l3)">L3</div>
+          <div class="tl-content">
+            <div class="tl-layer" style="color:var(--l3)">Layer 3 — Jira skill invoked</div>
+            <div class="tl-title">Real Jira ticket created (or mock in demo)</div>
+            <div class="tl-desc">Returns &#123;"key": "REVIEW-99", "status": "created"&#125;. Post-hooks fire, Slack notification sent.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scenario 3 -->
+  <div class="scenario">
+    <div class="scenario-header" onclick="toggleScenario(this)">
+      <div class="scenario-icon">⚡</div>
+      <div class="scenario-title">Scenario 3: Webhook Trigger → Event-Driven Agent</div>
+      <div class="scenario-toggle">▼</div>
+    </div>
+    <div class="scenario-body">
+      <div class="timeline">
+        <div class="tl-step">
+          <div class="tl-badge" style="background:rgba(56,189,248,0.1);color:var(--l0)">L0</div>
+          <div class="tl-content">
+            <div class="tl-layer" style="color:var(--l0)">Layer 0 — Webhook Listener</div>
+            <div class="tl-title">GitHub sends webhook: "pr_opened"</div>
+            <div class="tl-desc">Layer 0 maps event type to a goal string and triggers the orchestrator automatically.</div>
+            <div class="tl-code">POST /api/v1/webhook
+{"event_type": "pr_opened", "payload": {"pr": 99, "title": "hotfix: null pointer"}}
+
+→ Maps to goal: "Handle this event: pr_opened — hotfix: null pointer"</div>
+          </div>
+        </div>
+        <div class="tl-step">
+          <div class="tl-badge" style="background:rgba(52,211,153,0.1);color:var(--l2)">L2</div>
+          <div class="tl-content">
+            <div class="tl-layer" style="color:var(--l2)">Layer 2 — EventDrivenAgent</div>
+            <div class="tl-title">Checks triggers → matches "pr_opened" → executes</div>
+            <div class="tl-desc">The agent was registered with <code>EventTrigger(event_type="pr_opened")</code>. It matches, runs its handler_prompt logic, and decides action: "Label as urgent, assign to on-call."</div>
+          </div>
+        </div>
+        <div class="tl-step">
+          <div class="tl-badge" style="background:rgba(251,146,60,0.1);color:var(--l3)">L3</div>
+          <div class="tl-content">
+            <div class="tl-layer" style="color:var(--l3)">Layer 3 — Skills called reactively</div>
+            <div class="tl-title">github_get_pr + slack_send_message</div>
+            <div class="tl-desc">Agent fetches PR details, evaluates urgency ("hotfix" + "null pointer" = critical), sends Slack alert to #on-call channel immediately.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scenario 5 -->
+  <div class="scenario">
+    <div class="scenario-header" onclick="toggleScenario(this)">
+      <div class="scenario-icon">🔌</div>
+      <div class="scenario-title">Scenario 5: MCP — Agent Uses Filesystem + Claude Desktop Calls the System</div>
+      <div class="scenario-toggle">▼</div>
+    </div>
+    <div class="scenario-body">
+      <div class="timeline">
+        <div class="tl-step">
+          <div class="tl-badge" style="background:rgba(129,140,248,0.1);color:#818cf8">L6</div>
+          <div class="tl-content">
+            <div class="tl-layer" style="color:#818cf8">Layer 6 — MCPClientManager at startup</div>
+            <div class="tl-title">Connects to filesystem MCP server (npx subprocess)</div>
+            <div class="tl-desc">At API startup, MCPClientManager spawns <code>npx @modelcontextprotocol/server-filesystem /projects</code>. The JSON-RPC handshake discovers 3 tools: <code>read_file</code>, <code>write_file</code>, <code>list_directory</code>.</div>
+            <div class="tl-code">🔌 Connecting MCP servers...
+✅ MCP skill registered: mcp__filesystem__read_file
+✅ MCP skill registered: mcp__filesystem__write_file
+✅ MCP skill registered: mcp__filesystem__list_directory
+   3 MCP skills registered</div>
+          </div>
+        </div>
+        <div class="tl-step">
+          <div class="tl-badge" style="background:rgba(129,140,248,0.1);color:#818cf8">L3</div>
+          <div class="tl-content">
+            <div class="tl-layer" style="color:#818cf8">Layer 3 — mcp_skills.py registers them as skills</div>
+            <div class="tl-title">MCP tools appear in skill_registry alongside built-ins</div>
+            <div class="tl-desc">All agents now see <code>mcp__filesystem__read_file</code> in their tool list. The LLM can choose to call it exactly like any other skill — no agent changes needed.</div>
+          </div>
+        </div>
+        <div class="tl-step">
+          <div class="tl-badge" style="background:rgba(52,211,153,0.1);color:var(--l2)">L2</div>
+          <div class="tl-content">
+            <div class="tl-layer" style="color:var(--l2)">Layer 2 — AutonomousAgent's agentic loop</div>
+            <div class="tl-title">Goal: "List the C# files in /projects and summarise the architecture"</div>
+            <div class="tl-desc">LLM sees the MCP filesystem skills and calls them. The skill registry routes the call to the MCP client, which sends a <code>tools/call</code> JSON-RPC request to the subprocess, and returns the actual file contents.</div>
+            <div class="tl-code">🔧 Calling skill: mcp__filesystem__list_directory({"path": "/projects"})
+→ ["UserService.cs", "PaymentService.cs", "ApiController.cs", ...]
+
+🔧 Calling skill: mcp__filesystem__read_file({"path": "/projects/UserService.cs"})
+→ "public class UserService {\n  private readonly IUserRepo _repo;\n  ..."</div>
+          </div>
+        </div>
+        <div class="tl-step">
+          <div class="tl-badge" style="background:rgba(56,189,248,0.1);color:var(--l0)">L0</div>
+          <div class="tl-content">
+            <div class="tl-layer" style="color:var(--l0)">Layer 0 — MCP Server endpoint receives Claude Desktop call</div>
+            <div class="tl-title">Claude Desktop calls <code>run_agent</code> via /mcp/sse</div>
+            <div class="tl-desc">A developer has connected Claude Desktop to <code>http://localhost:8000/mcp/sse</code>. They type in Claude: "Use the agentos tool to review my latest PR". Claude calls <code>run_agent</code> on this system, which runs the full 7-layer pipeline and returns the result back to Claude's UI.</div>
+            <div class="tl-code"><span class="cmt"># What Claude Desktop sends (MCP protocol):</span>
+{ "method": "tools/call", "params": {
+    "name": "run_agent",
+    "arguments": { "goal": "Review my latest PR", "user_id": "claude-desktop" }
+}}
+
+<span class="cmt"># What comes back (after full 7-layer execution):</span>
+{ "content": [{ "type": "text",
+    "text": "✅ APPROVE — Clean async implementation, tests passing..." }] }</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scenario 4 -->
+  <div class="scenario">
+    <div class="scenario-header" onclick="toggleScenario(this)">
+      <div class="scenario-icon">🌐</div>
+      <div class="scenario-title">Scenario 4: Fan-out — 3 goals running concurrently</div>
+      <div class="scenario-toggle">▼</div>
+    </div>
+    <div class="scenario-body">
+      <div class="timeline">
+        <div class="tl-step">
+          <div class="tl-badge" style="background:rgba(167,139,250,0.1);color:var(--l1)">L1</div>
+          <div class="tl-content">
+            <div class="tl-layer" style="color:var(--l1)">Layer 1 — Orchestrator.fan_out()</div>
+            <div class="tl-title">asyncio.gather() runs all goals in parallel</div>
+            <div class="tl-desc">Three separate orchestrator.run() calls execute concurrently. Each has its own session_id, trace, and metrics. They share the same skill registry and hook engine.</div>
+            <div class="tl-code">goals = ["Search Python async", "Summarise FastAPI", "Run: print(sum(range(101)))"]
+results = await orchestrator.fan_out(goals)
+# All 3 run simultaneously → total time = slowest goal, not sum of all</div>
+          </div>
+        </div>
+        <div class="tl-step">
+          <div class="tl-badge" style="background:rgba(250,204,21,0.1);color:var(--l5)">L5</div>
+          <div class="tl-content">
+            <div class="tl-layer" style="color:var(--l5)">Layer 5 — Each run has isolated metrics</div>
+            <div class="tl-title">3 separate RunMetrics objects, one trace per goal</div>
+            <div class="tl-desc">Each concurrent run gets its own metrics object. After all finish, <code>/api/v1/metrics</code> aggregates total_runs=3, total_cost, avg_latency across all of them.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ FINAL ═══════════════════════════════════════════════════════════════════ -->
+<section class="section">
+  <div class="final-section">
+    <div class="final-title">You're Ready to Build</div>
+    <p class="final-desc">The system is running, tests pass, and all 7 layers are connected. Here's your cheat-sheet for what to do next.</p>
+    <div class="cmd-block">
+      <div class="cmd-line"><span style="color:var(--muted)"># Run full demo</span></div>
+      <div class="cmd-line"><span style="color:var(--l2)">$</span> <span style="color:var(--l0)">python main.py</span></div>
+      <br>
+      <div class="cmd-line"><span style="color:var(--muted)"># Start REST API on :8000</span></div>
+      <div class="cmd-line"><span style="color:var(--l2)">$</span> <span style="color:var(--l0)">uvicorn src.layer0_interface.api:app --reload</span></div>
+      <br>
+      <div class="cmd-line"><span style="color:var(--muted)"># Interactive chat mode</span></div>
+      <div class="cmd-line"><span style="color:var(--l2)">$</span> <span style="color:var(--l0)">python -m src.layer0_interface.cli chat</span></div>
+      <br>
+      <div class="cmd-line"><span style="color:var(--muted)"># Run one goal from CLI</span></div>
+      <div class="cmd-line"><span style="color:var(--l2)">$</span> <span style="color:var(--l0)">python -m src.layer0_interface.cli run</span> <span style="color:var(--l3)">"Review PR #42"</span></div>
+      <br>
+      <div class="cmd-line"><span style="color:var(--muted)"># Run all 7 layer tests</span></div>
+      <div class="cmd-line"><span style="color:var(--l2)">$</span> <span style="color:var(--l0)">python tests/test_all_layers.py</span></div>
+      <br>
+      <div class="cmd-line"><span style="color:var(--muted)"># View API docs (Swagger)</span></div>
+      <div class="cmd-line"><span style="color:var(--l2)">$</span> <span style="color:var(--l0)">open http://localhost:8000/docs</span></div>
+      <br>
+      <div class="cmd-line"><span style="color:var(--muted)"># Check MCP server connections</span></div>
+      <div class="cmd-line"><span style="color:var(--l2)">$</span> <span style="color:var(--l0)">curl http://localhost:8000/api/v1/mcp/servers</span></div>
+      <br>
+      <div class="cmd-line"><span style="color:var(--muted)"># List all MCP-backed skills</span></div>
+      <div class="cmd-line"><span style="color:var(--l2)">$</span> <span style="color:var(--l0)">curl http://localhost:8000/api/v1/mcp/skills</span></div>
+      <br>
+      <div class="cmd-line"><span style="color:var(--muted)"># Connect a new MCP server at runtime</span></div>
+      <div class="cmd-line"><span style="color:var(--l2)">$</span> <span style="color:var(--l0)">curl -X POST http://localhost:8000/api/v1/mcp/connect \</span></div>
+      <div class="cmd-line" style="padding-left:16px"><span style="color:var(--l3)">  -d '{"name":"filesystem","transport":"stdio","command":"npx","args":["-y","@modelcontextprotocol/server-filesystem","/tmp"]}'</span></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+// Scroll observer
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('vis'); });
+}, { threshold: 0.05 });
+document.querySelectorAll('.section').forEach(s => obs.observe(s));
+
+// Scenario toggle
+function toggleScenario(header) {
+  const body = header.nextElementSibling;
+  const toggle = header.querySelector('.scenario-toggle');
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  toggle.classList.toggle('open', !isOpen);
+}
+
+// Active nav pill
+const pills = document.querySelectorAll('.layer-pill');
+const sections = document.querySelectorAll('section[id]');
+window.addEventListener('scroll', () => {
+  let current = '';
+  sections.forEach(s => {
+    if (window.scrollY >= s.offsetTop - 100) current = s.id;
+  });
+  pills.forEach(p => {
+    p.style.color = p.getAttribute('href') === '#'+current ? 'var(--text)' : '';
+    p.style.background = p.getAttribute('href') === '#'+current ? 'var(--surface2)' : '';
+  });
+});
+</script>
+</body>
+</html>

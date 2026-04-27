@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgentOS Platform — User Guide</title>
+<style>
+  :root {
+    --bg: #0d1117; --surface: #161b22; --surface2: #1c2128; --surface3: #21262d;
+    --border: #30363d; --accent: #2ea043; --accent2: #58a6ff; --accent3: #f78166;
+    --accent4: #e3b341; --accent5: #bc8cff;
+    --text: #e6edf3; --muted: #8b949e; --code-bg: #161b22;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 15px; line-height: 1.7; }
+
+  /* Layout */
+  .shell { display: flex; min-height: 100vh; }
+  nav { width: 280px; min-width: 280px; background: var(--surface); border-right: 1px solid var(--border); position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 24px 0; flex-shrink: 0; }
+  main { flex: 1; min-width: 0; padding: 48px 60px; max-width: 960px; }
+
+  /* Nav */
+  .nav-logo { padding: 0 24px 24px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+  .nav-logo h1 { font-size: 18px; font-weight: 700; color: var(--accent); }
+  .nav-logo span { font-size: 12px; color: var(--muted); }
+  .nav-section { padding: 8px 24px 4px; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  nav a { display: block; padding: 6px 24px; color: var(--muted); text-decoration: none; font-size: 13.5px; border-left: 3px solid transparent; transition: all .15s; }
+  nav a:hover { color: var(--text); background: var(--surface2); }
+  nav a.active { color: var(--accent2); border-left-color: var(--accent2); background: rgba(88,166,255,.07); }
+
+  /* Content */
+  section { display: none; }
+  section.active { display: block; }
+  h2 { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+  h3 { font-size: 18px; font-weight: 600; margin: 32px 0 12px; color: var(--text); }
+  h4 { font-size: 14px; font-weight: 600; margin: 20px 0 8px; color: var(--accent4); text-transform: uppercase; letter-spacing: .05em; }
+  p { margin-bottom: 14px; color: #cdd9e5; }
+  ul, ol { padding-left: 24px; margin-bottom: 14px; color: #cdd9e5; }
+  li { margin-bottom: 6px; }
+  .subtitle { color: var(--muted); font-size: 16px; margin-bottom: 32px; }
+  hr { border: none; border-top: 1px solid var(--border); margin: 32px 0; }
+
+  /* Code */
+  code { background: var(--code-bg); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-family: 'Cascadia Code', 'Fira Code', monospace; font-size: 13px; color: #f69d50; }
+  pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 18px 20px; overflow-x: auto; margin: 16px 0; }
+  pre code { background: none; border: none; padding: 0; color: #e6edf3; font-size: 13px; }
+
+  /* Cards */
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; margin: 20px 0; }
+  .card { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 20px; }
+  .card-icon { font-size: 28px; margin-bottom: 10px; }
+  .card h4 { margin: 0 0 8px; color: var(--text); text-transform: none; font-size: 15px; letter-spacing: 0; }
+  .card p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Badges */
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 20px; font-size: 11.5px; font-weight: 600; margin: 2px 3px 2px 0; }
+  .badge-green { background: rgba(46,160,67,.2); color: #56d364; border: 1px solid rgba(46,160,67,.3); }
+  .badge-blue { background: rgba(88,166,255,.15); color: #79c0ff; border: 1px solid rgba(88,166,255,.25); }
+  .badge-orange { background: rgba(247,129,102,.15); color: #ffa657; border: 1px solid rgba(247,129,102,.25); }
+  .badge-purple { background: rgba(188,140,255,.15); color: #d2a8ff; border: 1px solid rgba(188,140,255,.25); }
+  .badge-yellow { background: rgba(227,179,65,.15); color: #e3b341; border: 1px solid rgba(227,179,65,.25); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; margin: 16px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { background: var(--surface3); color: var(--muted); font-weight: 600; text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--border); color: #cdd9e5; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,.025); }
+
+  /* Callouts */
+  .callout { border-radius: 8px; padding: 14px 18px; margin: 16px 0; border-left: 4px solid; }
+  .callout-info { background: rgba(88,166,255,.08); border-color: var(--accent2); }
+  .callout-warn { background: rgba(227,179,65,.08); border-color: var(--accent4); }
+  .callout-success { background: rgba(46,160,67,.08); border-color: var(--accent); }
+  .callout-danger { background: rgba(247,129,102,.08); border-color: var(--accent3); }
+  .callout strong { display: block; margin-bottom: 4px; }
+
+  /* Steps */
+  .steps { counter-reset: step; margin: 20px 0; }
+  .step { display: flex; gap: 16px; margin-bottom: 24px; }
+  .step-num { counter-increment: step; background: var(--accent2); color: #0d1117; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex-shrink: 0; margin-top: 2px; }
+  .step-num::before { content: counter(step); }
+  .step-body h4 { margin: 0 0 6px; color: var(--text); text-transform: none; font-size: 15px; font-weight: 600; letter-spacing: 0; }
+  .step-body p { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+  /* API endpoint */
+  .endpoint { display: flex; align-items: flex-start; gap: 12px; margin: 10px 0; padding: 12px 16px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; }
+  .method { font-weight: 700; font-size: 12px; padding: 3px 8px; border-radius: 4px; flex-shrink: 0; margin-top: 1px; }
+  .method-get { background: rgba(46,160,67,.2); color: #56d364; }
+  .method-post { background: rgba(88,166,255,.2); color: #79c0ff; }
+  .method-put { background: rgba(227,179,65,.2); color: #e3b341; }
+  .method-delete { background: rgba(247,129,102,.2); color: #ffa657; }
+  .endpoint-path { font-family: monospace; font-size: 13.5px; color: var(--text); }
+  .endpoint-desc { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+
+  /* IDE tabs */
+  .tabs { display: flex; gap: 4px; margin-bottom: -1px; }
+  .tab-btn { padding: 8px 18px; background: none; border: 1px solid transparent; border-bottom: none; border-radius: 8px 8px 0 0; color: var(--muted); cursor: pointer; font-size: 13px; transition: all .15s; }
+  .tab-btn.active { background: var(--surface2); border-color: var(--border); color: var(--text); }
+  .tab-content { display: none; background: var(--surface2); border: 1px solid var(--border); border-radius: 0 8px 8px 8px; padding: 20px; }
+  .tab-content.active { display: block; }
+
+  /* Accordion */
+  .accordion { margin: 12px 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .acc-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: var(--surface2); cursor: pointer; font-weight: 500; font-size: 14px; user-select: none; }
+  .acc-header:hover { background: var(--surface3); }
+  .acc-arrow { transition: transform .2s; }
+  .acc-body { display: none; padding: 16px 18px; border-top: 1px solid var(--border); font-size: 13.5px; }
+  .acc-body.open { display: block; }
+  .acc-arrow.open { transform: rotate(90deg); }
+
+  /* Flow diagram */
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0; }
+  .flow-box { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 16px; font-size: 13px; text-align: center; }
+  .flow-arrow { color: var(--muted); font-size: 18px; }
+
+  /* Search */
+  #guide-search { width: 100%; padding: 8px 14px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 13px; margin-bottom: 12px; }
+  #guide-search:focus { outline: none; border-color: var(--accent2); }
+
+  /* Top bar */
+  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .breadcrumb { font-size: 12px; color: var(--muted); }
+
+  /* Layer badge */
+  .layer-tag { display: inline-block; padding: 1px 8px; border-radius: 4px; font-size: 11px; background: var(--surface3); color: var(--muted); border: 1px solid var(--border); margin-left: 8px; }
+
+  @media (max-width: 768px) {
+    nav { display: none; }
+    main { padding: 24px 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- ═══════════════════════════ SIDEBAR NAV ═══════════════════════════ -->
+<nav id="sidebar">
+  <div class="nav-logo">
+    <h1>⚡ AgentOS</h1>
+    <span>Platform User Guide v1.0</span>
+  </div>
+
+  <input id="guide-search" type="search" placeholder="Search guide…" oninput="filterNav(this.value)">
+
+  <div class="nav-section">Getting Started</div>
+  <a href="#" onclick="show('overview')" class="nav-link active">Overview</a>
+  <a href="#" onclick="show('quickstart')" class="nav-link">Quick Start</a>
+  <a href="#" onclick="show('architecture')" class="nav-link">Architecture</a>
+
+  <div class="nav-section">Configuration</div>
+  <a href="#" onclick="show('admin-config')" class="nav-link">Admin Setup</a>
+  <a href="#" onclick="show('llm-config')" class="nav-link">LLM Providers</a>
+  <a href="#" onclick="show('connectors')" class="nav-link">Connectors</a>
+  <a href="#" onclick="show('mcp-setup')" class="nav-link">MCP & IDE Setup</a>
+
+  <div class="nav-section">Core Features</div>
+  <a href="#" onclick="show('running-agents')" class="nav-link">Running Agents</a>
+  <a href="#" onclick="show('skills')" class="nav-link">Skills & Skill Store</a>
+  <a href="#" onclick="show('skill-packs')" class="nav-link">Skill Packs (IDE)</a>
+  <a href="#" onclick="show('code-generation')" class="nav-link">Code Generation</a>
+  <a href="#" onclick="show('clarification')" class="nav-link">Clarification Flow</a>
+
+  <div class="nav-section">Platform Features</div>
+  <a href="#" onclick="show('projects')" class="nav-link">Projects & Pipeline</a>
+  <a href="#" onclick="show('agents-store')" class="nav-link">Agent Store</a>
+  <a href="#" onclick="show('pr-review')" class="nav-link">PR Review Agent</a>
+  <a href="#" onclick="show('feedback')" class="nav-link">Feedback & Memory</a>
+  <a href="#" onclick="show('observability')" class="nav-link">Observability</a>
+
+  <div class="nav-section">Admin Reference</div>
+  <a href="#" onclick="show('api-reference')" class="nav-link">Full API Reference</a>
+  <a href="#" onclick="show('env-vars')" class="nav-link">Environment Variables</a>
+  <a href="#" onclick="show('deployment')" class="nav-link">Deployment</a>
+</nav>
+
+<!-- ═══════════════════════════ MAIN CONTENT ═══════════════════════════ -->
+<main>
+
+<!-- ─────────── OVERVIEW ─────────── -->
+<section id="overview" class="active">
+  <div class="topbar"><span class="breadcrumb">Getting Started</span></div>
+  <h2>AgentOS Platform</h2>
+  <p class="subtitle">A centralized, production-grade AI agent platform — connecting your tools, your teams, and your IDEs through a unified 7-layer architecture.</p>
+
+  <div class="callout callout-success">
+    <strong>✅ What AgentOS Does</strong>
+    AgentOS is a <strong>remote-hosted AI platform</strong> that exposes skills, agents, and code generation to any IDE (VS Code, Cursor, Windsurf, Codex, Claude) via MCP, REST API, and ZIP download — regardless of where the server runs.
+  </div>
+
+  <div class="cards">
+    <div class="card"><div class="card-icon">🧠</div><h4>AI Agent Execution</h4><p>Run autonomous, assistant, pipeline, and event-driven agents via REST API or IDE chat.</p></div>
+    <div class="card"><div class="card-icon">⚙️</div><h4>Skill Store</h4><p>35+ pre-built skills for GitHub, GitLab, Jira, Keycloak, Helm, Playwright, .NET and more.</p></div>
+    <div class="card"><div class="card-icon">🏗️</div><h4>Code Generation</h4><p>Generate full .NET CQRS solutions, Helm charts, Playwright tests — downloadable as ZIP from any IDE.</p></div>
+    <div class="card"><div class="card-icon">📦</div><h4>Skill Packs</h4><p>Install skill definition files into VS Code, Cursor, Windsurf, Codex, and Claude in one command.</p></div>
+    <div class="card"><div class="card-icon">🔌</div><h4>MCP Server</h4><p>Every skill appears as a native tool in your IDE. Configure once, works everywhere.</p></div>
+    <div class="card"><div class="card-icon">🔐</div><h4>Governance</h4><p>PII redaction, cost limits, role-based access, human-in-the-loop approval, audit trails.</p></div>
+    <div class="card"><div class="card-icon">📊</div><h4>Observability</h4><p>Real-time metrics, Langfuse traces, user feedback analytics, semantic memory.</p></div>
+    <div class="card"><div class="card-icon">🤖</div><h4>PR Review Agent</h4><p>Automated pull request review with configurable quality thresholds and merge gating.</p></div>
+  </div>
+
+  <h3>Platform Architecture — 7 Layers</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th>Layer</th><th>Name</th><th>Responsibility</th></tr>
+      <tr><td><code>Layer 0</code></td><td>Interface</td><td>REST API, CLI, MCP Server, Webhooks</td></tr>
+      <tr><td><code>Layer 1</code></td><td>Orchestration</td><td>Goal planning, agent routing, clarification, document intelligence</td></tr>
+      <tr><td><code>Layer 2</code></td><td>Agent Runtime</td><td>Autonomous, Assistant, Pipeline, Event-driven agents</td></tr>
+      <tr><td><code>Layer 3</code></td><td>Skills & Tools</td><td>Skill registry, store, builder, packs, code generator</td></tr>
+      <tr><td><code>Layer 4</code></td><td>Hooks</td><td>Pre/mid/post lifecycle hooks — auth, rate-limit, audit</td></tr>
+      <tr><td><code>Layer 5</code></td><td>Observability</td><td>Metrics, traces, policy engine, evaluation</td></tr>
+      <tr><td><code>Layer 6</code></td><td>Infrastructure</td><td>LLM providers, Redis, Postgres, MCP clients, vector store</td></tr>
+    </table>
+  </div>
+
+  <h3>Supported LLM Providers</h3>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 0">
+    <span class="badge badge-orange">Anthropic Claude</span>
+    <span class="badge badge-green">OpenAI GPT-4</span>
+    <span class="badge badge-blue">Google Gemini</span>
+    <span class="badge badge-purple">Azure OpenAI</span>
+    <span class="badge badge-yellow">AWS Bedrock</span>
+    <span class="badge badge-yellow">Ollama (Local)</span>
+  </div>
+</section>
+
+<!-- ─────────── QUICK START ─────────── -->
+<section id="quickstart">
+  <h2>Quick Start</h2>
+  <p class="subtitle">Get the platform running in under 5 minutes.</p>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num"></div>
+      <div class="step-body">
+        <h4>Install dependencies</h4>
+        <pre><code>cd agentic-system
+pip install -r requirements.txt</code></pre>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num"></div>
+      <div class="step-body">
+        <h4>Configure environment</h4>
+        <pre><code>cp config/.env.example config/.env
+# Edit config/.env — minimum required:
+ANTHROPIC_API_KEY=sk-ant-...    # or OPENAI_API_KEY
+POSTGRES_URL=postgresql://user:pass@localhost:5432/agentdb
+REDIS_URL=redis://localhost:6379</code></pre>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num"></div>
+      <div class="step-body">
+        <h4>Start the server</h4>
+        <pre><code>uvicorn src.layer0_interface.api:app --reload --host 0.0.0.0 --port 8000</code></pre>
+        <p>Or use Docker: <code>docker-compose up</code></p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num"></div>
+      <div class="step-body">
+        <h4>Verify it's running</h4>
+        <pre><code>curl http://localhost:8000/health
+# {"status":"ok","redis":true,"postgres":true,"skills":35}</code></pre>
+        <p>Open the interactive API docs: <a href="http://localhost:8000/docs" target="_blank" style="color:var(--accent2)">http://localhost:8000/docs</a></p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num"></div>
+      <div class="step-body">
+        <h4>Connect your IDE</h4>
+        <pre><code># Get your IDE config snippet
+curl http://localhost:8000/api/v1/mcp/config
+
+# Paste the output into VS Code .vscode/mcp.json
+# or Cursor .cursor/mcp.json</code></pre>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num"></div>
+      <div class="step-body">
+        <h4>Run your first agent</h4>
+        <pre><code>curl -X POST http://localhost:8000/api/v1/run \
+  -H "Content-Type: application/json" \
+  -d '{"goal": "Search for the latest React 19 features"}'</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─────────── ARCHITECTURE ─────────── -->
+<section id="architecture">
+  <h2>Architecture Deep Dive</h2>
+  <p class="subtitle">How a request flows through all 7 layers.</p>
+
+  <h3>Request Flow</h3>
+  <div class="flow">
+    <div class="flow-box">🧑 Developer<br><small>IDE / UI / API</small></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box">Layer 0<br><small>REST / MCP / CLI</small></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box">Layer 1<br><small>Planner + Router</small></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box">Layer 2<br><small>Agent Runtime</small></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box">Layer 3<br><small>Skill Execution</small></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box">Layer 6<br><small>LLM / Redis / DB</small></div>
+  </div>
+
+  <h3>Agent Types</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th>Type</th><th>When Used</th><th>Example</th></tr>
+      <tr><td><span class="badge badge-blue">autonomous</span></td><td>Long-running, unattended work</td><td>Generate .NET service, scaffold project</td></tr>
+      <tr><td><span class="badge badge-green">assistant</span></td><td>Interactive Q&A or explanation</td><td>Explain code, answer questions</td></tr>
+      <tr><td><span class="badge badge-orange">pipeline</span></td><td>Deterministic multi-step workflows</td><td>PR review: fetch → analyze → post</td></tr>
+      <tr><td><span class="badge badge-purple">event</span></td><td>Reactive to system events</td><td>Webhook-triggered CI/CD reactions</td></tr>
+    </table>
+  </div>
+
+  <h3>Key Components</h3>
+  <div class="accordion">
+    <div class="acc-header" onclick="toggleAcc(this)"><span>🧠 Planner (Layer 1)</span><span class="acc-arrow">▶</span></div>
+    <div class="acc-body">Decomposes a plain-English goal into ordered steps using the configured LLM. Uses <code>instructor</code> for typed, validated output. Falls back to regex JSON parsing if instructor is unavailable. Determines agent type and whether human review is required.</div>
+  </div>
+  <div class="accordion">
+    <div class="acc-header" onclick="toggleAcc(this)"><span>🔀 Clarification Engine (Layer 1)</span><span class="acc-arrow">▶</span></div>
+    <div class="acc-body">Before running an agent, checks if the goal matches a skill that needs required parameters. Emits a <code>needs_input</code> SSE event with form questions. Developer fills in the form; the enriched goal is sent to <code>POST /api/v1/run/clarify</code> to continue.</div>
+  </div>
+  <div class="accordion">
+    <div class="acc-header" onclick="toggleAcc(this)"><span>⚙️ Skill Registry (Layer 3)</span><span class="acc-arrow">▶</span></div>
+    <div class="acc-body">Central registry of all skills. The <code>@skill</code> decorator auto-generates JSON tool schemas from Python type annotations. Skills are grouped into SkillGroups for display. The registry exposes <code>as_tools()</code> for any LLM provider.</div>
+  </div>
+  <div class="accordion">
+    <div class="acc-header" onclick="toggleAcc(this)"><span>🏗️ Code Generator (Layer 3)</span><span class="acc-arrow">▶</span></div>
+    <div class="acc-body">Platform-level service that invokes any generative skill in dry-run mode (output_dir=""). Returns a file tree as JSON, ZIP, or manifest — independent of where the server is hosted. Skills in <code>developer-tools</code>, <code>devops</code>, <code>infrastructure</code>, and <code>testing</code> categories are automatically generative.</div>
+  </div>
+  <div class="accordion">
+    <div class="acc-header" onclick="toggleAcc(this)"><span>🔌 MCP Server (Layer 0)</span><span class="acc-arrow">▶</span></div>
+    <div class="acc-body">Exposes all AgentOS skills as native tools in any IDE via the Model Context Protocol (SSE transport). Supports JSON-RPC 2.0. Each tool appears in the IDE's AI assistant tool list automatically.</div>
+  </div>
+</section>
+
+<!-- ─────────── ADMIN CONFIG ─────────── -->
+<section id="admin-config">
+  <h2>Admin Setup</h2>
+  <p class="subtitle">Complete platform configuration for administrators.</p>
+
+  <div class="callout callout-warn">
+    <strong>⚠️ Admin Responsibility</strong>
+    Admins configure LLM providers, connectors, governance policies, and MCP server connections. These settings affect all users.
+  </div>
+
+  <h3>Minimum Required Configuration</h3>
+  <pre><code># config/.env
+
+# ── At least one LLM provider ─────────────────────
+ANTHROPIC_API_KEY=sk-ant-api03-...
+# or
+OPENAI_API_KEY=sk-...
+# or
+GEMINI_API_KEY=AIza...
+
+# ── Storage (required for persistence) ──────────────
+POSTGRES_URL=postgresql://agentos:password@localhost:5432/agentdb
+REDIS_URL=redis://localhost:6379
+
+# ── LLM Model selection ───────────────────────────────
+LLM_PROVIDER=anthropic          # anthropic | openai | gemini | ollama | azure | bedrock
+LLM_MODEL=claude-opus-4-5       # model name for the selected provider</code></pre>
+
+  <h3>Admin API: Configure LLM at Runtime</h3>
+  <div class="endpoint">
+    <span class="method method-get">GET</span>
+    <div><div class="endpoint-path">/api/v1/config/llm</div><div class="endpoint-desc">Get current LLM provider and model configuration</div></div>
+  </div>
+  <div class="endpoint">
+    <span class="method method-post">POST</span>
+    <div><div class="endpoint-path">/api/v1/config/llm</div><div class="endpoint-desc">Switch LLM provider and model at runtime (no restart required)</div></div>
+  </div>
+  <pre><code>curl -X POST http://localhost:8000/api/v1/config/llm \
+  -H "Content-Type: application/json" \
+  -d '{"provider": "openai", "model": "gpt-4o", "api_key": "sk-..."}'</code></pre>
+
+  <h3>Governance Settings</h3>
+  <pre><code># config/.env
+MAX_COST_PER_RUN_USD=0.50       # Block runs that would exceed this cost
+MAX_TOKENS_PER_RUN=100000       # Token limit per agent run
+ENABLE_PII_REDACTION=true       # Auto-redact PII from LLM inputs</code></pre>
+
+  <h3>Coding Standards (Admin)</h3>
+  <p>Admins can define organization-wide coding standards that the platform enforces in all generated code and agent outputs.</p>
+  <div class="endpoint">
+    <span class="method method-get">GET</span>
+    <div><div class="endpoint-path">/api/v1/standards</div><div class="endpoint-desc">List all configured coding standards</div></div>
+  </div>
+  <div class="endpoint">
+    <span class="method method-post">POST</span>
+    <div><div class="endpoint-path">/api/v1/standards</div><div class="endpoint-desc">Add a new coding standard</div></div>
+  </div>
+  <pre><code>curl -X POST http://localhost:8000/api/v1/standards \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "AD Ports C# Style",
+    "content": "Always use nullable reference types. Use record types for DTOs.",
+    "applies_to": "csharp"
+  }'</code></pre>
+</section>
+
+<!-- ─────────── LLM CONFIG ─────────── -->
+<section id="llm-config">
+  <h2>LLM Provider Configuration</h2>
+  <p class="subtitle">Configure which AI model powers the platform.</p>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab(this,'llm-anthropic')">Anthropic</button>
+    <button class="tab-btn" onclick="switchTab(this,'llm-openai')">OpenAI</button>
+    <button class="tab-btn" onclick="switchTab(this,'llm-gemini')">Gemini</button>
+    <button class="tab-btn" onclick="switchTab(this,'llm-ollama')">Ollama (Local)</button>
+    <button class="tab-btn" onclick="switchTab(this,'llm-azure')">Azure</button>
+  </div>
+  <div id="llm-anthropic" class="tab-content active">
+    <h4>Anthropic Claude</h4>
+    <pre><code>LLM_PROVIDER=anthropic
+LLM_MODEL=claude-opus-4-5          # Recommended: best reasoning
+# Alternatives: claude-3-5-sonnet-20241022, claude-3-haiku-20240307
+ANTHROPIC_API_KEY=sk-ant-api03-...</code></pre>
+  </div>
+  <div id="llm-openai" class="tab-content">
+    <h4>OpenAI</h4>
+    <pre><code>LLM_PROVIDER=openai
+LLM_MODEL=gpt-4o                   # Recommended
+# Alternatives: gpt-4o-mini, gpt-4-turbo
+OPENAI_API_KEY=sk-...</code></pre>
+  </div>
+  <div id="llm-gemini" class="tab-content">
+    <h4>Google Gemini</h4>
+    <pre><code>LLM_PROVIDER=gemini
+LLM_MODEL=gemini/gemini-2.0-flash  # Fast and capable
+GEMINI_API_KEY=AIza...</code></pre>
+  </div>
+  <div id="llm-ollama" class="tab-content">
+    <h4>Ollama (Local Models)</h4>
+    <pre><code>LLM_PROVIDER=ollama
+LLM_MODEL=ollama/llama3.1:8b       # or llama3.1:70b, mistral, etc.
+OLLAMA_BASE_URL=http://localhost:11434
+# No API key needed — runs locally</code></pre>
+    <div class="callout callout-info"><strong>Note</strong> Ollama must be running locally. Pull the model first: <code>ollama pull llama3.1:8b</code></div>
+  </div>
+  <div id="llm-azure" class="tab-content">
+    <h4>Azure OpenAI</h4>
+    <pre><code>LLM_PROVIDER=azure
+LLM_MODEL=azure/gpt-4o
+AZURE_API_KEY=...
+AZURE_API_BASE=https://your-resource.openai.azure.com
+AZURE_API_VERSION=2024-02-01</code></pre>
+  </div>
+
+  <h3>Fallback Cascade</h3>
+  <p>Configure automatic failover when the primary provider fails:</p>
+  <pre><code># Tries in order: GPT-4o-mini first, then Gemini Flash
+LLM_FALLBACK_CASCADE=gpt-4o-mini,gemini/gemini-2.0-flash</code></pre>
+</section>
+
+<!-- ─────────── CONNECTORS ─────────── -->
+<section id="connectors">
+  <h2>Connectors</h2>
+  <p class="subtitle">Connect the platform to external systems — GitHub, Jira, GitLab, Slack, and any REST API.</p>
+
+  <h3>Available Connector Templates</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th>System</th><th>Auth Type</th><th>Skills Unlocked</th></tr>
+      <tr><td>🐙 GitHub</td><td>Bearer Token (PAT)</td><td>github_list_prs, github_post_pr_review, github_create_issue, github_search_code, +8 more</td></tr>
+      <tr><td>🦊 GitLab</td><td>API Key (PRIVATE-TOKEN)</td><td>gitlab_trigger_pipeline, gitlab_create_merge_request, gitlab_get_pipeline_status, +5 more</td></tr>
+      <tr><td>🎫 Jira</td><td>Basic (Email + API Token)</td><td>jira_create_epic, jira_create_story, jira_get_ticket, jira_transition_ticket, +3 more</td></tr>
+      <tr><td>💬 Slack</td><td>Bot Token (xoxb-)</td><td>slack_send_message</td></tr>
+      <tr><td>🌐 Custom REST</td><td>Bearer / API Key / Basic</td><td>Any HTTP-based service</td></tr>
+    </table>
+  </div>
+
+  <h3>Configure GitHub (One-Step)</h3>
+  <p>The fastest way — use the dedicated MCP tool or REST endpoint:</p>
+  <pre><code># Via REST API
+curl -X POST http://localhost:8000/api/v1/connectors \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "github",
+    "type": "rest",
+    "base_url": "https://api.github.com",
+    "auth_type": "bearer",
+    "credentials": {"token": "ghp_your_pat_here"},
+    "headers": {
+      "Accept": "application/vnd.github.v3+json",
+      "X-GitHub-Api-Version": "2022-11-28"
+    }
+  }'
+
+# Or via MCP tool in your IDE:
+# "@agentos configure github with token ghp_..."</code></pre>
+
+  <h3>Configure Jira</h3>
+  <pre><code>curl -X POST http://localhost:8000/api/v1/connectors \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "jira",
+    "type": "rest",
+    "base_url": "https://your-org.atlassian.net",
+    "auth_type": "basic",
+    "credentials": {
+      "username": "your.email@company.com",
+      "password": "your-jira-api-token"
+    }
+  }'</code></pre>
+
+  <h3>Connector Management Endpoints</h3>
+  <div class="endpoint"><span class="method method-get">GET</span><div><div class="endpoint-path">/api/v1/connectors</div><div class="endpoint-desc">List all configured connectors with their linked skills</div></div></div>
+  <div class="endpoint"><span class="method method-get">GET</span><div><div class="endpoint-path">/api/v1/connectors/templates</div><div class="endpoint-desc">Get pre-filled templates for all supported systems</div></div></div>
+  <div class="endpoint"><span class="method method-post">POST</span><div><div class="endpoint-path">/api/v1/connectors</div><div class="endpoint-desc">Create a new connector</div></div></div>
+  <div class="endpoint"><span class="method method-get">GET</span><div><div class="endpoint-path">/api/v1/connectors/{id}/test</div><div class="endpoint-desc">Test a connector — verifies credentials and connectivity</div></div></div>
+  <div class="endpoint"><span class="method method-delete">DELETE</span><div><div class="endpoint-path">/api/v1/connectors/{id}</div><div class="endpoint-desc">Remove a connector</div></div></div>
+</section>
+
+<!-- ─────────── MCP SETUP ─────────── -->
+<section id="mcp-setup">
+  <h2>MCP & IDE Setup</h2>
+  <p class="subtitle">Connect any AI coding IDE to AgentOS — all skills appear as native tools.</p>
+
+  <div class="callout callout-info">
+    <strong>ℹ️ How It Works</strong>
+    AgentOS runs an MCP (Model Context Protocol) SSE server at <code>/mcp/sse</code>. Configure your IDE to connect to it, and every AgentOS skill appears as a native AI tool in chat — no per-skill setup needed.
+  </div>
+
+  <h3>Step 1: Get Your Config Snippet</h3>
+  <pre><code>curl http://localhost:8000/api/v1/mcp/config
+# Returns the exact JSON to paste into your IDE settings</code></pre>
+
+  <h3>Step 2: Configure Your IDE</h3>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab(this,'ide-vscode')">VS Code</button>
+    <button class="tab-btn" onclick="switchTab(this,'ide-cursor')">Cursor</button>
+    <button class="tab-btn" onclick="switchTab(this,'ide-windsurf')">Windsurf</button>
+    <button class="tab-btn" onclick="switchTab(this,'ide-claude')">Claude Desktop</button>
+  </div>
+  <div id="ide-vscode" class="tab-content active">
+    <p>Create or edit <code>.vscode/mcp.json</code> in your workspace:</p>
+    <pre><code>{
+  "servers": {
+    "agentos": {
+      "type": "sse",
+      "url": "http://localhost:8000/mcp/sse"
+    }
+  }
+}</code></pre>
+    <p>For a remote server: replace <code>localhost:8000</code> with your server URL.</p>
+  </div>
+  <div id="ide-cursor" class="tab-content">
+    <p>Create or edit <code>.cursor/mcp.json</code>:</p>
+    <pre><code>{
+  "mcpServers": {
+    "agentos": {
+      "type": "sse",
+      "url": "http://your-server:8000/mcp/sse"
+    }
+  }
+}</code></pre>
+  </div>
+  <div id="ide-windsurf" class="tab-content">
+    <p>Create or edit <code>.windsurf/mcp.json</code>:</p>
+    <pre><code>{
+  "mcpServers": {
+    "agentos": {
+      "command": "sse",
+      "url": "http://your-server:8000/mcp/sse"
+    }
+  }
+}</code></pre>
+  </div>
+  <div id="ide-claude" class="tab-content">
+    <p>Edit <code>claude_desktop_config.json</code> (auto-generated by the platform):</p>
+    <pre><code>curl http://localhost:8000/api/v1/mcp/config
+# Paste the "claude_desktop" section into ~/Library/Application Support/Claude/claude_desktop_config.json</code></pre>
+  </div>
+
+  <h3>Available MCP Tools (after connection)</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th>Tool</th><th>Description</th></tr>
+      <tr><td><code>run_agent</code></td><td>Run any goal through the full agent pipeline</td></tr>
+      <tr><td><code>generate_code</code></td><td>Generate code from any generative skill, write files to workspace</td></tr>
+      <tr><td><code>list_generative_skills</code></td><td>See all code-generation skills with their parameters</td></tr>
+      <tr><td><code>install_skill_pack</code></td><td>Install skill definition files for your IDE</td></tr>
+      <tr><td><code>list_skill_packs</code></td><td>Browse available skill packs</td></tr>
+      <tr><td><code>suggest_skill</code></td><td>Match a vague goal to the best skill + ask for missing params</td></tr>
+      <tr><td><code>list_skills</code></td><td>List all 35+ available skills</td></tr>
+      <tr><td><code>configure_github</code></td><td>One-step GitHub PAT connector setup</td></tr>
+      <tr><td><code>list_connectors</code></td><td>View configured connectors</td></tr>
+      <tr><td><code>get_metrics</code></td><td>Platform run metrics and stats</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ─────────── RUNNING AGENTS ─────────── -->
+<section id="running-agents">
+  <h2>Running Agents</h2>
+  <p class="subtitle">Submit goals via REST, streaming SSE, or IDE chat.</p>
+
+  <h3>Simple Run (blocking)</h3>
+  <pre><code>curl -X POST http://localhost:8000/api/v1/run \
+  -H "Content-Type: application/json" \
+  -d '{
+    "goal": "Search for the top 5 JavaScript frameworks in 2026",
+    "user_id": "dev-001",
+    "user_roles": ["USER", "LEAD"]
+  }'</code></pre>
+
+  <h3>Streaming Run (real-time SSE)</h3>
+  <p>Recommended for UI and long-running tasks. Emits events as the agent works:</p>
+  <pre><code>curl -N -X POST http://localhost:8000/api/v1/run/stream \
+  -H "Content-Type: application/json" \
+  -d '{"goal": "Generate a GitLab CI pipeline for a Node.js service"}'
+
+# Events emitted:
+# event: status   data: {"message": "Planning..."}
+# event: status   data: {"message": "Routing to autonomous agent"}
+# event: status   data: {"message": "Executing skill: generate_gitlab_pipeline"}
+# event: complete data: {"result": "...", "session_id": "abc123"}</code></pre>
+
+  <h3>SSE Event Types</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th>Event</th><th>When</th><th>Payload</th></tr>
+      <tr><td><code>status</code></td><td>Agent progress updates</td><td><code>{message, phase}</code></td></tr>
+      <tr><td><code>needs_input</code></td><td>Skill needs missing parameters</td><td><code>{questions[], matched_skill, session_id}</code></td></tr>
+      <tr><td><code>complete</code></td><td>Run finished successfully</td><td><code>{result, session_id, trace_id, agent_type}</code></td></tr>
+      <tr><td><code>error</code></td><td>Run failed</td><td><code>{message}</code></td></tr>
+    </table>
+  </div>
+
+  <h3>Human Approval (Destructive Operations)</h3>
+  <p>When the planner detects destructive operations (deployments, deletions), it pauses for human review:</p>
+  <pre><code># Approve a paused run
+curl -X POST http://localhost:8000/api/v1/run/{session_id}/approve
+
+# Reject a paused run
+curl -X POST http://localhost:8000/api/v1/run/{session_id}/reject \
+  -d '{"reason": "Wrong environment targeted"}'</code></pre>
+</section>
+
+<!-- ─────────── SKILLS ─────────── -->
+<section id="skills">
+  <h2>Skills & Skill Store</h2>
+  <p class="subtitle">35+ pre-built skills organized by domain.</p>
+
+  <h3>Built-in Skills</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th>Skill</th><th>Description</th><th>Category</th></tr>
+      <tr><td><code>read_file</code></td><td>Read a file from the filesystem</td><td><span class="badge badge-yellow">builtin</span></td></tr>
+      <tr><td><code>write_file</code></td><td>Write content to a file</td><td><span class="badge badge-yellow">builtin</span></td></tr>
+      <tr><td><code>web_search</code></td><td>Search the web for information</td><td><span class="badge badge-yellow">builtin</span></td></tr>
+      <tr><td><code>execute_python</code></td><td>Run a Python code snippet</td><td><span class="badge badge-yellow">builtin</span></td></tr>
+      <tr><td><code>summarise_text</code></td><td>Summarise long text with the LLM</td><td><span class="badge badge-yellow">builtin</span></td></tr>
+    </table>
+  </div>
+
+  <h3>GitHub Skills (requires connector)</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th>Skill</th><th>Description</th></tr>
+      <tr><td><code>github_list_prs</code></td><td>List open PRs for a repo</td></tr>
+      <tr><td><code>github_create_pr</code></td><td>Open a new pull request</td></tr>
+      <tr><td><code>github_get_pr_diff</code></td><td>Get the diff for a PR</td></tr>
+      <tr><td><code>github_post_pr_review</code></td><td>Post a review comment on a PR</td></tr>
+      <tr><td><code>github_create_issue</code></td><td>Create a GitHub issue</td></tr>
+      <tr><td><code>github_search_code</code></td><td>Search code across repositories</td></tr>
+      <tr><td><code>github_create_branch</code></td><td>Create a new branch</td></tr>
+    </table>
+  </div>
+
+  <h3>Building Custom Skills</h3>
+  <p>Skills can be created four ways:</p>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab(this,'skill-form')">From Form</button>
+    <button class="tab-btn" onclick="switchTab(this,'skill-desc')">From Description</button>
+    <button class="tab-btn" onclick="switchTab(this,'skill-openapi')">From OpenAPI</button>
+    <button class="tab-btn" onclick="switchTab(this,'skill-python')">From Python</button>
+  </div>
+  <div id="skill-form" class="tab-content active">
+    <pre><code>POST /api/v1/store/build/from-form
+{
+  "name": "create_deployment",
+  "description": "Create a Kubernetes deployment",
+  "parameters": [
+    {"name": "namespace", "type": "string", "required": true},
+    {"name": "image", "type": "string", "required": true},
+    {"name": "replicas", "type": "integer", "required": false, "default": 2}
+  ]
+}</code></pre>
+  </div>
+  <div id="skill-desc" class="tab-content">
+    <pre><code>POST /api/v1/store/build/from-description
+{
+  "description": "A skill that sends a Slack message to #alerts channel when a deployment fails",
+  "category": "devops"
+}</code></pre>
+    <p>The platform uses the LLM to generate the skill from your description.</p>
+  </div>
+  <div id="skill-openapi" class="tab-content">
+    <pre><code>POST /api/v1/store/build/from-openapi
+{
+  "openapi_url": "https://api.myservice.com/openapi.json",
+  "base_url": "https://api.myservice.com",
+  "auth_type": "bearer"
+}</code></pre>
+    <p>Imports all endpoints from an OpenAPI spec as individual skills.</p>
+  </div>
+  <div id="skill-python" class="tab-content">
+    <pre><code>POST /api/v1/store/build/from-python
+{
+  "code": "async def my_skill(input: str) -> str:\n    return f'Processed: {input}'",
+  "name": "my_custom_skill",
+  "description": "A custom processing skill"
+}</code></pre>
+  </div>
+
+  <h3>Skill Store Endpoints</h3>
+  <div class="endpoint"><span class="method method-get">GET</span><div><div class="endpoint-path">/api/v1/store/skills</div><div class="endpoint-desc">Browse all skills with search and category filter</div></div></div>
+  <div class="endpoint"><span class="method method-get">GET</span><div><div class="endpoint-path">/api/v1/store/skills/{name}</div><div class="endpoint-desc">Get full details for a skill</div></div></div>
+  <div class="endpoint"><span class="method method-post">POST</span><div><div class="endpoint-path">/api/v1/store/skills/{name}/test</div><div class="endpoint-desc">Test a skill with sample inputs</div></div></div>
+  <div class="endpoint"><span class="method method-get">GET</span><div><div class="endpoint-path">/api/v1/store/analytics</div><div class="endpoint-desc">Skill usage analytics (call counts per skill)</div></div></div>
+</section>
+
+<!-- ─────────── SKILL PACKS ─────────── -->
+<section id="skill-packs">
+  <h2>Skill Packs — IDE Installation</h2>
+  <p class="subtitle">Install platform skills as native IDE instruction files in one command — for VS Code, Cursor, Windsurf, Codex, and Claude.</p>
+
+  <div class="callout callout-info">
+    <strong>ℹ️ What Skill Packs Do</strong>
+    A skill pack installs <strong>skill definition files</strong> (SKILL.md, .mdc, .md) into your project's IDE directories so your AI assistant automatically knows about and can use those skills. This is NOT code generation — it's teaching your IDE about platform capabilities.
+  </div>
+
+  <h3>Available Skill Packs</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th>Pack ID</th><th>Skills</th><th>Description</th></tr>
+      <tr><td><code>dotnet-cqrs</code></td><td>2</td><td>.NET 9 CQRS + Clean Architecture scaffolding</td></tr>
+      <tr><td><code>github</code></td><td>14</td><td>Full GitHub PR, issue, branch, code search</td></tr>
+      <tr><td><code>gitlab-ci</code></td><td>8</td><td>GitLab pipelines, MRs, project management</td></tr>
+      <tr><td><code>keycloak</code></td><td>3</td><td>IAM — realms, clients, roles, OAuth2</td></tr>
+      <tr><td><code>helm-k8s</code></td><td>3</td><td>Helm charts, HPA, Kong ingress</td></tr>
+      <tr><td><code>playwright</code></td><td>4</td><td>E2E tests, page objects, API contract tests</td></tr>
+      <tr><td><code>jira</code></td><td>7</td><td>Epics, stories, tickets, transitions</td></tr>
+      <tr><td><code>devops-full</code></td><td>11</td><td>All DevOps skills combined</td></tr>
+      <tr><td><code>builtin</code></td><td>5</td><td>File, search, Python, summarise</td></tr>
+    </table>
+  </div>
+
+  <h3>Install via IDE (MCP — Recommended)</h3>
+  <pre><code># In VS Code / Cursor / Windsurf — ask your AI assistant:
+"install the dotnet-cqrs skill pack into this project"
+"@agentos install skill pack keycloak"
+"I need GitHub skills in my project"
+
+# The IDE AI calls install_skill_pack("dotnet-cqrs")
+# → Server returns file list
+# → IDE AI creates all files in your workspace</code></pre>
+
+  <h3>Install via ZIP (Remote Server)</h3>
+  <pre><code>curl -o dotnet-skills.zip \
+  https://your-server:8000/api/v1/store/skill-packs/dotnet-cqrs/download
+
+unzip dotnet-skills.zip -d ./my-project/
+# Extracts into .github/skills/, .cursor/rules/, .windsurf/rules/, .codex/, .claude/skills/</code></pre>
+
+  <h3>Files Created Per Skill Pack</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th>IDE</th><th>Directory</th><th>File Type</th></tr>
+      <tr><td>VS Code (Copilot)</td><td><code>.github/skills/&lt;name&gt;/</code></td><td>SKILL.md</td></tr>
+      <tr><td>All IDEs</td><td><code>.github/instructions/</code></td><td>agentos.instructions.md</td></tr>
+      <tr><td>Cursor</td><td><code>.cursor/rules/</code></td><td>&lt;name&gt;.mdc</td></tr>
+      <tr><td>Windsurf</td><td><code>.windsurf/rules/</code></td><td>&lt;name&gt;.md</td></tr>
+      <tr><td>Codex</td><td><code>.codex/</code></td><td>&lt;name&gt;.md</td></tr>
+      <tr><td>Claude Code</td><td><code>.claude/skills/&lt;name&gt;/</code></td><td>SKILL.md</td></tr>
+    </table>
+  </div>
+
+  <h3>Skill Pack API Endpoints</h3>
+  <div class="endpoint"><span class="method method-get">GET</span><div><div class="endpoint-path">/api/v1/store/skill-packs</div><div class="endpoint-desc">List all available skill packs with skill counts</div></div></div>
+  <div class="endpoint"><span class="method method-get">GET</span><div><div class="endpoint-path">/api/v1/store/skill-packs/{id}</div><div class="endpoint-desc">Get pack details and file manifest preview</div></div></div>
+  <div class="endpoint"><span class="method method-get">GET</span><div><div class="endpoint-path">/api/v1/store/skill-packs/{id}/manifest</div><div class="endpoint-desc">JSON file tree — use for scripting or CI/CD</div></div></div>
+  <div class="endpoint"><span class="method method-get">GET</span><div><div class="endpoint-path">/api/v1/store/skill-packs/{id}/download</div><div class="endpoint-desc">Download as ZIP archive — extract to project root</div></div></div>
+</section>
+
+<!-- ─────────── CODE GENERATION ─────────── -->
+<section id="code-generation">
+  <h2>Code Generation</h2>
+  <p class="subtitle">Generate complete code projects from any IDE or CI/CD — remote-server safe.</p>
+
+  <div class="callout callout-success">
+    <strong>✅ Remote-Safe Design</strong>
+    The code generator always works in dry-run mode: files are generated in-memory on the server and delivered as ZIP or file list — the server never writes to your local disk.
+  </div>
+
+  <h3>Generative Skills (26 total)</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th>Skill</th><th>Generates</th><th>Category</th></tr>
+      <tr><td><code>scaffold_dotnet_cqrs_service</code></td><td>Full .NET 9 CQRS solution (65 files)</td><td><span class="badge badge-blue">developer-tools</span></td></tr>
+      <tr><td><code>generate_dotnet_app</code></td><td>.NET app from plain-English description</td><td><span class="badge badge-blue">developer-tools</span></td></tr>
+      <tr><td><code>generate_helm_chart</code></td><td>Helm chart for any service</td><td><span class="badge badge-orange">infrastructure</span></td></tr>
+      <tr><td><code>generate_hpa_config</code></td><td>Kubernetes HPA manifest</td><td><span class="badge badge-orange">infrastructure</span></td></tr>
+      <tr><td><code>generate_kong_ingress</code></td><td>Kong ingress configuration</td><td><span class="badge badge-orange">infrastructure</span></td></tr>
+      <tr><td><code>scaffold_playwright_project</code></td><td>Full Playwright E2E test suite</td><td><span class="badge badge-purple">testing</span></td></tr>
+      <tr><td><code>generate_page_object</code></td><td>Page Object Model classes</td><td><span class="badge badge-purple">testing</span></td></tr>
+      <tr><td><code>generate_gitlab_pipeline</code></td><td>GitLab CI YAML pipeline</td><td><span class="badge badge-orange">devops</span></td></tr>
+      <tr><td><code>create_keycloak_realm</code></td><td>Keycloak realm configuration</td><td><span class="badge badge-blue">developer-tools</span></td></tr>
+    </table>
+  </div>
+
+  <h3>Delivery Method 1: IDE via MCP (Recommended)</h3>
+  <pre><code># Ask your IDE AI assistant:
+"generate a .NET CQRS service for order management"
+"scaffold a Helm chart for my API service"
+"create Playwright tests for the checkout flow"
+
+# The IDE calls generate_code MCP tool
+# → Server generates all files in-memory
+# → IDE AI creates files in your workspace</code></pre>
+
+  <h3>Delivery Method 2: ZIP Download</h3>
+  <pre><code>curl -X POST http://localhost:8000/api/v1/generate/download \
+  -H "Content-Type: application/json" \
+  -d '{
+    "skill_name": "scaffold_dotnet_cqrs_service",
+    "params": {
+      "service_name": "DangerousGoodsDeclaration",
+      "namespace": "AdPorts.Cargo.DGD",
+      "entities": "Declaration,Consignment,Package",
+      "database": "postgres"
+    }
+  }' -o DGD-service.zip
+
+# Extract to your project:
+unzip DGD-service.zip -d C:/Projects/</code></pre>
+
+  <h3>Delivery Method 3: Preview (JSON file tree)</h3>
+  <pre><code>curl -X POST http://localhost:8000/api/v1/generate/preview \
+  -H "Content-Type: application/json" \
+  -d '{
+    "skill_name": "generate_helm_chart",
+    "params": {"chart_name": "orders-api", "namespace": "production"}
+  }'
+# Returns: {"file_count": 12, "files": [{"path": "...", "content": "..."}]}</code></pre>
+
+  <h3>Code Generation Endpoints</h3>
+  <div class="endpoint"><span class="method method-get">GET</span><div><div class="endpoint-path">/api/v1/generate/skills</div><div class="endpoint-desc">List all generative skills with parameter schemas</div></div></div>
+  <div class="endpoint"><span class="method method-post">POST</span><div><div class="endpoint-path">/api/v1/generate/preview</div><div class="endpoint-desc">Dry-run — returns JSON file tree without writing anything</div></div></div>
+  <div class="endpoint"><span class="method method-post">POST</span><div><div class="endpoint-path">/api/v1/generate/download</div><div class="endpoint-desc">Generate and stream as ZIP (remote-safe)</div></div></div>
+  <div class="endpoint"><span class="method method-post">POST</span><div><div class="endpoint-path">/api/v1/generate/mcp-files</div><div class="endpoint-desc">Returns file list for IDE AI agent to write locally</div></div></div>
+  <div class="endpoint"><span class="method method-post">POST</span><div><div class="endpoint-path">/api/v1/generate/local</div><div class="endpoint-desc">Write to local path (only valid when server is local)</div></div></div>
+</section>
+
+<!-- ─────────── CLARIFICATION ─────────── -->
+<section id="clarification">
+  <h2>Clarification Flow</h2>
+  <p class="subtitle">The platform automatically asks for missing parameters before running a skill — no more failed runs.</p>
+
+  <h3>How It Works</h3>
+  <div class="flow">
+    <div class="flow-box">Developer types vague goal</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box">Platform matches skill<br><small>keyword + word-overlap</small></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box">Detects missing params</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box"><code>needs_input</code> event<br><small>with questions</small></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box">Developer answers</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box">Run resumes<br><small>with enriched goal</small></div>
+  </div>
+
+  <h3>Via IDE (MCP tool: suggest_skill)</h3>
+  <pre><code># Developer types:
+"I want to scaffold a dotnet microservice"
+
+# Platform responds:
+{
+  "matched": true,
+  "skill": "scaffold_dotnet_cqrs_service",
+  "required_parameters": [
+    {"key": "service_name", "label": "Service Name", "example": "DangerousGoodsDeclaration"},
+    {"key": "namespace", "label": "C# Namespace", "example": "AdPorts.Cargo.DGD"},
+    {"key": "output_dir", "label": "Output Directory", "example": "C:/Projects/DGD"},
+    {"key": "entities", "label": "Domain Entities", "example": "Declaration,Consignment"}
+  ]
+}</code></pre>
+
+  <h3>Via REST API</h3>
+  <pre><code># Step 1: Run with streaming — may get needs_input event
+POST /api/v1/run/stream
+{"goal": "scaffold a dotnet service"}
+
+# Response: event: needs_input
+# {session_id: "abc123", questions: [...], matched_skill: "..."}
+
+# Step 2: Submit answers
+POST /api/v1/run/clarify
+{
+  "session_id": "abc123",
+  "answers": {
+    "service_name": "OrderService",
+    "namespace": "AdPorts.Orders",
+    "output_dir": "C:/Projects/Orders",
+    "entities": "Order,OrderItem"
+  }
+}</code></pre>
+</section>
+
+<!-- ─────────── PROJECTS ─────────── -->
+<section id="projects">
+  <h2>Projects & AI Pipeline</h2>
+  <p class="subtitle">Submit a requirements document and let AgentOS plan, architect, and track a full software project.</p>
+
+  <h3>Project Pipeline Stages</h3>
+  <div class="flow" style="flex-direction:column;align-items:flex-start;gap:4px">
+    <div class="flow-box" style="width:100%;text-align:left">📋 <strong>INTAKE</strong> — Requirements analysis, stakeholder identification</div>
+    <div class="flow-arrow" style="padding-left:20px">↓</div>
+    <div class="flow-box" style="width:100%;text-align:left">🏛️ <strong>ARCHITECTURE</strong> — System design, technology selection</div>
+    <div class="flow-arrow" style="padding-left:20px">↓</div>
+    <div class="flow-box" style="width:100%;text-align:left">📐 <strong>DESIGN</strong> — Database schema, API contracts, UI wireframes</div>
+    <div class="flow-arrow" style="padding-left:20px">↓</div>
+    <div class="flow-box" style="width:100%;text-align:left">💻 <strong>IMPLEMENTATION</strong> — Code generation, infrastructure</div>
+    <div class="flow-arrow" style="padding-left:20px">↓</div>
+    <div class="flow-box" style="width:100%;text-align:left">🧪 <strong>TESTING</strong> — Test generation, quality gates</div>
+    <div class="flow-arrow" style="padding-left:20px">↓</div>
+    <div class="flow-box" style="width:100%;text-align:left">🚀 <strong>DEPLOYMENT</strong> — Dockerfile, CI/CD pipeline, manifests</div>
+    <div class="flow-arrow" style="padding-left:20px">↓</div>
+    <div class="flow-box" style="width:100%;text-align:left">📊 <strong>MONITORING</strong> — Observability, alerting setup</div>
+  </div>
+
+  <h3>Submit a Project</h3>
+  <pre><code>curl -X POST http://localhost:8000/api/v1/projects/analyze \
+  -H "Content-Type: application/json" \
+  -d '{
+    "document": "We need a Dangerous Goods Declaration module for AD Ports cargo management. It should handle Declaration, Consignment, and Package entities. JWT auth, PostgreSQL, REST API.",
+    "pattern": "microservices"
+  }'</code></pre>
+
+  <h3>Project API Endpoints</h3>
+  <div class="endpoint"><span class="method method-post">POST</span><div><div class="endpoint-path">/api/v1/projects/analyze</div><div class="endpoint-desc">Analyze a requirements document and create a project plan</div></div></div>
+  <div class="endpoint"><span class="method method-get">GET</span><div><div class="endpoint-path">/api/v1/projects</div><div class="endpoint-desc">List all projects</div></div></div>
+  <div class="endpoint"><span class="method method-get">GET</span><div><div class="endpoint-path">/api/v1/projects/{id}/stages</div><div class="endpoint-desc">Get current pipeline stage status</div></div></div>
+  <div class="endpoint"><span class="method method-post">POST</span><div><div class="endpoint-path">/api/v1/projects/{id}/approve</div><div class="endpoint-desc">Approve current stage and advance to next</div></div></div>
+  <div class="endpoint"><span class="method method-get">GET</span><div><div class="endpoint-path">/api/v1/projects/{id}/artifacts</div><div class="endpoint-desc">Download generated artifacts (specs, diagrams, code)</div></div></div>
+  <div class="endpoint"><span class="method method-get">GET</span><div><div class="endpoint-path">/api/v1/portfolio/health</div><div class="endpoint-desc">Dashboard view of all projects and their health</div></div></div>
+</section>
+
+<!-- ─────────── AGENTS STORE ─────────── -->
+<section id="agents-store">
+  <h2>Agent Store</h2>
+  <p class="subtitle">Create, store, and run custom agents with specific capabilities and personas.</p>
+
+  <h3>Create a Custom Agent</h3>
+  <pre><code>curl -X POST http://localhost:8000/api/v1/agents \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "DevOps Engineer",
+    "description": "Senior DevOps specialist focused on GitLab CI/CD and Kubernetes",
+    "agent_type": "autonomous",
+    "capabilities": ["generate_gitlab_pipeline", "generate_helm_chart", "generate_k8s_manifests"],
+    "persona": "You are a senior DevOps engineer at AD Ports. Always follow GitLab CI best practices."
+  }'</code></pre>
+
+  <h3>Run a Stored Agent</h3>
+  <pre><code>curl -X POST http://localhost:8000/api/v1/agents/{agent_id}/run \
+  -H "Content-Type: application/json" \
+  -d '{"goal": "Create a CI/CD pipeline for the Orders microservice"}'</code></pre>
+
+  <h3>Agent API Endpoints</h3>
+  <div class="endpoint"><span class="method method-get">GET</span><div><div class="endpoint-path">/api/v1/agents</div><div class="endpoint-desc">List all stored agents</div></div></div>
+  <div class="endpoint"><span class="method method-post">POST</span><div><div class="endpoint-path">/api/v1/agents</div><div class="endpoint-desc">Create a new agent</div></div></div>
+  <div class="endpoint"><span class="method method-post">POST</span><div><div class="endpoint-path">/api/v1/agents/{id}/run</div><div class="endpoint-desc">Run a stored agent with a goal</div></div></div>
+  <div class="endpoint"><span class="method method-get">GET</span><div><div class="endpoint-path">/api/v1/agents/{id}/runs</div><div class="endpoint-desc">View run history for an agent</div></div></div>
+  <div class="endpoint"><span class="method method-get">GET</span><div><div class="endpoint-path">/api/v1/agents/handoffs</div><div class="endpoint-desc">View agent-to-agent handoff history</div></div></div>
+</section>
+
+<!-- ─────────── PR REVIEW ─────────── -->
+<section id="pr-review">
+  <h2>PR Review Agent</h2>
+  <p class="subtitle">Automated pull request analysis with configurable quality thresholds and merge gating.</p>
+
+  <h3>Review Modes</h3>
+  <div class="table-wrap">
+    <table>
+      <tr><th>Mode</th><th>Behavior</th><th>When to Use</th></tr>
+      <tr><td><code>advisory</code></td><td>Posts review comment, never blocks merge</td><td>Teams learning the system</td></tr>
+      <tr><td><code>partial-block</code></td><td>Blocks if score below threshold</td><td>Quality-conscious teams</td></tr>
+      <tr><td><code>full-gate</code></td><td>Required approval status check</td><td>Regulated environments</td></tr>
+    </table>
+  </div>
+
+  <h3>Submit a PR Review</h3>
+  <pre><code>curl -X POST http://localhost:8000/api/v1/pr-review \
+  -H "Content-Type: application/json" \
+  -d '{
+    "pr_url": "https://github.com/owner/repo/pull/42",
+    "pr_title": "Add order management endpoints",
+    "diff": "--- a/src/OrdersController.cs\n+++ b/src/OrdersController.cs\n...",
+    "threshold": 7.0,
+    "mode": "advisory"
+  }'</code></pre>
+
+  <h3>Via GitHub Webhook (Automatic)</h3>
+  <pre><code># Configure your GitHub repo webhook:
+# Payload URL: https://your-server:8000/api/v1/webhook
+# Content type: application/json
+# Events: Pull requests
+
+# AgentOS will automatically review every new PR.</code></pre>
+
+  <h3>Review History</h3>
+  <pre><code>curl http://localhost:8000/api/v1/pr-reviews?project_id=my-project&limit=20</code></pre>
+</section>
+
+<!-- ─────────── FEEDBACK ─────────── -->
+<section id="feedback">
+  <h2>Feedback & Memory</h2>
+  <p class="subtitle">Collect user feedback and build semantic memory that improves agent performance over time.</p>
+
+  <h3>Submit Feedback</h3>
+  <pre><code>curl -X POST http://localhost:8000/api/v1/feedback \
+  -H "Content-Type: application/json" \
+  -d '{
+    "session_id": "abc123",
+    "trace_id": "langfuse-trace-id",
+    "score": 4,
+    "thumbs": "up",
+    "tags": ["accurate", "fast"],
+    "comment": "Great result, but could include more test coverage",
+    "agent_type": "autonomous"
+  }'</code></pre>
+
+  <h3>How Feedback Is Used</h3>
+  <ul>
+    <li>Stored in Postgres <code>user_feedback</code> table</li>
+    <li>Linked to exact LLM call via Langfuse <code>trace_id</code></li>
+    <li>Score ≤ 2 (negative) → stored as semantic memory → agent avoids similar responses</li>
+    <li>Analytics available per agent type and time period</li>
+  </ul>
+
+  <h3>Feedback Analytics</h3>
+  <pre><code>curl http://localhost:8000/api/v1/feedback/analytics
+# Returns: avg score, score by agent type, top tags, trend over time</code></pre>
+
+  <h3>Semantic Memory</h3>
+  <pre><code># View memory for a user/session
+GET /api/v1/memory/{user_id}
+
+# Clear memory
+DELETE /api/v1/memory/{user_id}
+
+# Memory is injected before each agent run:
+# → Agent learns from past negative experiences
+# → Preferences and decisions are retained across sessions</code></pre>
+</section>
+
+<!-- ─────────── OBSERVABILITY ─────────── -->
+<section id="observability">
+  <h2>Observability</h2>
+  <p class="subtitle">Real-time metrics, distributed tracing, and Langfuse integration.</p>
+
+  <h3>Platform Metrics</h3>
+  <pre><code>curl http://localhost:8000/api/v1/metrics
+# Returns: total_runs, success_rate, avg_latency_ms, skill_calls, cost_usd_total</code></pre>
+
+  <h3>Langfuse Integration (LLM Tracing)</h3>
+  <pre><code># config/.env
+LANGFUSE_PUBLIC_KEY=pk-lf-...
+LANGFUSE_SECRET_KEY=sk-lf-...
+LANGFUSE_HOST=https://cloud.langfuse.com
+
+# Every LLM call is automatically traced:
+# - Input/output tokens
+# - Cost per run
+# - Model used
+# - Feedback scores linked to traces</code></pre>
+
+  <h3>OpenTelemetry</h3>
+  <pre><code>OTEL_ENDPOINT=http://localhost:4317
+# Exports traces and metrics to any OTEL-compatible backend:
+# Jaeger, Grafana Tempo, Datadog, AWS X-Ray</code></pre>
+
+  <h3>Health Check</h3>
+  <pre><code>GET /health
+# {"status":"ok","redis":true,"postgres":true,"skills":35,"llm":"anthropic/claude-opus-4-5"}</code></pre>
+</section>
+
+<!-- ─────────── API REFERENCE ─────────── -->
+<section id="api-reference">
+  <h2>Full API Reference</h2>
+  <p class="subtitle">All endpoints at a glance. Full interactive docs: <a href="http://localhost:8000/docs" target="_blank" style="color:var(--accent2)">http://localhost:8000/docs</a></p>
+
+  <h3>Agent Execution</h3>
+  <div class="endpoint"><span class="method method-post">POST</span><div><div class="endpoint-path">/api/v1/run</div><div class="endpoint-desc">Run an agent (blocking)</div></div></div>
+  <div class="endpoint"><span class="method method-post">POST</span><div><div class="endpoint-path">/api/v1/run/stream</div><div class="endpoint-desc">Run with real-time SSE events</div></div></div>
+  <div class="endpoint"><span class="method method-post">POST</span><div><div class="endpoint-path">/api/v1/run/clarify</div><div class="endpoint-desc">Continue a run after clarification answers</div></div></div>
+  <div class="endpoint"><span class="method method-post">POST</span><div><div class="endpoint-path">/api/v1/run/clarify/stream</div><div class="endpoint-desc">Continue run (streaming)</div></div></div>
+  <div class="endpoint"><span class="method method-post">POST</span><div><div class="endpoint-path">/api/v1/run/{session_id}/approve</div><div class="endpoint-desc">Approve a paused human-in-the-loop run</div></div></div>
+  <div class="endpoint"><span class="method method-post">POST</span><div><div class="endpoint-path">/api/v1/run/{session_id}/reject</div><div class="endpoint-desc">Reject a paused run</div></div></div>
+
+  <h3>Skills</h3>
+  <div class="endpoint"><span class="method method-get">GET</span><div><div class="endpoint-path">/api/v1/skills</div><div class="endpoint-desc">List all registered skills</div></div></div>
+  <div class="endpoint"><span class="method method-get">GET</span><div><div class="endpoint-path">/api/v1/skill-groups</div><div class="endpoint-desc">List skill groups (organized for UI display)</div></div></div>
+  <div class="endpoint"><span class="method method-get">GET</span><div><div class="endpoint-path">/api/v1/store/skills</div><div class="endpoint-desc">Browse Skill Store with search and filters</div></div></div>
+  <div class="endpoint"><span class="method method-post">POST</span><div><div class="endpoint-path">/api/v1/store/build/from-form</div><div class="endpoint-desc">Build a skill from a parameter form</div></div></div>
+  <div class="endpoint"><span class="method method-post">POST</span><div><div class="endpoint-path">/api/v1/store/build/from-description</div><div class="endpoint-desc">Build a skill from plain-English description</div></div></div>
+  <div class="endpoint"><span class="method method-post">POST</span><div><div class="endpoint-path">/api/v1/store/build/from-openapi</div><div class="endpoint-desc">Import skills from OpenAPI spec</div></div></div>
+  <div class="endpoint"><span class="method method-post">POST</span><div><div class="endpoint-path">/api/v1/store/build/from-python</div><div class="endpoint-desc">Register a Python function as a skill</div></div></div>
+
+  <h3>Connectors</h3>
+  <div class="endpoint"><span class="method method-get">GET</span><div><div class="endpoint-path">/api/v1/connectors</div><div class="endpoint-desc">List connectors</div></div></div>
+  <div class="endpoint"><span class="method method-post">POST</span><div><div class="endpoint-path">/api/v1/connectors</div><div class="endpoint-desc">Create connector</div></div></div>
+  <div class="endpoint"><span class="method method-get">GET</span><div><div class="endpoint-path">/api/v1/connectors/{id}/test</div><div class="endpoint-desc">Test connector</div></div></div>
+
+  <h3>Code Generation</h3>
+  <div class="endpoint"><span class="method method-get">GET</span><div><div class="endpoint-path">/api/v1/generate/skills</div><div class="endpoint-desc">List generative skills</div></div></div>
+  <div class="endpoint"><span class="method method-post">POST</span><div><div class="endpoint-path">/api/v1/generate/preview</div><div class="endpoint-desc">Dry-run — JSON file tree</div></div></div>
+  <div class="endpoint"><span class="method method-post">POST</span><div><div class="endpoint-path">/api/v1/generate/download</div><div class="endpoint-desc">ZIP download</div></div></div>
+  <div class="endpoint"><span class="method method-post">POST</span><div><div class="endpoint-path">/api/v1/generate/mcp-files</div><div class="endpoint-desc">File list for IDE AI to write</div></div></div>
+
+  <h3>MCP</h3>
+  <div class="endpoint"><span class="method method-get">GET</span><div><div class="endpoint-path">/mcp/sse</div><div class="endpoint-desc">MCP SSE server — connect IDEs here</div></div></div>
+  <div class="endpoint"><span class="method method-get">GET</span><div><div class="endpoint-path">/api/v1/mcp/config</div><div class="endpoint-desc">Get IDE config snippets</div></div></div>
+
+  <h3>Observability</h3>
+  <div class="endpoint"><span class="method method-get">GET</span><div><div class="endpoint-path">/health</div><div class="endpoint-desc">Platform health</div></div></div>
+  <div class="endpoint"><span class="method method-get">GET</span><div><div class="endpoint-path">/api/v1/metrics</div><div class="endpoint-desc">Run metrics and statistics</div></div></div>
+  <div class="endpoint"><span class="method method-post">POST</span><div><div class="endpoint-path">/api/v1/feedback</div><div class="endpoint-desc">Submit user feedback</div></div></div>
+  <div class="endpoint"><span class="method method-get">GET</span><div><div class="endpoint-path">/api/v1/feedback/analytics</div><div class="endpoint-desc">Feedback analytics dashboard data</div></div></div>
+</section>
+
+<!-- ─────────── ENV VARS ─────────── -->
+<section id="env-vars">
+  <h2>Environment Variables Reference</h2>
+  <p class="subtitle">Complete list of all configuration variables for <code>config/.env</code>.</p>
+
+  <div class="table-wrap">
+    <table>
+      <tr><th>Variable</th><th>Default</th><th>Description</th></tr>
+      <tr><td><code>LLM_PROVIDER</code></td><td>anthropic</td><td>anthropic | openai | gemini | ollama | azure | bedrock</td></tr>
+      <tr><td><code>LLM_MODEL</code></td><td>claude-opus-4-5</td><td>Model name for selected provider</td></tr>
+      <tr><td><code>ANTHROPIC_API_KEY</code></td><td>—</td><td>Anthropic API key (sk-ant-...)</td></tr>
+      <tr><td><code>OPENAI_API_KEY</code></td><td>—</td><td>OpenAI API key (sk-...)</td></tr>
+      <tr><td><code>GEMINI_API_KEY</code></td><td>—</td><td>Google Gemini API key</td></tr>
+      <tr><td><code>OLLAMA_BASE_URL</code></td><td>http://localhost:11434</td><td>Local Ollama server URL</td></tr>
+      <tr><td><code>LLM_FALLBACK_CASCADE</code></td><td>""</td><td>Comma-separated fallback models</td></tr>
+      <tr><td><code>POSTGRES_URL</code></td><td>—</td><td>PostgreSQL connection string</td></tr>
+      <tr><td><code>REDIS_URL</code></td><td>redis://localhost:6379</td><td>Redis connection URL</td></tr>
+      <tr><td><code>LANGFUSE_PUBLIC_KEY</code></td><td>—</td><td>Langfuse public key for LLM tracing</td></tr>
+      <tr><td><code>LANGFUSE_SECRET_KEY</code></td><td>—</td><td>Langfuse secret key</td></tr>
+      <tr><td><code>LANGFUSE_HOST</code></td><td>https://cloud.langfuse.com</td><td>Langfuse host (self-host option)</td></tr>
+      <tr><td><code>OTEL_ENDPOINT</code></td><td>http://localhost:4317</td><td>OpenTelemetry collector endpoint</td></tr>
+      <tr><td><code>GITHUB_TOKEN</code></td><td>—</td><td>GitHub PAT for connector bootstrap</td></tr>
+      <tr><td><code>JIRA_URL</code></td><td>—</td><td>Jira base URL</td></tr>
+      <tr><td><code>JIRA_TOKEN</code></td><td>—</td><td>Jira API token</td></tr>
+      <tr><td><code>SLACK_BOT_TOKEN</code></td><td>—</td><td>Slack bot token (xoxb-...)</td></tr>
+      <tr><td><code>MCP_ENABLED_SERVERS</code></td><td>filesystem</td><td>Comma-separated MCP servers to auto-connect</td></tr>
+      <tr><td><code>MCP_FILESYSTEM_ROOT</code></td><td>—</td><td>Root path for filesystem MCP server</td></tr>
+      <tr><td><code>BRAVE_API_KEY</code></td><td>—</td><td>Brave Search API key for web_search skill</td></tr>
+      <tr><td><code>MAX_COST_PER_RUN_USD</code></td><td>0.50</td><td>Cost cap per agent run</td></tr>
+      <tr><td><code>MAX_TOKENS_PER_RUN</code></td><td>100000</td><td>Token limit per run</td></tr>
+      <tr><td><code>ENABLE_PII_REDACTION</code></td><td>true</td><td>Auto-redact PII from LLM inputs</td></tr>
+      <tr><td><code>USE_LANGGRAPH</code></td><td>false</td><td>Use LangGraph stateful execution (experimental)</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ─────────── DEPLOYMENT ─────────── -->
+<section id="deployment">
+  <h2>Deployment</h2>
+  <p class="subtitle">Deploy AgentOS to production.</p>
+
+  <h3>Docker Compose (Recommended)</h3>
+  <pre><code># agentic-system/docker-compose.yml
+version: '3.9'
+services:
+  api:
+    build: .
+    ports: ["8000:8000"]
+    env_file: config/.env
+    depends_on: [postgres, redis]
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: agentdb
+      POSTGRES_USER: agentos
+      POSTGRES_PASSWORD: your-password
+  redis:
+    image: redis:7-alpine
+
+# Start everything:
+docker-compose up -d</code></pre>
+
+  <h3>Production Checklist</h3>
+  <ul>
+    <li>Set strong <code>POSTGRES_URL</code> credentials</li>
+    <li>Configure at least one LLM provider API key</li>
+    <li>Set <code>LANGFUSE_*</code> keys for production tracing</li>
+    <li>Set <code>MAX_COST_PER_RUN_USD</code> to protect against runaway costs</li>
+    <li>Set <code>ENABLE_PII_REDACTION=true</code> in regulated environments</li>
+    <li>Configure <code>BRAVE_API_KEY</code> for real web search</li>
+    <li>Place behind a reverse proxy (Nginx/Traefik) with TLS</li>
+    <li>Point IDE MCP configs to the public HTTPS URL</li>
+  </ul>
+
+  <h3>Health Check Endpoint (for load balancers)</h3>
+  <pre><code>GET https://your-server.com/health
+# {"status":"ok","redis":true,"postgres":true,"skills":35}</code></pre>
+
+  <div class="callout callout-warn">
+    <strong>⚠️ Remote Code Generation</strong>
+    When the server is hosted remotely, use <code>/api/v1/generate/download</code> (ZIP) or the <code>generate_code</code> MCP tool for code generation. The <code>/api/v1/generate/local</code> endpoint only works when the server is on the same machine as the developer.
+  </div>
+</section>
+
+</main>
+</div>
+
+<script>
+// Section navigation
+function show(id) {
+  document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(a => a.classList.remove('active'));
+  document.getElementById(id)?.classList.add('active');
+  event.target.classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// Tab switching
+function switchTab(btn, contentId) {
+  const parent = btn.closest('.tab-content')?.parentElement || btn.parentElement.nextElementSibling.parentElement;
+  btn.parentElement.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  // Hide all tab contents in this group
+  let el = btn.parentElement.nextElementSibling;
+  while (el && el.classList.contains('tab-content')) { el.classList.remove('active'); el = el.nextElementSibling; }
+  document.getElementById(contentId)?.classList.add('active');
+}
+
+// Accordion
+function toggleAcc(header) {
+  const body = header.nextElementSibling;
+  const arrow = header.querySelector('.acc-arrow');
+  body.classList.toggle('open');
+  arrow.classList.toggle('open');
+}
+
+// Nav search filter
+function filterNav(query) {
+  const q = query.toLowerCase();
+  document.querySelectorAll('.nav-link').forEach(a => {
+    a.style.display = !q || a.textContent.toLowerCase().includes(q) ? 'block' : 'none';
+  });
+  document.querySelectorAll('.nav-section').forEach(s => {
+    s.style.display = !q ? 'block' : 'none';
+  });
+}
+
+// Keyboard shortcut: / to focus search
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && document.activeElement.tagName !== 'INPUT') {
+    e.preventDefault();
+    document.getElementById('guide-search').focus();
+  }
+});
+</script>
+</body>
+</html>

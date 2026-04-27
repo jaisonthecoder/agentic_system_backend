@@ -12,3 +12,7 @@ from src.layer3_skills.adports import (
 
 # AD Ports MCP tool skills (GitLab, Jira)
 from src.layer0_interface.mcp_servers import gitlab_mcp, jira_mcp
+
+# Sync registered SkillGroups → SkillPackRegistry (so all groups are installable as packs)
+from src.layer3_skills.adports import _register_adports_packs
+_register_adports_packs()

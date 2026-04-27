@@ -1270,7 +1270,19 @@ async def generate_dotnet_app(app_name: str, requirements: str, output_dir: str)
     ]:
         all_files.update(_json.loads(files_json))
 
-    # Write everything to disk
+    # ── Dry-run mode: return file tree as JSON (remote / MCP write / ZIP) ──
+    # When output_dir is empty the platform code_generator handles delivery.
+    if not output_dir or output_dir.strip() in ("", ".", "REMOTE", "DOWNLOAD"):
+        return _json.dumps({
+            "mode":         "dry_run",
+            "skill":        "generate_dotnet_app",
+            "app_name":     app_name,
+            "entities":     entities,
+            "file_count":   len(all_files),
+            "files":        all_files,   # {relative_path: content}
+        }, ensure_ascii=False)
+
+    # ── Local mode: write to disk ─────────────────────────────────────────
     summary = await write_dotnet_solution_to_disk(_json.dumps(all_files), output_dir)
     result = _json.loads(summary)
     result["app_name"]  = app_name

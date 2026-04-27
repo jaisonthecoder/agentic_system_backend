@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgentOS — Getting Started for Developers</title>
+<style>
+/* ═══════════════════════════════ RESET & ROOT ═══════════════════════════════ */
+:root{
+  --bg:#0b0f1a; --surface:#111827; --surface2:#1a2236; --surface3:#1f2d42;
+  --border:#263352; --border2:#2e3d5c;
+  --accent:#4f8ef7; --accent-glow:rgba(79,142,247,.18);
+  --green:#22d37f; --green-dim:rgba(34,211,127,.12);
+  --purple:#a78bfa; --purple-dim:rgba(167,139,250,.12);
+  --orange:#fb923c; --orange-dim:rgba(251,146,60,.12);
+  --yellow:#fbbf24; --red:#f87171;
+  --text:#e2eaf8; --muted:#7e92b8; --faint:#3a4d6a;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  --mono:'Cascadia Code','Fira Code','Consolas',monospace;
+  --r:12px; --r-sm:8px; --r-xs:5px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.75;overflow-x:hidden}
+
+/* ═══════════════════════════════ LAYOUT ═══════════════════════════════ */
+.page{max-width:900px;margin:0 auto;padding:0 24px 120px}
+
+/* ═══════════════════════════════ TOPBAR ═══════════════════════════════ */
+.topbar{background:rgba(11,15,26,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:100;padding:0 32px}
+.topbar-inner{max-width:900px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;height:56px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;color:var(--text);text-decoration:none}
+.logo-badge{background:linear-gradient(135deg,#4f8ef7,#a78bfa);border-radius:8px;padding:4px 10px;font-size:13px;font-weight:800;color:#fff;letter-spacing:.02em}
+.top-nav{display:flex;gap:4px}
+.top-nav a{color:var(--muted);text-decoration:none;font-size:13px;padding:6px 12px;border-radius:6px;transition:all .15s}
+.top-nav a:hover,.top-nav a.active{color:var(--text);background:var(--surface2)}
+
+/* ═══════════════════════════════ HERO ═══════════════════════════════ */
+.hero{padding:72px 0 56px;text-align:center}
+.hero-eyebrow{display:inline-flex;align-items:center;gap:8px;background:var(--accent-glow);border:1px solid rgba(79,142,247,.3);
+  color:var(--accent);font-size:12.5px;font-weight:600;padding:5px 14px;border-radius:20px;margin-bottom:24px;letter-spacing:.05em}
+.hero h1{font-size:clamp(32px,5vw,52px);font-weight:800;line-height:1.15;margin-bottom:20px;
+  background:linear-gradient(135deg,#e2eaf8 30%,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero p{font-size:17px;color:var(--muted);max-width:580px;margin:0 auto 36px;line-height:1.7}
+.hero-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:9px;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none;transition:all .2s;border:none}
+.btn-primary{background:linear-gradient(135deg,#4f8ef7,#6366f1);color:#fff;box-shadow:0 4px 20px rgba(79,142,247,.3)}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 8px 30px rgba(79,142,247,.4)}
+.btn-ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border2)}
+.btn-ghost:hover{background:var(--surface3);border-color:var(--accent)}
+
+/* ═══════════════════════════════ CONCEPT STRIP ═══════════════════════════════ */
+.concept-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:2px;margin:0 0 64px;
+  background:var(--border);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.concept-cell{background:var(--surface);padding:24px 20px;text-align:center}
+.concept-cell .icon{font-size:28px;margin-bottom:10px}
+.concept-cell h4{font-size:13px;font-weight:700;color:var(--text);margin-bottom:5px;letter-spacing:.02em}
+.concept-cell p{font-size:12px;color:var(--muted);line-height:1.5}
+
+/* ═══════════════════════════════ SECTION HEADERS ═══════════════════════════════ */
+.chapter{margin-bottom:72px}
+.chapter-label{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin-bottom:12px}
+.chapter-label .step-dot{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;
+  font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.chapter h2{font-size:clamp(22px,3vw,30px);font-weight:800;margin-bottom:10px;color:var(--text)}
+.chapter .lead{font-size:16px;color:var(--muted);margin-bottom:32px;max-width:640px;line-height:1.7}
+
+/* ═══════════════════════════════ DIVIDER ═══════════════════════════════ */
+.divider{height:1px;background:linear-gradient(90deg,transparent,var(--border2),transparent);margin:64px 0}
+
+/* ═══════════════════════════════ CALLOUT ═══════════════════════════════ */
+.callout{display:flex;gap:14px;padding:16px 20px;border-radius:var(--r-sm);margin:20px 0;border-left:3px solid}
+.callout .c-icon{font-size:20px;flex-shrink:0;margin-top:1px}
+.callout .c-body strong{display:block;font-size:13.5px;margin-bottom:3px}
+.callout .c-body p,.callout .c-body{font-size:13.5px;color:var(--muted)}
+.callout-blue{background:rgba(79,142,247,.08);border-color:var(--accent)}
+.callout-green{background:var(--green-dim);border-color:var(--green)}
+.callout-purple{background:var(--purple-dim);border-color:var(--purple)}
+.callout-orange{background:var(--orange-dim);border-color:var(--orange)}
+
+/* ═══════════════════════════════ CODE BLOCKS ═══════════════════════════════ */
+.code-block{position:relative;background:#080d16;border:1px solid var(--border2);border-radius:var(--r-sm);
+  overflow:hidden;margin:16px 0}
+.code-header{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;
+  background:var(--surface2);border-bottom:1px solid var(--border)}
+.code-header .lang{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;display:flex;align-items:center;gap:6px}
+.code-header .dots{display:flex;gap:5px}
+.code-header .dot{width:10px;height:10px;border-radius:50%}
+.dot-r{background:#f87171}.dot-y{background:#fbbf24}.dot-g{background:#22d37f}
+.copy-btn{background:var(--surface3);border:1px solid var(--border2);color:var(--muted);
+  font-size:11px;padding:4px 10px;border-radius:5px;cursor:pointer;transition:all .15s}
+.copy-btn:hover{color:var(--text);border-color:var(--accent)}
+.copy-btn.copied{color:var(--green);border-color:var(--green)}
+pre{padding:18px 20px;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.7;color:#c9d8f5}
+pre .cm{color:var(--muted)} /* comment */
+pre .ky{color:#7dd3fc}     /* keyword / key */
+pre .st{color:#86efac}     /* string */
+pre .vl{color:#fca5a5}     /* value / url */
+pre .op{color:#a5b4fc}     /* operator */
+
+/* ═══════════════════════════════ IDE PICKER ═══════════════════════════════ */
+.ide-tabs{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:-1px;position:relative;z-index:1}
+.ide-tab{display:flex;align-items:center;gap:7px;padding:10px 18px;border-radius:10px 10px 0 0;
+  background:var(--surface2);border:1px solid var(--border);border-bottom:none;
+  color:var(--muted);cursor:pointer;font-size:13px;font-weight:500;transition:all .15s;user-select:none}
+.ide-tab:hover{color:var(--text);background:var(--surface3)}
+.ide-tab.active{background:var(--surface);color:var(--text);border-color:var(--border2)}
+.ide-tab .ide-dot{width:8px;height:8px;border-radius:50%;background:var(--faint)}
+.ide-tab.active .ide-dot{background:var(--green)}
+.ide-panel{display:none;background:var(--surface);border:1px solid var(--border2);
+  border-radius:0 var(--r-sm) var(--r-sm) var(--r-sm);padding:28px}
+.ide-panel.active{display:block}
+.ide-panel h4{font-size:14px;font-weight:700;margin-bottom:4px;color:var(--text)}
+.ide-panel .file-path{display:inline-flex;align-items:center;gap:6px;background:var(--surface2);
+  border:1px solid var(--border);border-radius:5px;padding:4px 10px;font-family:var(--mono);
+  font-size:12px;color:var(--accent);margin:10px 0 12px}
+.ide-panel p{font-size:13.5px;color:var(--muted);margin-bottom:12px}
+.ide-panel .tip{font-size:12.5px;color:var(--green);margin-top:8px;display:flex;align-items:center;gap:6px}
+
+/* ═══════════════════════════════ HOW IT WORKS FLOW ═══════════════════════════════ */
+.flow-row{display:flex;align-items:stretch;gap:0;margin:24px 0;flex-wrap:wrap;gap:3px}
+.flow-box{flex:1;min-width:140px;background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--r-sm);padding:18px 16px;position:relative;text-align:center}
+.flow-box .fb-num{width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;
+  font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
+.flow-box .fb-icon{font-size:24px;margin-bottom:8px}
+.flow-box h5{font-size:12.5px;font-weight:700;color:var(--text);margin-bottom:4px}
+.flow-box p{font-size:11.5px;color:var(--muted);line-height:1.5}
+.flow-arrow{display:flex;align-items:center;color:var(--faint);font-size:20px;padding:0 4px;align-self:center}
+
+/* ═══════════════════════════════ METHOD CARDS ═══════════════════════════════ */
+.method-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:24px 0}
+.method-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);
+  padding:24px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.method-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.method-card.mc-blue::before{background:linear-gradient(90deg,#4f8ef7,#6366f1)}
+.method-card.mc-green::before{background:linear-gradient(90deg,#22d37f,#10b981)}
+.method-card.mc-purple::before{background:linear-gradient(90deg,#a78bfa,#ec4899)}
+.method-card:hover{border-color:var(--border2);transform:translateY(-2px);box-shadow:0 8px 32px rgba(0,0,0,.3)}
+.method-card .mc-badge{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;
+  padding:2px 8px;border-radius:4px;margin-bottom:12px;display:inline-block}
+.mc-blue .mc-badge{background:rgba(79,142,247,.15);color:var(--accent)}
+.mc-green .mc-badge{background:var(--green-dim);color:var(--green)}
+.mc-purple .mc-badge{background:var(--purple-dim);color:var(--purple)}
+.method-card h4{font-size:16px;font-weight:700;margin-bottom:8px}
+.method-card p{font-size:13px;color:var(--muted);line-height:1.6}
+.method-card .mc-use{margin-top:14px;font-size:12px;color:var(--faint)}
+.method-card .mc-use span{color:var(--text)}
+
+/* ═══════════════════════════════ STEPS ═══════════════════════════════ */
+.steps{margin:24px 0}
+.step-item{display:flex;gap:20px;margin-bottom:32px;position:relative}
+.step-item:not(:last-child)::after{content:'';position:absolute;left:19px;top:44px;bottom:-20px;
+  width:2px;background:linear-gradient(to bottom,var(--border2),transparent)}
+.step-num{width:40px;height:40px;border-radius:50%;background:var(--surface2);border:2px solid var(--border2);
+  color:var(--accent);font-size:14px;font-weight:800;display:flex;align-items:center;
+  justify-content:center;flex-shrink:0}
+.step-body{flex:1;padding-top:8px}
+.step-body h4{font-size:15px;font-weight:700;margin-bottom:6px;color:var(--text)}
+.step-body p{font-size:13.5px;color:var(--muted);margin-bottom:10px}
+
+/* ═══════════════════════════════ CHAT DEMO ═══════════════════════════════ */
+.chat-demo{background:#080d16;border:1px solid var(--border2);border-radius:var(--r);overflow:hidden;margin:20px 0}
+.chat-demo-bar{background:var(--surface2);padding:10px 16px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.chat-demo-bar .dots{display:flex;gap:4px}
+.chat-demo-body{padding:20px}
+.chat-msg{margin-bottom:16px;display:flex;flex-direction:column;gap:4px}
+.chat-msg .role{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.role-user{color:var(--accent)}
+.role-agentos{color:var(--green)}
+.chat-msg .bubble{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-sm);
+  padding:12px 16px;font-size:13px;color:var(--text);line-height:1.6;max-width:100%}
+.bubble-user{border-left:3px solid var(--accent)}
+.bubble-bot{border-left:3px solid var(--green)}
+.typing{display:flex;gap:4px;align-items:center;padding:4px 0}
+.typing span{width:6px;height:6px;border-radius:50%;background:var(--green);animation:blink 1.2s ease-in-out infinite}
+.typing span:nth-child(2){animation-delay:.2s}
+.typing span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+
+/* ═══════════════════════════════ FILE TREE DEMO ═══════════════════════════════ */
+.file-tree{background:#080d16;border:1px solid var(--border2);border-radius:var(--r-sm);
+  padding:16px 20px;font-family:var(--mono);font-size:12.5px;line-height:2;margin:12px 0}
+.ft-dir{color:var(--accent);font-weight:600}
+.ft-file{color:#94a3b8}
+.ft-new{color:var(--green)}
+.ft-comment{color:var(--faint)}
+.ft-indent{margin-left:20px}
+.ft-indent2{margin-left:40px}
+
+/* ═══════════════════════════════ PACK GRID ═══════════════════════════════ */
+.pack-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin:20px 0}
+.pack-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-sm);
+  padding:16px;transition:all .2s}
+.pack-card:hover{border-color:var(--border2);background:var(--surface3)}
+.pack-card .pk-icon{font-size:24px;margin-bottom:8px}
+.pack-card h5{font-size:13.5px;font-weight:700;margin-bottom:3px}
+.pack-card p{font-size:12px;color:var(--muted)}
+.pack-card .pk-id{font-family:var(--mono);font-size:11px;color:var(--accent);margin-top:6px}
+
+/* ═══════════════════════════════ TABLE ═══════════════════════════════ */
+.tbl-wrap{overflow-x:auto;margin:16px 0}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{background:var(--surface2);color:var(--muted);font-weight:600;text-align:left;
+  padding:10px 16px;border-bottom:1px solid var(--border)}
+td{padding:10px 16px;border-bottom:1px solid rgba(38,51,82,.5);vertical-align:top;color:#c5d3ea}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.02)}
+
+/* ═══════════════════════════════ BADGE ═══════════════════════════════ */
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.badge-blue{background:rgba(79,142,247,.15);color:#7eb8ff;border:1px solid rgba(79,142,247,.25)}
+.badge-green{background:var(--green-dim);color:#4ade80;border:1px solid rgba(34,211,127,.25)}
+.badge-purple{background:var(--purple-dim);color:#c4b5fd;border:1px solid rgba(167,139,250,.25)}
+.badge-orange{background:var(--orange-dim);color:#fb923c;border:1px solid rgba(251,146,60,.25)}
+
+/* ═══════════════════════════════ TOC ═══════════════════════════════ */
+.toc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  padding:24px 28px;margin-bottom:56px}
+.toc h3{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:16px}
+.toc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px}
+.toc a{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:6px;
+  color:var(--muted);text-decoration:none;font-size:13px;transition:all .15s}
+.toc a:hover{color:var(--text);background:var(--surface2)}
+.toc a .toc-num{font-size:11px;font-weight:700;color:var(--accent);width:18px;flex-shrink:0}
+
+/* ═══════════════════════════════ HIGHLIGHT INLINE ═══════════════════════════════ */
+code{background:var(--surface3);border:1px solid var(--border);border-radius:4px;
+  padding:1px 7px;font-family:var(--mono);font-size:12.5px;color:#93c5fd}
+
+/* ═══════════════════════════════ PROGRESS TRACKER ═══════════════════════════════ */
+.progress-bar{position:fixed;top:0;left:0;height:2px;background:linear-gradient(90deg,#4f8ef7,#a78bfa);
+  z-index:999;width:0%;transition:width .1s}
+
+/* ═══════════════════════════════ FOOTER ═══════════════════════════════ */
+.footer{text-align:center;padding:48px 0 24px;color:var(--faint);font-size:13px;border-top:1px solid var(--border)}
+.footer a{color:var(--muted);text-decoration:none}
+
+/* ═══════════════════════════════ RESPONSIVE ═══════════════════════════════ */
+@media(max-width:640px){
+  .topbar{padding:0 16px}
+  .page{padding:0 16px 80px}
+  .hero{padding:48px 0 40px}
+  .flow-row{flex-direction:column}
+  .flow-arrow{transform:rotate(90deg);align-self:center}
+  .concept-strip{grid-template-columns:1fr 1fr}
+  .ide-tabs{flex-direction:column}
+  .ide-tab{border-radius:var(--r-sm)}
+  .ide-panel{border-radius:var(--r-sm)}
+}
+</style>
+</head>
+<body>
+
+<div class="progress-bar" id="progressBar"></div>
+
+<!-- ══════════════════════════ TOPBAR ══════════════════════════ -->
+<div class="topbar">
+  <div class="topbar-inner">
+    <a class="logo" href="#">
+      <div class="logo-badge">⚡ AgentOS</div>
+      <span style="color:var(--muted);font-weight:400;font-size:14px">Getting Started</span>
+    </a>
+    <nav class="top-nav">
+      <a href="#connect" class="active">Connect IDE</a>
+      <a href="#skill-packs">Skill Packs</a>
+      <a href="#generate">Generate Code</a>
+      <a href="#run-agent">Run Agents</a>
+    </nav>
+  </div>
+</div>
+
+<!-- ══════════════════════════ PAGE CONTENT ══════════════════════════ -->
+<div class="page">
+
+<!-- ─────────────────── HERO ─────────────────── -->
+<section class="hero">
+  <div class="hero-eyebrow">
+    📖 End-User Guide &nbsp;·&nbsp; AgentOS v1.0
+  </div>
+  <h1>Your Team's AI Platform<br>Lives in Your IDE</h1>
+  <p>
+    AgentOS is hosted on your organization's server. You never install it locally.
+    In under 5 minutes, your IDE becomes aware of every platform skill —
+    and you can generate production code, run AI agents, and install capabilities,
+    all from chat.
+  </p>
+  <div class="hero-actions">
+    <a class="btn btn-primary" href="#connect">🔌 Connect My IDE</a>
+    <a class="btn btn-ghost" href="#skill-packs">📦 Browse Skill Packs</a>
+  </div>
+</section>
+
+<!-- ─────────────────── WHAT IS THIS ─────────────────── -->
+<div class="concept-strip">
+  <div class="concept-cell">
+    <div class="icon">🏢</div>
+    <h4>Hosted Remotely</h4>
+    <p>AgentOS runs on your org's server. You just connect your IDE to it once.</p>
+  </div>
+  <div class="concept-cell">
+    <div class="icon">🧠</div>
+    <h4>AI Agents</h4>
+    <p>Ask in plain English. Agents plan and execute multi-step tasks automatically.</p>
+  </div>
+  <div class="concept-cell">
+    <div class="icon">⚙️</div>
+    <h4>Skills</h4>
+    <p>Pre-built integrations for GitHub, Jira, GitLab, K8s, and more — ready to use.</p>
+  </div>
+  <div class="concept-cell">
+    <div class="icon">📦</div>
+    <h4>Skill Packs</h4>
+    <p>Install a bundle of skills into your project so your IDE AI knows about them.</p>
+  </div>
+  <div class="concept-cell">
+    <div class="icon">🏗️</div>
+    <h4>Code Generation</h4>
+    <p>Generate complete services, pipelines, test suites — downloaded as a ZIP.</p>
+  </div>
+</div>
+
+<!-- ─────────────────── TABLE OF CONTENTS ─────────────────── -->
+<div class="toc">
+  <h3>In This Guide</h3>
+  <div class="toc-grid">
+    <a href="#how-it-works"><span class="toc-num">01</span> How AgentOS Works</a>
+    <a href="#connect"><span class="toc-num">02</span> Connect Your IDE</a>
+    <a href="#first-chat"><span class="toc-num">03</span> Your First AI Chat</a>
+    <a href="#skill-packs"><span class="toc-num">04</span> Install Skill Packs</a>
+    <a href="#generate"><span class="toc-num">05</span> Generate Code</a>
+    <a href="#run-agent"><span class="toc-num">06</span> Run an Agent</a>
+    <a href="#ide-file-layout"><span class="toc-num">07</span> What Files Are Created</a>
+    <a href="#troubleshoot"><span class="toc-num">08</span> Troubleshooting</a>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ══════════════════════════════════════════════════════════
+  CHAPTER 1 — HOW IT WORKS
+══════════════════════════════════════════════════════════ -->
+<section class="chapter" id="how-it-works">
+  <div class="chapter-label"><div class="step-dot">1</div> How It Works</div>
+  <h2>AgentOS sits on a server.<br>You connect to it from your IDE.</h2>
+  <p class="lead">
+    Think of AgentOS as a shared AI brain for your whole team. It knows about
+    your company's tools, follows your coding standards, and can generate
+    production-ready code. You access it from whichever IDE you use — no local
+    installation needed.
+  </p>
+
+  <div class="flow-row">
+    <div class="flow-box">
+      <div class="fb-num">1</div>
+      <div class="fb-icon">🧑‍💻</div>
+      <h5>You type in chat</h5>
+      <p>Ask anything in plain English inside your IDE's AI assistant</p>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box">
+      <div class="fb-num">2</div>
+      <div class="fb-icon">🔌</div>
+      <h5>IDE calls AgentOS</h5>
+      <p>Via MCP — a protocol that connects AI assistants to external tools</p>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box">
+      <div class="fb-num">3</div>
+      <div class="fb-icon">⚡</div>
+      <h5>AgentOS runs</h5>
+      <p>Plans steps, selects skills, calls APIs, generates files</p>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-box">
+      <div class="fb-num">4</div>
+      <div class="fb-icon">✅</div>
+      <h5>Result appears</h5>
+      <p>Files created in your project, or results returned in chat</p>
+    </div>
+  </div>
+
+  <div class="callout callout-blue">
+    <span class="c-icon">💡</span>
+    <div class="c-body">
+      <strong>What is MCP?</strong>
+      MCP (Model Context Protocol) is an open standard that lets AI coding assistants
+      like GitHub Copilot, Cursor, Windsurf, and Claude talk to external servers.
+      AgentOS acts as an MCP server. You configure your IDE to connect to it once,
+      and every AgentOS capability appears as a native tool in your chat.
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ══════════════════════════════════════════════════════════
+  CHAPTER 2 — CONNECT YOUR IDE
+══════════════════════════════════════════════════════════ -->
+<section class="chapter" id="connect">
+  <div class="chapter-label"><div class="step-dot">2</div> Connect Your IDE</div>
+  <h2>One config file. Every IDE. Done.</h2>
+  <p class="lead">
+    Pick your IDE below. You'll create one small JSON config file
+    pointing to your organization's AgentOS server. After that, restart your IDE
+    and all platform tools will be available in AI chat.
+  </p>
+
+  <div class="callout callout-green">
+    <span class="c-icon">🔑</span>
+    <div class="c-body">
+      <strong>Get your server URL first</strong>
+      Ask your platform admin for the AgentOS server address. It will look like
+      <code>https://agentos.yourcompany.com</code> or <code>http://10.0.0.50:8000</code>.
+      Replace <code>YOUR_SERVER</code> in all examples below with this address.
+    </div>
+  </div>
+
+  <!-- IDE TABS -->
+  <div class="ide-tabs" id="ideTabs">
+    <div class="ide-tab active" onclick="switchIDE(this,'vscode')">
+      <span class="ide-dot"></span> VS Code
+    </div>
+    <div class="ide-tab" onclick="switchIDE(this,'cursor')">
+      <span class="ide-dot"></span> Cursor
+    </div>
+    <div class="ide-tab" onclick="switchIDE(this,'windsurf')">
+      <span class="ide-dot"></span> Windsurf
+    </div>
+    <div class="ide-tab" onclick="switchIDE(this,'claude-code')">
+      <span class="ide-dot"></span> Claude Code
+    </div>
+    <div class="ide-tab" onclick="switchIDE(this,'codex')">
+      <span class="ide-dot"></span> Codex CLI
+    </div>
+  </div>
+
+  <!-- VS CODE -->
+  <div class="ide-panel active" id="panel-vscode">
+    <h4>VS Code — GitHub Copilot Agent Mode</h4>
+    <p>Create this file at the root of your project (or in your user settings for global use):</p>
+    <div class="file-path">📁 .vscode/mcp.json</div>
+    <div class="code-block">
+      <div class="code-header">
+        <div class="lang"><div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div> .vscode/mcp.json</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre>{
+  <span class="ky">"servers"</span>: {
+    <span class="ky">"agentos"</span>: {
+      <span class="ky">"type"</span>: <span class="st">"sse"</span>,
+      <span class="ky">"url"</span>:  <span class="vl">"https://YOUR_SERVER/mcp/sse"</span>
+    }
+  }
+}</pre>
+    </div>
+    <p>Then in VS Code:</p>
+    <div class="steps">
+      <div class="step-item">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <h4>Open the Copilot Chat panel</h4>
+          <p>Press <code>Ctrl+Shift+I</code> (Windows/Linux) or <code>Cmd+Shift+I</code> (Mac)</p>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <h4>Switch to Agent mode</h4>
+          <p>Click the mode dropdown at the top of the chat and select <strong>Agent</strong></p>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <h4>Verify AgentOS appears</h4>
+          <p>Click the 🔧 tools icon — you should see <strong>agentos</strong> in the MCP servers list with all tools listed under it</p>
+        </div>
+      </div>
+    </div>
+    <div class="tip">✅ You're connected. Try: <em>"@agentos what skills are available?"</em></div>
+  </div>
+
+  <!-- CURSOR -->
+  <div class="ide-panel" id="panel-cursor">
+    <h4>Cursor — AI Panel</h4>
+    <p>Create this file at your project root <strong>or</strong> in your global Cursor config:</p>
+    <div class="file-path">📁 .cursor/mcp.json</div>
+    <div class="code-block">
+      <div class="code-header">
+        <div class="lang"><div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div> .cursor/mcp.json</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre>{
+  <span class="ky">"mcpServers"</span>: {
+    <span class="ky">"agentos"</span>: {
+      <span class="ky">"type"</span>: <span class="st">"sse"</span>,
+      <span class="ky">"url"</span>:  <span class="vl">"https://YOUR_SERVER/mcp/sse"</span>
+    }
+  }
+}</pre>
+    </div>
+    <div class="steps">
+      <div class="step-item">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <h4>Open Cursor Settings → MCP</h4>
+          <p>Go to <strong>Settings → Features → MCP</strong> and confirm AgentOS is listed as enabled</p>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <h4>Open the Composer (Ctrl+I)</h4>
+          <p>Switch to <strong>Agent</strong> mode. You'll see a tools icon showing AgentOS tools.</p>
+        </div>
+      </div>
+    </div>
+    <div class="tip">✅ Try: <em>"use agentos to list available skill packs"</em></div>
+  </div>
+
+  <!-- WINDSURF -->
+  <div class="ide-panel" id="panel-windsurf">
+    <h4>Windsurf — Cascade AI</h4>
+    <div class="file-path">📁 .windsurf/mcp.json</div>
+    <div class="code-block">
+      <div class="code-header">
+        <div class="lang"><div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div> .windsurf/mcp.json</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre>{
+  <span class="ky">"mcpServers"</span>: {
+    <span class="ky">"agentos"</span>: {
+      <span class="ky">"type"</span>: <span class="st">"sse"</span>,
+      <span class="ky">"url"</span>:  <span class="vl">"https://YOUR_SERVER/mcp/sse"</span>
+    }
+  }
+}</pre>
+    </div>
+    <div class="steps">
+      <div class="step-item">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <h4>Open Cascade panel</h4>
+          <p>Press <code>Ctrl+L</code> to open the Cascade chat panel</p>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <h4>Check MCP tools</h4>
+          <p>Click the plug icon (🔌) in the Cascade toolbar — AgentOS tools should be listed</p>
+        </div>
+      </div>
+    </div>
+    <div class="tip">✅ Try: <em>"show me what agentos can do"</em></div>
+  </div>
+
+  <!-- CLAUDE CODE -->
+  <div class="ide-panel" id="panel-claude-code">
+    <h4>Claude Code (CLI / Desktop)</h4>
+    <p>Claude Desktop needs its config file updated. Your admin can send you the pre-filled snippet, or generate it yourself:</p>
+    <div class="code-block">
+      <div class="code-header">
+        <div class="lang"><div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div> Terminal</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre><span class="cm"># Download your pre-filled config snippet</span>
+curl <span class="vl">https://YOUR_SERVER/api/v1/mcp/config</span>
+
+<span class="cm"># macOS — paste the "claude_desktop" block into:</span>
+<span class="cm"># ~/Library/Application Support/Claude/claude_desktop_config.json</span>
+
+<span class="cm"># Windows — paste into:</span>
+<span class="cm"># %APPDATA%\Claude\claude_desktop_config.json</span></pre>
+    </div>
+    <p>The config file will look like this:</p>
+    <div class="code-block">
+      <div class="code-header">
+        <div class="lang"><div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div> claude_desktop_config.json</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre>{
+  <span class="ky">"mcpServers"</span>: {
+    <span class="ky">"agentos"</span>: {
+      <span class="ky">"type"</span>: <span class="st">"sse"</span>,
+      <span class="ky">"url"</span>:  <span class="vl">"https://YOUR_SERVER/mcp/sse"</span>
+    }
+  }
+}</pre>
+    </div>
+    <p>Restart Claude Desktop after saving. AgentOS tools will appear in the tools list (🔧 icon).</p>
+    <div class="tip">✅ Try: <em>"list all available skills from agentos"</em></div>
+  </div>
+
+  <!-- CODEX -->
+  <div class="ide-panel" id="panel-codex">
+    <h4>OpenAI Codex CLI</h4>
+    <p>Add the AgentOS MCP server to your Codex config:</p>
+    <div class="file-path">📁 ~/.codex/config.json</div>
+    <div class="code-block">
+      <div class="code-header">
+        <div class="lang"><div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div> ~/.codex/config.json</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre>{
+  <span class="ky">"mcpServers"</span>: {
+    <span class="ky">"agentos"</span>: {
+      <span class="ky">"type"</span>: <span class="st">"sse"</span>,
+      <span class="ky">"url"</span>:  <span class="vl">"https://YOUR_SERVER/mcp/sse"</span>
+    }
+  }
+}</pre>
+    </div>
+    <p>Then use AgentOS tools from the Codex CLI normally.</p>
+    <div class="tip">✅ Alternatively, install skill packs as <code>.codex/*.md</code> files using the ZIP method below.</div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ══════════════════════════════════════════════════════════
+  CHAPTER 3 — FIRST CHAT
+══════════════════════════════════════════════════════════ -->
+<section class="chapter" id="first-chat">
+  <div class="chapter-label"><div class="step-dot">3</div> Your First AI Chat</div>
+  <h2>Just ask. The platform figures out the rest.</h2>
+  <p class="lead">
+    You don't need to know skill names, tool names, or API details.
+    Describe what you want in plain English. AgentOS detects the right
+    skill and — if it needs more information — asks you for it.
+  </p>
+
+  <!-- DEMO CHAT 1 -->
+  <div class="chat-demo">
+    <div class="chat-demo-bar">
+      <div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div>
+      <span>Copilot Chat — Agent Mode &nbsp;·&nbsp; AgentOS connected</span>
+    </div>
+    <div class="chat-demo-body">
+      <div class="chat-msg">
+        <span class="role role-user">You</span>
+        <div class="bubble bubble-user">I want to create a new microservice for order management</div>
+      </div>
+      <div class="chat-msg">
+        <span class="role role-agentos">AgentOS</span>
+        <div class="bubble bubble-bot">
+          I matched your request to the <strong>service scaffolding skill</strong>. I need a few details:<br><br>
+          1. <strong>Service name</strong> — e.g. <em>OrderService</em><br>
+          2. <strong>Namespace</strong> — e.g. <em>YourOrg.Orders</em><br>
+          3. <strong>Domain entities</strong> — e.g. <em>Order, OrderItem, Customer</em><br>
+          4. <strong>Database</strong> — postgres / sqlserver / sqlite<br><br>
+          Please provide these and I'll generate the full project.
+        </div>
+      </div>
+      <div class="chat-msg">
+        <span class="role role-user">You</span>
+        <div class="bubble bubble-user">OrderService, MyCompany.Orders, Order and OrderItem, postgres</div>
+      </div>
+      <div class="chat-msg">
+        <span class="role role-agentos">AgentOS</span>
+        <div class="bubble bubble-bot">
+          ✅ <strong>Generating OrderService…</strong><br><br>
+          Creating 65 files: Domain entities, CQRS handlers, EF Core repositories,
+          REST controllers, JWT auth, xUnit tests, Dockerfile, GitLab CI pipeline…<br><br>
+          <strong>Download your project:</strong><br>
+          📦 <a style="color:var(--accent)">OrderService.zip</a> — extract to your projects folder and run <code>dotnet run</code>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout callout-purple">
+    <span class="c-icon">🤖</span>
+    <div class="c-body">
+      <strong>The platform always asks before assuming</strong>
+      If you leave out a required detail, AgentOS asks a follow-up question rather than
+      guessing. This is the <em>Clarification Flow</em> — it prevents failed runs and ensures
+      generated code exactly matches your intent.
+    </div>
+  </div>
+
+  <h3 style="margin:28px 0 12px;font-size:17px;font-weight:700">More things you can say</h3>
+  <div class="tbl-wrap">
+    <table>
+      <tr><th>What you type</th><th>What happens</th></tr>
+      <tr><td>"What skills are available?"</td><td>Lists all platform skills your team has access to</td></tr>
+      <tr><td>"Show me available skill packs"</td><td>Lists all installable skill packs with descriptions</td></tr>
+      <tr><td>"Install the DevOps skill pack"</td><td>Creates skill definition files in your IDE project</td></tr>
+      <tr><td>"Generate a Helm chart for my API"</td><td>Produces chart files — downloads as ZIP or writes to workspace</td></tr>
+      <tr><td>"Create a GitLab CI pipeline for a Node.js app"</td><td>Generates a production-ready <code>.gitlab-ci.yml</code></td></tr>
+      <tr><td>"Generate E2E tests for the login page"</td><td>Creates a Playwright test project</td></tr>
+      <tr><td>"List open pull requests on my repo"</td><td>Calls GitHub via the configured connector</td></tr>
+      <tr><td>"Create a Jira story for the auth feature"</td><td>Creates the ticket in your Jira project</td></tr>
+      <tr><td>"Search for how we handle errors in the codebase"</td><td>Code search across your GitHub repositories</td></tr>
+    </table>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ══════════════════════════════════════════════════════════
+  CHAPTER 4 — SKILL PACKS
+══════════════════════════════════════════════════════════ -->
+<section class="chapter" id="skill-packs">
+  <div class="chapter-label"><div class="step-dot">4</div> Skill Packs</div>
+  <h2>Install platform skills into<br>your project — for any IDE.</h2>
+  <p class="lead">
+    A <strong>Skill Pack</strong> is a bundle of related capabilities from AgentOS.
+    When you install one, the platform creates small instruction files in your project —
+    one per IDE that you use. Your IDE's AI assistant reads those files and instantly
+    knows how to call each skill, what parameters it needs, and when to use it.
+    <br><br>
+    <strong>Nothing is installed on your machine</strong> — only text files are created in your project folder.
+  </p>
+
+  <!-- WHAT GETS CREATED DIAGRAM -->
+  <h3 style="font-size:16px;font-weight:700;margin:24px 0 12px">What gets created in your project</h3>
+  <div class="file-tree">
+    <span class="ft-dir">your-project/</span><br>
+    <span class="ft-indent ft-dir">.github/</span><br>
+    <span class="ft-indent2 ft-dir">skills/</span><br>
+    <span class="ft-indent2">&nbsp;&nbsp;<span class="ft-new">my-skill/SKILL.md</span>  <span class="ft-comment">← VS Code / Copilot reads this</span></span><br>
+    <span class="ft-indent2">&nbsp;&nbsp;<span class="ft-new">another-skill/SKILL.md</span></span><br>
+    <span class="ft-indent2 ft-dir">instructions/</span><br>
+    <span class="ft-indent2">&nbsp;&nbsp;<span class="ft-new">agentos.instructions.md</span>  <span class="ft-comment">← all IDEs read this</span></span><br>
+    <span class="ft-indent ft-dir">.cursor/</span><br>
+    <span class="ft-indent2"><span class="ft-new">my-skill.mdc</span>  <span class="ft-comment">← Cursor reads this</span></span><br>
+    <span class="ft-indent ft-dir">.windsurf/</span><br>
+    <span class="ft-indent2"><span class="ft-new">my-skill.md</span>  <span class="ft-comment">← Windsurf reads this</span></span><br>
+    <span class="ft-indent ft-dir">.codex/</span><br>
+    <span class="ft-indent2"><span class="ft-new">my-skill.md</span>  <span class="ft-comment">← OpenAI Codex reads this</span></span><br>
+    <span class="ft-indent ft-dir">.claude/</span><br>
+    <span class="ft-indent2"><span class="ft-dir">skills/my-skill/</span><span class="ft-new">SKILL.md</span>  <span class="ft-comment">← Claude reads this</span></span><br>
+    <span class="ft-indent"><span class="ft-new">AGENTS.md</span>  <span class="ft-comment">← skill index for all agents</span></span>
+  </div>
+
+  <div class="callout callout-blue">
+    <span class="c-icon">📌</span>
+    <div class="c-body">
+      <strong>One install — all IDEs at once</strong>
+      Installing a skill pack creates files for VS Code, Cursor, Windsurf, Codex, and Claude
+      in one go. If you only use one IDE, the extra folders don't interfere with anything.
+    </div>
+  </div>
+
+  <!-- INSTALL METHODS -->
+  <h3 style="font-size:16px;font-weight:700;margin:28px 0 16px">3 ways to install a skill pack</h3>
+
+  <div class="method-grid">
+    <div class="method-card mc-blue" id="method-mcp">
+      <div class="mc-badge">Recommended</div>
+      <h4>🤖 Via IDE Chat (MCP)</h4>
+      <p>Ask your AI assistant to install it. The platform sends the files and your IDE writes them directly into your project.</p>
+      <div class="mc-use">Best for: <span>VS Code, Cursor, Windsurf</span></div>
+    </div>
+    <div class="method-card mc-green" id="method-zip">
+      <div class="mc-badge">Universal</div>
+      <h4>📦 Download ZIP</h4>
+      <p>Download a ZIP file from the server and extract it to your project root. Works with any IDE, no MCP needed.</p>
+      <div class="mc-use">Best for: <span>any IDE, CI/CD, offline</span></div>
+    </div>
+    <div class="method-card mc-purple" id="method-manifest">
+      <div class="mc-badge">Advanced</div>
+      <h4>📋 JSON Manifest</h4>
+      <p>Fetch the file list as JSON and create files programmatically. Use in scripts, pipelines, or custom tooling.</p>
+      <div class="mc-use">Best for: <span>automation, CI/CD scripts</span></div>
+    </div>
+  </div>
+
+  <!-- METHOD 1: MCP -->
+  <div style="margin-top:36px">
+    <h3 style="font-size:16px;font-weight:700;color:var(--accent);margin-bottom:16px">Method 1 — Install via IDE Chat</h3>
+    <p style="color:var(--muted);font-size:14px;margin-bottom:16px">Open your AI chat (Copilot, Cursor, Windsurf) and type any of these:</p>
+
+    <div class="chat-demo">
+      <div class="chat-demo-bar">
+        <div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div>
+        <span>Your IDE — AI Chat</span>
+      </div>
+      <div class="chat-demo-body">
+        <div class="chat-msg">
+          <span class="role role-user">You</span>
+          <div class="bubble bubble-user">Install the DevOps skill pack into this project</div>
+        </div>
+        <div class="chat-msg">
+          <span class="role role-agentos">AgentOS</span>
+          <div class="bubble bubble-bot">
+            Installing <strong>DevOps Full Toolkit</strong> skill pack…<br><br>
+            Creating <strong>57 files</strong> across 5 IDE directories:<br>
+            &nbsp;• <code>.github/skills/</code> — 11 SKILL.md files (VS Code)<br>
+            &nbsp;• <code>.cursor/rules/</code> — 11 .mdc files (Cursor)<br>
+            &nbsp;• <code>.windsurf/rules/</code> — 11 .md files (Windsurf)<br>
+            &nbsp;• <code>.codex/</code> — 11 .md files (Codex)<br>
+            &nbsp;• <code>.claude/skills/</code> — 11 SKILL.md files (Claude)<br>
+            &nbsp;• <code>.github/instructions/agentos.instructions.md</code><br>
+            &nbsp;• <code>AGENTS.md</code><br><br>
+            ✅ Done! Your IDE now knows about all DevOps skills. Try asking about pipelines, Helm charts, or Kubernetes.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout callout-orange">
+      <span class="c-icon">⚠️</span>
+      <div class="c-body">
+        <strong>VS Code: Agent mode required</strong>
+        The IDE can only write files when Copilot is in <strong>Agent mode</strong> (not Ask or Edit mode).
+        Make sure you've switched to Agent mode before asking to install a skill pack.
+      </div>
+    </div>
+  </div>
+
+  <!-- METHOD 2: ZIP -->
+  <div style="margin-top:40px">
+    <h3 style="font-size:16px;font-weight:700;color:var(--green);margin-bottom:16px">Method 2 — Download ZIP (works for all IDEs)</h3>
+    <p style="color:var(--muted);font-size:14px;margin-bottom:16px">
+      This method works even if your IDE doesn't have MCP set up yet. Download the ZIP, extract it to your project, and all IDE files are installed.
+    </p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <div class="lang"><div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div> Terminal</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre><span class="cm"># Step 1: Download the skill pack ZIP</span>
+curl -o skill-pack.zip \
+  <span class="vl">https://YOUR_SERVER/api/v1/store/skill-packs/PACK_NAME/download</span>
+
+<span class="cm"># Step 2: Extract to your project root</span>
+unzip skill-pack.zip -d ./my-project/
+
+<span class="cm"># Done — open your project in any IDE and the skills are active</span></pre>
+    </div>
+
+    <p style="color:var(--muted);font-size:13.5px;margin-top:12px">Or open the URL directly in your browser to download:</p>
+    <div class="code-block">
+      <div class="code-header">
+        <div class="lang"><div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div> Browser URL</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre>https://YOUR_SERVER/api/v1/store/skill-packs/<span class="op">devops-full</span>/download</pre>
+    </div>
+
+    <h3 style="font-size:15px;font-weight:700;margin:28px 0 14px">Available Skill Packs</h3>
+    <p style="color:var(--muted);font-size:13.5px;margin-bottom:16px">Replace <code>PACK_NAME</code> in the URL with the pack ID below:</p>
+    <div class="pack-grid">
+      <div class="pack-card">
+        <div class="pk-icon">🏗️</div>
+        <h5>.NET CQRS</h5>
+        <p>Full service scaffolding — Clean Architecture, CQRS, EF Core, JWT</p>
+        <div class="pk-id">dotnet-cqrs</div>
+      </div>
+      <div class="pack-card">
+        <div class="pk-icon">🐙</div>
+        <h5>GitHub</h5>
+        <p>PRs, issues, branches, code search, review comments</p>
+        <div class="pk-id">github</div>
+      </div>
+      <div class="pack-card">
+        <div class="pk-icon">🦊</div>
+        <h5>GitLab CI/CD</h5>
+        <p>Pipelines, merge requests, variables, triggers</p>
+        <div class="pk-id">gitlab-ci</div>
+      </div>
+      <div class="pack-card">
+        <div class="pk-icon">🔐</div>
+        <h5>Keycloak IAM</h5>
+        <p>Realms, clients, roles, OAuth2/OIDC configuration</p>
+        <div class="pk-id">keycloak</div>
+      </div>
+      <div class="pack-card">
+        <div class="pk-icon">⛵</div>
+        <h5>Helm & K8s</h5>
+        <p>Helm charts, HPA, Kong ingress manifests</p>
+        <div class="pk-id">helm-k8s</div>
+      </div>
+      <div class="pack-card">
+        <div class="pk-icon">🎭</div>
+        <h5>Playwright</h5>
+        <p>E2E tests, page objects, API contract tests, k6 load tests</p>
+        <div class="pk-id">playwright</div>
+      </div>
+      <div class="pack-card">
+        <div class="pk-icon">🎫</div>
+        <h5>Jira</h5>
+        <p>Epics, stories, tickets, transitions, comments</p>
+        <div class="pk-id">jira</div>
+      </div>
+      <div class="pack-card">
+        <div class="pk-icon">🚀</div>
+        <h5>DevOps Full</h5>
+        <p>All DevOps skills combined — GitHub, GitLab, Helm, Keycloak, Playwright</p>
+        <div class="pk-id">devops-full</div>
+      </div>
+    </div>
+
+    <p style="margin-top:8px;font-size:13px;color:var(--muted)">
+      Don't see what you need? Ask your admin — new skill packs can be created from any group of platform skills.
+    </p>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ══════════════════════════════════════════════════════════
+  CHAPTER 5 — CODE GENERATION
+══════════════════════════════════════════════════════════ -->
+<section class="chapter" id="generate">
+  <div class="chapter-label"><div class="step-dot">5</div> Generate Code</div>
+  <h2>Get production-ready code<br>delivered to your machine.</h2>
+  <p class="lead">
+    AgentOS generates complete, runnable code projects in-memory on the server —
+    then delivers them to you. Because the server is remote, files are <em>never</em>
+    written to the server's disk. They come to your machine via ZIP download or
+    directly into your open IDE workspace.
+  </p>
+
+  <div class="callout callout-green">
+    <span class="c-icon">🔒</span>
+    <div class="c-body">
+      <strong>Always remote-safe</strong>
+      No matter where AgentOS is hosted, generated files always land on <em>your</em>
+      machine — either through your IDE writing them, or through a ZIP you download.
+      The server never writes to your local disk.
+    </div>
+  </div>
+
+  <h3 style="font-size:16px;font-weight:700;margin:28px 0 16px">How to generate code</h3>
+
+  <!-- TAB: MCP vs ZIP -->
+  <div class="ide-tabs" id="genTabs">
+    <div class="ide-tab active" onclick="switchIDE(this,'gen-mcp','genTabs')">🤖 Via IDE Chat (MCP)</div>
+    <div class="ide-tab" onclick="switchIDE(this,'gen-zip','genTabs')">📦 Download as ZIP</div>
+    <div class="ide-tab" onclick="switchIDE(this,'gen-preview','genTabs')">👁️ Preview Files First</div>
+  </div>
+
+  <div class="ide-panel active" id="panel-gen-mcp">
+    <h4>Generate via IDE Chat — files appear in your workspace automatically</h4>
+    <p>When you ask your AI assistant to generate code, AgentOS creates the files and the IDE writes them directly into your open workspace. No download needed.</p>
+    <div class="chat-demo" style="margin-top:16px">
+      <div class="chat-demo-bar">
+        <div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div>
+        <span>VS Code — Copilot Agent Mode</span>
+      </div>
+      <div class="chat-demo-body">
+        <div class="chat-msg">
+          <span class="role role-user">You</span>
+          <div class="bubble bubble-user">Generate a Helm chart for my payment service</div>
+        </div>
+        <div class="chat-msg">
+          <span class="role role-agentos">AgentOS</span>
+          <div class="bubble bubble-bot">
+            I need a couple of details:<br>
+            1. <strong>Chart name</strong> — e.g. <em>payment-service</em><br>
+            2. <strong>Kubernetes namespace</strong> — e.g. <em>production</em>
+          </div>
+        </div>
+        <div class="chat-msg">
+          <span class="role role-user">You</span>
+          <div class="bubble bubble-user">payment-service, namespace is payments-prod</div>
+        </div>
+        <div class="chat-msg">
+          <span class="role role-agentos">AgentOS</span>
+          <div class="bubble bubble-bot">
+            ✅ Creating <strong>12 files</strong> in your workspace:<br><br>
+            <code>helm/payment-service/Chart.yaml</code><br>
+            <code>helm/payment-service/values.yaml</code><br>
+            <code>helm/payment-service/templates/deployment.yaml</code><br>
+            <code>helm/payment-service/templates/service.yaml</code><br>
+            <code>helm/payment-service/templates/hpa.yaml</code><br>
+            <em style="color:var(--muted)">…and 7 more files</em><br><br>
+            All files have been created. Run <code>helm lint helm/payment-service</code> to validate.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ide-panel" id="panel-gen-zip">
+    <h4>Download as ZIP — works from browser, terminal, or any IDE</h4>
+    <p>Use the REST API to trigger generation and download the result as a ZIP archive. Extract it anywhere on your machine.</p>
+    <div class="code-block">
+      <div class="code-header">
+        <div class="lang"><div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div> Terminal — curl</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre><span class="cm"># Generate and download as ZIP</span>
+curl -X POST <span class="vl">https://YOUR_SERVER/api/v1/generate/download</span> \
+  -H <span class="st">"Content-Type: application/json"</span> \
+  -d <span class="st">'{
+    "skill_name": "SKILL_NAME_HERE",
+    "params": {
+      "param1": "value1",
+      "param2": "value2"
+    }
+  }'</span> \
+  -o my-project.zip
+
+<span class="cm"># Extract to your projects folder</span>
+unzip my-project.zip -d ./my-project/
+cd my-project</pre>
+    </div>
+    <div class="callout callout-blue" style="margin-top:12px">
+      <span class="c-icon">💡</span>
+      <div class="c-body">
+        <strong>Not sure what skill name or params to use?</strong>
+        Check the list of generative skills:
+        <code>GET https://YOUR_SERVER/api/v1/generate/skills</code>
+        — returns every generative skill with its exact parameter names.
+      </div>
+    </div>
+  </div>
+
+  <div class="ide-panel" id="panel-gen-preview">
+    <h4>Preview files before creating them</h4>
+    <p>Use the preview endpoint to see exactly what would be generated — as a JSON file tree — before committing.</p>
+    <div class="code-block">
+      <div class="code-header">
+        <div class="lang"><div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div> Terminal</div>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+      <pre><span class="cm"># Preview — nothing is written anywhere</span>
+curl -X POST <span class="vl">https://YOUR_SERVER/api/v1/generate/preview</span> \
+  -H <span class="st">"Content-Type: application/json"</span> \
+  -d <span class="st">'{
+    "skill_name": "SKILL_NAME_HERE",
+    "params": { "param1": "value1" }
+  }'</span>
+
+<span class="cm"># Response:</span>
+<span class="cm"># {</span>
+<span class="cm">#   "file_count": 12,</span>
+<span class="cm">#   "files": [</span>
+<span class="cm">#     {"path": "Chart.yaml", "content": "..."},</span>
+<span class="cm">#     {"path": "values.yaml", "content": "..."}</span>
+<span class="cm">#   ]</span>
+<span class="cm"># }</span></pre>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ══════════════════════════════════════════════════════════
+  CHAPTER 6 — RUN AN AGENT
+══════════════════════════════════════════════════════════ -->
+<section class="chapter" id="run-agent">
+  <div class="chapter-label"><div class="step-dot">6</div> Run an Agent</div>
+  <h2>For tasks that need multiple steps.</h2>
+  <p class="lead">
+    Some tasks aren't a single skill — they're a workflow. Agents plan and execute
+    multi-step tasks automatically. You describe the goal; the platform figures out
+    how to break it down and which skills to use.
+  </p>
+
+  <div class="tbl-wrap">
+    <table>
+      <tr><th>Agent type</th><th>How it works</th><th>Example</th></tr>
+      <tr>
+        <td><span class="badge badge-blue">Autonomous</span></td>
+        <td>Works independently through a multi-step plan, no prompting needed</td>
+        <td>Generate a full microservice project end-to-end</td>
+      </tr>
+      <tr>
+        <td><span class="badge badge-green">Pipeline</span></td>
+        <td>Runs a fixed sequence of steps in order</td>
+        <td>Fetch PR → analyze → post review comment</td>
+      </tr>
+      <tr>
+        <td><span class="badge badge-purple">Assistant</span></td>
+        <td>Interactive — asks follow-up questions as needed</td>
+        <td>Explain what this code does, then refactor it</td>
+      </tr>
+    </table>
+  </div>
+
+  <h3 style="font-size:16px;font-weight:700;margin:28px 0 14px">Run via the API</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <div class="lang"><div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div> Terminal</div>
+      <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+    </div>
+    <pre><span class="cm"># Simple run</span>
+curl -X POST <span class="vl">https://YOUR_SERVER/api/v1/run</span> \
+  -H <span class="st">"Content-Type: application/json"</span> \
+  -d <span class="st">'{"goal": "Review the latest PR in my repo and summarise the findings"}'</span>
+
+<span class="cm"># Real-time streaming (see progress as it happens)</span>
+curl -N -X POST <span class="vl">https://YOUR_SERVER/api/v1/run/stream</span> \
+  -H <span class="st">"Content-Type: application/json"</span> \
+  -d <span class="st">'{"goal": "Review the latest PR in my repo and summarise the findings"}'</span></pre>
+  </div>
+
+  <h3 style="font-size:16px;font-weight:700;margin:28px 0 14px">Run via IDE</h3>
+  <div class="chat-demo">
+    <div class="chat-demo-bar">
+      <div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div>
+      <span>IDE Chat — Agent Mode</span>
+    </div>
+    <div class="chat-demo-body">
+      <div class="chat-msg">
+        <span class="role role-user">You</span>
+        <div class="bubble bubble-user">Review the latest open PR on the orders repo and post a review comment</div>
+      </div>
+      <div class="chat-msg">
+        <span class="role role-agentos">AgentOS</span>
+        <div class="bubble bubble-bot">
+          Running PR Review pipeline…<br><br>
+          <strong>Step 1/3</strong> — Fetching PR #87: "Add order validation"… ✅<br>
+          <strong>Step 2/3</strong> — Analyzing diff (2,340 lines)… ✅<br>
+          <strong>Step 3/3</strong> — Quality score: <strong>8.2/10</strong> — posting review…<br><br>
+          ✅ Review posted to GitHub PR #87.<br>
+          Highlights: Clean code, good test coverage. Suggested adding input validation to the controller.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ══════════════════════════════════════════════════════════
+  CHAPTER 7 — FILE LAYOUT
+══════════════════════════════════════════════════════════ -->
+<section class="chapter" id="ide-file-layout">
+  <div class="chapter-label"><div class="step-dot">7</div> What Files Are Created</div>
+  <h2>Understand what goes where.</h2>
+  <p class="lead">
+    When you install a skill pack, files are created in IDE-specific directories.
+    Each IDE reads from its own directory, so the files don't conflict with each other.
+    Here's a complete breakdown:
+  </p>
+
+  <div class="tbl-wrap">
+    <table>
+      <tr><th>IDE</th><th>Directory</th><th>File type</th><th>What it does</th></tr>
+      <tr>
+        <td><strong>VS Code</strong><br><span class="badge badge-blue">Copilot</span></td>
+        <td><code>.github/skills/&lt;name&gt;/</code></td>
+        <td><code>SKILL.md</code></td>
+        <td>Copilot Agent loads this on-demand when the skill is relevant</td>
+      </tr>
+      <tr>
+        <td><strong>All IDEs</strong></td>
+        <td><code>.github/instructions/</code></td>
+        <td><code>agentos.instructions.md</code></td>
+        <td>Universal instructions — tells all AI assistants about the platform</td>
+      </tr>
+      <tr>
+        <td><strong>Cursor</strong></td>
+        <td><code>.cursor/rules/</code></td>
+        <td><code>&lt;name&gt;.mdc</code></td>
+        <td>Cursor automatically applies matching rules in AI responses</td>
+      </tr>
+      <tr>
+        <td><strong>Windsurf</strong></td>
+        <td><code>.windsurf/rules/</code></td>
+        <td><code>&lt;name&gt;.md</code></td>
+        <td>Cascade AI reads rules from this directory</td>
+      </tr>
+      <tr>
+        <td><strong>Codex</strong></td>
+        <td><code>.codex/</code></td>
+        <td><code>&lt;name&gt;.md</code></td>
+        <td>OpenAI Codex CLI reads project context from here</td>
+      </tr>
+      <tr>
+        <td><strong>Claude Code</strong></td>
+        <td><code>.claude/skills/&lt;name&gt;/</code></td>
+        <td><code>SKILL.md</code></td>
+        <td>Claude reads per-skill instructions from this directory</td>
+      </tr>
+      <tr>
+        <td><strong>All agents</strong></td>
+        <td><code>.</code> (root)</td>
+        <td><code>AGENTS.md</code></td>
+        <td>Master index of all installed skills — any agent can reference it</td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="callout callout-green">
+    <span class="c-icon">✅</span>
+    <div class="c-body">
+      <strong>Safe to commit to git</strong>
+      All these files are plain text. It's recommended to commit them to your repository
+      so every team member automatically gets the skill definitions when they clone the project.
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ══════════════════════════════════════════════════════════
+  CHAPTER 8 — TROUBLESHOOTING
+══════════════════════════════════════════════════════════ -->
+<section class="chapter" id="troubleshoot">
+  <div class="chapter-label"><div class="step-dot">8</div> Troubleshooting</div>
+  <h2>Something not working?</h2>
+  <p class="lead">Most issues are one of these — here's how to fix them quickly.</p>
+
+  <div style="margin:24px 0">
+    <div class="accordion-item" style="border:1px solid var(--border);border-radius:var(--r-sm);margin-bottom:8px;overflow:hidden">
+      <div class="acc-head" onclick="toggleAcc(this)" style="padding:16px 20px;background:var(--surface2);cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:14px">
+        <span>❌ AgentOS doesn't appear in my IDE tools list</span>
+        <span class="acc-arrow" style="color:var(--muted);transition:transform .2s">▶</span>
+      </div>
+      <div class="acc-body" style="display:none;padding:16px 20px;font-size:13.5px;color:var(--muted)">
+        <ul style="margin-left:20px;margin-top:8px">
+          <li>Check you saved the config file to the right path and the JSON is valid (no trailing commas)</li>
+          <li>Make sure the server URL ends with <code>/mcp/sse</code> — not just the base URL</li>
+          <li>Reload or restart your IDE</li>
+          <li>Test the URL in a browser: <code>https://YOUR_SERVER/health</code> should return <code>{"status":"ok"}</code></li>
+          <li>In VS Code, make sure you are in <strong>Agent mode</strong>, not Ask or Edit mode</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="accordion-item" style="border:1px solid var(--border);border-radius:var(--r-sm);margin-bottom:8px;overflow:hidden">
+      <div class="acc-head" onclick="toggleAcc(this)" style="padding:16px 20px;background:var(--surface2);cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:14px">
+        <span>❌ I asked to install a skill pack but no files were created</span>
+        <span class="acc-arrow" style="color:var(--muted);transition:transform .2s">▶</span>
+      </div>
+      <div class="acc-body" style="display:none;padding:16px 20px;font-size:13.5px;color:var(--muted)">
+        <ul style="margin-left:20px;margin-top:8px">
+          <li>VS Code Copilot can only write files in <strong>Agent mode</strong> — not Ask or Edit mode</li>
+          <li>The IDE may have asked for permission to create files — check if there was a confirmation prompt</li>
+          <li>Use the <strong>ZIP method instead</strong> as a reliable fallback: download and extract manually</li>
+          <li>Check the chat output — AgentOS should have listed the files it was trying to create</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="accordion-item" style="border:1px solid var(--border);border-radius:var(--r-sm);margin-bottom:8px;overflow:hidden">
+      <div class="acc-head" onclick="toggleAcc(this)" style="padding:16px 20px;background:var(--surface2);cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:14px">
+        <span>❌ Code generation gave me an error</span>
+        <span class="acc-arrow" style="color:var(--muted);transition:transform .2s">▶</span>
+      </div>
+      <div class="acc-body" style="display:none;padding:16px 20px;font-size:13.5px;color:var(--muted)">
+        <ul style="margin-left:20px;margin-top:8px">
+          <li>Try the preview endpoint first to see if the skill runs correctly: <code>POST /api/v1/generate/preview</code></li>
+          <li>Use the ZIP download method as an alternative to IDE-based generation</li>
+          <li>Some skills require a connector to be configured (e.g. GitHub token). Ask your admin to verify connectors are set up</li>
+          <li>Check the required parameters — use <code>GET /api/v1/generate/skills</code> to see what each skill needs</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="accordion-item" style="border:1px solid var(--border);border-radius:var(--r-sm);margin-bottom:8px;overflow:hidden">
+      <div class="acc-head" onclick="toggleAcc(this)" style="padding:16px 20px;background:var(--surface2);cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:14px">
+        <span>❌ GitHub / Jira / Slack skills return "connector not configured"</span>
+        <span class="acc-arrow" style="color:var(--muted);transition:transform .2s">▶</span>
+      </div>
+      <div class="acc-body" style="display:none;padding:16px 20px;font-size:13.5px;color:var(--muted)">
+        These skills require your admin to have connected the platform to those systems.
+        Contact your AgentOS administrator and ask them to configure the relevant connector
+        (GitHub PAT, Jira API token, Slack bot token). You cannot configure connectors yourself as an end user.
+      </div>
+    </div>
+
+    <div class="accordion-item" style="border:1px solid var(--border);border-radius:var(--r-sm);margin-bottom:8px;overflow:hidden">
+      <div class="acc-head" onclick="toggleAcc(this)" style="padding:16px 20px;background:var(--surface2);cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:14px">
+        <span>❌ The agent asked for parameters but I don't know what to enter</span>
+        <span class="acc-arrow" style="color:var(--muted);transition:transform .2s">▶</span>
+      </div>
+      <div class="acc-body" style="display:none;padding:16px 20px;font-size:13.5px;color:var(--muted)">
+        Each question from AgentOS includes an example value. If you're unsure, ask AgentOS to explain:
+        <div class="code-block" style="margin-top:12px">
+          <pre>You: "What does 'namespace' mean in this context?"
+AgentOS: "The C# root namespace groups all classes in your project.
+          For example, if your company is 'Acme' and the service handles
+          orders, a good namespace would be Acme.Orders"</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout callout-blue" style="margin-top:24px">
+    <span class="c-icon">🆘</span>
+    <div class="c-body">
+      <strong>Still stuck?</strong>
+      Verify the platform is running: open <code>https://YOUR_SERVER/health</code> in your browser.
+      It should return <code>{"status":"ok"}</code>. If it doesn't load, contact your admin — the server may be down.
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+  FOOTER
+══════════════════════════════════════════════════════════ -->
+<div class="divider"></div>
+<div class="footer">
+  <p>AgentOS Platform · End-User Getting Started Guide</p>
+  <p style="margin-top:8px">Questions? Contact your platform administrator or open an internal support ticket.</p>
+</div>
+
+</div><!-- end .page -->
+
+<!-- ══════════════════════════════════════════════════════════
+  JAVASCRIPT
+══════════════════════════════════════════════════════════ -->
+<script>
+// ── IDE tab switcher ────────────────────────────────────────────
+function switchIDE(clickedTab, panelId, tabGroupId) {
+  const tabGroup = tabGroupId
+    ? document.getElementById(tabGroupId)
+    : clickedTab.closest('.ide-tabs');
+  if (!tabGroup) return;
+
+  // Deactivate all tabs in the group
+  tabGroup.querySelectorAll('.ide-tab').forEach(t => t.classList.remove('active'));
+  clickedTab.classList.add('active');
+
+  // Find all panels that belong to this tab group
+  // They are siblings of the tab group element
+  const allPanels = tabGroup.parentElement.querySelectorAll('.ide-panel');
+  allPanels.forEach(p => p.classList.remove('active'));
+
+  const target = document.getElementById('panel-' + panelId);
+  if (target) target.classList.add('active');
+}
+
+// ── Accordion ────────────────────────────────────────────────────
+function toggleAcc(header) {
+  const body = header.nextElementSibling;
+  const arrow = header.querySelector('.acc-arrow');
+  const isOpen = body.style.display === 'block';
+  body.style.display = isOpen ? 'none' : 'block';
+  arrow.style.transform = isOpen ? '' : 'rotate(90deg)';
+}
+
+// ── Copy code button ─────────────────────────────────────────────
+function copyCode(btn) {
+  const pre = btn.closest('.code-block').querySelector('pre');
+  const text = pre.innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1800);
+  });
+}
+
+// ── Reading progress bar ──────────────────────────────────────────
+window.addEventListener('scroll', () => {
+  const doc = document.documentElement;
+  const scroll = doc.scrollTop || document.body.scrollTop;
+  const height = doc.scrollHeight - doc.clientHeight;
+  const pct = height > 0 ? (scroll / height) * 100 : 0;
+  document.getElementById('progressBar').style.width = pct + '%';
+});
+
+// ── Highlight active nav link on scroll ──────────────────────────
+const sections = ['connect','skill-packs','generate','run-agent'];
+const navLinks = document.querySelectorAll('.top-nav a');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      navLinks.forEach(a => a.classList.remove('active'));
+      const link = document.querySelector(`.top-nav a[href="#${entry.target.id}"]`);
+      if (link) link.classList.add('active');
+    }
+  });
+}, {threshold: 0.3});
+
+sections.forEach(id => {
+  const el = document.getElementById(id);
+  if (el) observer.observe(el);
+});
+</script>
+</body>
+</html>

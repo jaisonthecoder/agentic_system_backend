@@ -1,0 +1,1580 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Atelier — Agent Marketplace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500;1,9..144,600&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --font-display: "Fraunces", "Times New Roman", serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, monospace;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  html[data-theme="light"] {
+    --bg: #f3efe7;
+    --bg-elev: #faf6ee;
+    --bg-elev-2: #ede7da;
+    --bg-tint: rgba(31, 27, 22, 0.04);
+    --bg-tint-2: rgba(31, 27, 22, 0.08);
+    --text: #1f1b16;
+    --text-2: #3d352c;
+    --text-3: #7a6f60;
+    --text-4: #b3a692;
+    --hairline: rgba(31, 27, 22, 0.10);
+    --hairline-strong: rgba(31, 27, 22, 0.22);
+    --accent: #b54a18;
+    --accent-soft: rgba(181, 74, 24, 0.10);
+    --text-on-accent: #faf6ee;
+    --success: #4a6b3a;
+    --warning: #a87018;
+    --danger: #a83020;
+
+    --c-moss:   #4a6b3a;
+    --c-ocean:  #2c5d76;
+    --c-violet: #553978;
+    --c-coral:  #c4543d;
+    --c-rust:   #8a3a1c;
+    --c-clay:   #8b5a32;
+    --c-amber:  #a87018;
+    --c-slate:  #4a4940;
+
+    --shadow-sm: 0 1px 0 rgba(31,27,22,0.04);
+    --shadow-md: 0 6px 18px -8px rgba(31,27,22,0.18);
+    --shadow-lg: 0 30px 60px -20px rgba(31,27,22,0.30);
+    --nav-bg: rgba(243, 239, 231, 0.85);
+    --nav-blur: blur(12px) saturate(1.1);
+  }
+  html[data-theme="dark"] {
+    --bg: #1a1814;
+    --bg-elev: #221f1a;
+    --bg-elev-2: #2b2822;
+    --bg-tint: rgba(243, 239, 231, 0.04);
+    --bg-tint-2: rgba(243, 239, 231, 0.08);
+    --text: #f0ead8;
+    --text-2: #c8c0ac;
+    --text-3: #8c8270;
+    --text-4: #5a5346;
+    --hairline: rgba(243, 239, 231, 0.10);
+    --hairline-strong: rgba(243, 239, 231, 0.22);
+    --accent: #d96838;
+    --accent-soft: rgba(217, 104, 56, 0.14);
+    --text-on-accent: #1a1814;
+    --success: #7a9b6a;
+    --warning: #d4a050;
+    --danger: #d05848;
+
+    --c-moss:   #88a878;
+    --c-ocean:  #6090a8;
+    --c-violet: #9078b0;
+    --c-coral:  #e08070;
+    --c-rust:   #c87858;
+    --c-clay:   #b08868;
+    --c-amber:  #d4a050;
+    --c-slate:  #908a7c;
+
+    --shadow-sm: 0 1px 0 rgba(0,0,0,0.20);
+    --shadow-md: 0 6px 18px -8px rgba(0,0,0,0.50);
+    --shadow-lg: 0 30px 60px -20px rgba(0,0,0,0.70);
+    --nav-bg: rgba(26, 24, 20, 0.80);
+    --nav-blur: blur(12px) saturate(1.2);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: var(--font-sans);
+    font-size: 14px; line-height: 1.5;
+    background: var(--bg); color: var(--text);
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "ss01", "cv01";
+    text-rendering: optimizeLegibility;
+  }
+  button { font-family: inherit; background: none; border: none; cursor: pointer; color: inherit; padding: 0; }
+  input, select, textarea { font-family: inherit; }
+  .display { font-family: var(--font-display); font-weight: 400; font-style: italic; letter-spacing: -0.015em; }
+  .numeral { font-family: var(--font-display); font-style: italic; font-weight: 400; letter-spacing: -0.02em; }
+  .eyebrow { font-size: 10.5px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-3); font-family: var(--font-sans); }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--hairline-strong); border-radius: 999px; }
+
+  @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+  @keyframes sheetIn { from { opacity: 0; transform: translateY(20px) scale(0.98) } to { opacity: 1; transform: none } }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(-8px) } to { opacity: 1; transform: none } }
+  @keyframes spin { to { transform: rotate(360deg) } }
+  @keyframes pulse { 0%, 100% { opacity: 1 } 50% { opacity: 0.4 } }
+
+  .layout { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+  @media (max-width: 880px) {
+    .layout { grid-template-columns: 1fr; }
+    .layout > aside { display: none; }
+    .hero-cols { grid-template-columns: 1fr !important; gap: 32px !important; }
+    .search-grid { grid-template-columns: 1fr !important; }
+    .filter-rail { position: static !important; }
+    .detail-cols { grid-template-columns: 1fr !important; }
+    .installed-stats { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<!-- ═══════════════════════════════ icons.jsx ═══════════════════════════════ -->
+<script type="text/babel">
+/* global React */
+const Icon = ({ name, size = 20, color = "currentColor", strokeWidth = 1.6, style }) => {
+  const common = {
+    width: size, height: size, viewBox: "0 0 24 24",
+    fill: "none", stroke: color, strokeWidth, strokeLinecap: "round", strokeLinejoin: "round",
+    style,
+  };
+  const paths = ICONS[name];
+  if (!paths) return <svg {...common}><circle cx="12" cy="12" r="8" /></svg>;
+  return <svg {...common}>{paths}</svg>;
+};
+
+const ICONS = {
+  sparkles: <><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></>,
+  home: <><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/></>,
+  store: <><path d="M3 9l1.5-4.5a1 1 0 0 1 1-.7h13a1 1 0 0 1 1 .7L21 9M3 9v10a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V9M3 9h18M8 13h8"/></>,
+  grid: <><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></>,
+  collection: <><path d="M5 7h14M3 11h18M5 15h14M7 19h10"/></>,
+  installed: <><path d="M5 13l4 4L19 7"/><circle cx="12" cy="12" r="9.5"/></>,
+  search: <><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></>,
+  filter: <><path d="M4 6h16M7 12h10M10 18h4"/></>,
+  bell: <><path d="M6 8a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6zM10 20a2 2 0 0 0 4 0"/></>,
+  user: <><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></>,
+  settings: <><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></>,
+  code:    <><path d="M9 8l-5 4 5 4M15 8l5 4-5 4M14 4l-4 16"/></>,
+  zap:     <><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></>,
+  chart:   <><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></>,
+  brain:   <><path d="M9 4a3 3 0 0 0-3 3v.5A3 3 0 0 0 4 10.5v3A3 3 0 0 0 6 16.5V17a3 3 0 0 0 3 3M15 4a3 3 0 0 1 3 3v.5a3 3 0 0 1 2 3v3a3 3 0 0 1-2 3V17a3 3 0 0 1-3 3M9 4v16M15 4v16"/></>,
+  beaker:  <><path d="M9 3v6l-5 9a2 2 0 0 0 1.7 3h12.6a2 2 0 0 0 1.7-3L15 9V3M8 3h8M7 14h10"/></>,
+  briefcase: <><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></>,
+  paintbrush: <><path d="M19 3l2 2-9 9-3-3 9-9zM9 14l-3 3 1 4 4-1 3-3M5 21l-2-2"/></>,
+  cart:    <><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l3 12h11l2-8H6"/></>,
+  message: <><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4l-5 1 1-4.5A8.5 8.5 0 1 1 21 11.5z"/></>,
+  shield:  <><path d="M12 3l8 3v6c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V6z"/></>,
+  database: <><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></>,
+  globe:   <><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18z"/></>,
+  cloud:   <><path d="M7 18a4 4 0 0 1-1-7.9A6 6 0 0 1 18 9a4 4 0 0 1 0 9z"/></>,
+  plus: <><path d="M12 5v14M5 12h14"/></>,
+  check: <><path d="M5 13l4 4L19 7"/></>,
+  chevronRight: <><path d="M9 6l6 6-6 6"/></>,
+  chevronLeft: <><path d="M15 6l-6 6 6 6"/></>,
+  chevronDown: <><path d="M6 9l6 6 6-6"/></>,
+  close: <><path d="M6 6l12 12M18 6L6 18"/></>,
+  arrowUp: <><path d="M12 19V5M5 12l7-7 7 7"/></>,
+  arrowRight: <><path d="M5 12h14M12 5l7 7-7 7"/></>,
+  arrowUpRight: <><path d="M7 17L17 7M9 7h8v8"/></>,
+  star: <><path d="M12 3l2.6 6 6.4.6-4.9 4.4 1.5 6.4L12 17.3l-5.6 3.1 1.5-6.4L3 9.6 9.4 9z"/></>,
+  starFill: <><path fill="currentColor" stroke="none" d="M12 3l2.6 6 6.4.6-4.9 4.4 1.5 6.4L12 17.3l-5.6 3.1 1.5-6.4L3 9.6 9.4 9z"/></>,
+  download: <><path d="M12 4v12M6 10l6 6 6-6M4 20h16"/></>,
+  bookmark: <><path d="M6 3h12v18l-6-4-6 4z"/></>,
+  play: <><path d="M6 4l14 8-14 8z" fill="currentColor" stroke="none"/></>,
+  pause: <><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></>,
+  bolt: <><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></>,
+  link: <><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7L11 7M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7L13 17"/></>,
+  more: <><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></>,
+  trash: <><path d="M4 7h16M9 7V4h6v3M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/></>,
+  share: <><circle cx="6" cy="12" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><path d="M8 11l8-4M8 13l8 4"/></>,
+  document: <><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h6"/></>,
+  flame: <><path d="M12 22a7 7 0 0 0 7-7c0-3-2-5-3-7-1 1-2 1-3 0-1-2-1-4 0-6-3 1-8 5-8 11a7 7 0 0 0 7 9z"/></>,
+  sun: <><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></>,
+  moon: <><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></>,
+  lock: <><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></>,
+  lightning: <><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></>,
+  github: <><path d="M9 19c-4 1.5-4-2-6-2m12 5v-3.5a3 3 0 0 0-1-2.3c3.4-.4 7-1.7 7-7.6a6 6 0 0 0-1.7-4.1 5.6 5.6 0 0 0-.1-4.1s-1.4-.4-4.5 1.7a15.3 15.3 0 0 0-8 0C3.6 1 2.2 1.4 2.2 1.4a5.6 5.6 0 0 0-.1 4.1A6 6 0 0 0 .4 9.6c0 5.8 3.6 7.2 7 7.6a3 3 0 0 0-1 2.3V23"/></>,
+};
+
+window.Icon = Icon;
+</script>
+
+<!-- ═══════════════════════════════ data.jsx ════════════════════════════════ -->
+<script type="text/babel">
+const CATEGORIES = [
+  { id: "all",         label: "All" },
+  { id: "developer",   label: "Engineering",  hue: "c-moss" },
+  { id: "productivity",label: "Operations",   hue: "c-ocean" },
+  { id: "research",    label: "Research",     hue: "c-violet" },
+  { id: "creative",    label: "Studio",       hue: "c-coral" },
+  { id: "sales",       label: "Revenue",      hue: "c-rust" },
+  { id: "finance",     label: "Finance",      hue: "c-clay" },
+  { id: "support",     label: "Customer",     hue: "c-amber" },
+  { id: "data",        label: "Data",         hue: "c-slate" },
+];
+
+const AGENTS = [
+  { id: "code-reviewer", index: "01", name: "Code Reviewer", tagline: "Reads pull requests with the patience of a senior engineer.",
+    description: "Reviews PRs across GitHub and GitLab. Identifies bugs, security issues, missing tests, and style drift. Posts inline comments and a structured summary.",
+    category: "developer", hue: "c-moss", type: "Autonomous", price: "Free", rating: 4.9, reviews: 1240, installs: "84.2K",
+    verified: true, featured: true, editor: true, runtime: "~30s / PR", model: "Claude Sonnet 4.5",
+    creator: { name: "Openlayer", verified: true, avatar: "OL" },
+    tools: ["github_get_pr", "github_post_review", "web_search", "execute_python"],
+    permissions: ["Read repository", "Post comments", "Network access"] },
+  { id: "ticket-triage", index: "02", name: "Ticket Triage", tagline: "Sorts the inbox so people can do real work.",
+    description: "Watches Jira and Linear for new tickets. Classifies severity, picks the right team, and writes a summary comment.",
+    category: "productivity", hue: "c-ocean", type: "Autonomous", price: "$9 / mo", rating: 4.7, reviews: 612, installs: "32.1K",
+    verified: true, featured: true, runtime: "~8s / ticket", model: "Claude Haiku 4.5",
+    creator: { name: "Linear Labs", verified: true, avatar: "LL" },
+    tools: ["jira_get_ticket", "jira_create_ticket", "slack_send_message"],
+    permissions: ["Read Jira", "Write Jira", "Slack DM"] },
+  { id: "report-builder", index: "03", name: "Report Builder", tagline: "Multi-step pipelines that ship as PDFs on schedule.",
+    description: "Fetches from your data sources, runs analysis, summarises into an executive report, emails the PDF on a schedule.",
+    category: "data", hue: "c-slate", type: "Pipeline", price: "$19 / mo", rating: 4.8, reviews: 408, installs: "18.7K",
+    verified: true, editor: true, runtime: "~3 min / run", model: "Claude Sonnet 4.5",
+    creator: { name: "Brieflyo", verified: true, avatar: "BR" },
+    tools: ["github_get_pr", "summarise_text", "send_email"],
+    permissions: ["Read data sources", "Send email"] },
+  { id: "chat-assistant", index: "04", name: "Chat Assistant", tagline: "Memory-rich Q&A across your codebase, docs, and data.",
+    description: "Interactive Q&A with persistent memory. Answers questions about your codebase, docs, and internal data. Cites every source.",
+    category: "productivity", hue: "c-ocean", type: "Assistant", price: "Free", rating: 4.6, reviews: 2104, installs: "210K",
+    verified: true, runtime: "real-time", model: "Claude Sonnet 4.5",
+    creator: { name: "AgentOS", verified: true, avatar: "AO" },
+    tools: ["web_search", "read_file", "summarise_text"],
+    permissions: ["Read files", "Network access"] },
+  { id: "alert-responder", index: "05", name: "Alert Responder", tagline: "Wakes on alerts, runs the runbook, escalates the rest.",
+    description: "Subscribes to PagerDuty / OpsGenie. Investigates incidents, executes runbooks, escalates when uncertain. Posts an after-action summary.",
+    category: "developer", hue: "c-coral", type: "Event-driven", price: "$29 / mo", rating: 4.5, reviews: 287, installs: "9.8K",
+    verified: true, runtime: "real-time", model: "Claude Sonnet 4.5",
+    creator: { name: "Opslayer", verified: true, avatar: "OP" },
+    tools: ["web_search", "execute_python", "slack_send_message"],
+    permissions: ["Production access", "Run scripts", "Slack post"] },
+  { id: "contract-analyst", index: "06", name: "Contract Analyst", tagline: "Reads legal documents you don't want to.",
+    description: "Reviews contracts, extracts key clauses, flags risk terms, generates plain-English summaries.",
+    category: "research", hue: "c-violet", type: "Autonomous", price: "$49 / mo", rating: 4.9, reviews: 184, installs: "5.4K",
+    verified: true, editor: true, runtime: "~2 min / doc", model: "Claude Opus 4.5",
+    creator: { name: "Lexworks", verified: true, avatar: "LX" },
+    tools: ["read_file", "summarise_text", "write_file"],
+    permissions: ["Read documents", "Write summaries"] },
+  { id: "design-critic", index: "07", name: "Design Critic", tagline: "Reviews Figma frames against your guidelines.",
+    description: "Connects to Figma, scans frames for accessibility, hierarchy, spacing and brand violations. Comments inline.",
+    category: "creative", hue: "c-coral", type: "Autonomous", price: "$15 / mo", rating: 4.7, reviews: 312, installs: "7.2K",
+    verified: true, runtime: "~45s / frame", model: "Claude Sonnet 4.5",
+    creator: { name: "Helio", verified: true, avatar: "HE" },
+    tools: ["figma_read", "figma_comment", "web_search"],
+    permissions: ["Read Figma", "Comment in Figma"] },
+  { id: "lead-enricher", index: "08", name: "Lead Enricher", tagline: "Turns raw signups into qualified leads.",
+    description: "Enriches inbound leads with firmographic data, scores them, syncs to your CRM, notifies the right rep.",
+    category: "sales", hue: "c-rust", type: "Pipeline", price: "$39 / mo", rating: 4.6, reviews: 256, installs: "6.1K",
+    verified: true, runtime: "~12s / lead", model: "Claude Haiku 4.5",
+    creator: { name: "Rev/Inc", verified: true, avatar: "RV" },
+    tools: ["web_search", "salesforce_create", "slack_send_message"],
+    permissions: ["Salesforce write", "Slack post"] },
+  { id: "expense-auditor", index: "09", name: "Expense Auditor", tagline: "Catches dodgy receipts before payroll does.",
+    description: "Audits expense submissions, flags duplicates and policy violations, drafts a kindly-worded follow-up.",
+    category: "finance", hue: "c-clay", type: "Autonomous", price: "$25 / mo", rating: 4.4, reviews: 142, installs: "3.8K",
+    verified: true, runtime: "~5s / receipt", model: "Claude Haiku 4.5",
+    creator: { name: "Ledger Co", verified: true, avatar: "LC" },
+    tools: ["read_file", "send_email"],
+    permissions: ["Read expenses", "Email staff"] },
+  { id: "support-deflect", index: "10", name: "Support Deflect", tagline: "Answers tickets your docs already cover.",
+    description: "Reads inbound support tickets and replies when a docs answer exists. Hands off cleanly when it doesn't.",
+    category: "support", hue: "c-amber", type: "Event-driven", price: "$19 / mo", rating: 4.8, reviews: 524, installs: "14.6K",
+    verified: true, featured: true, runtime: "real-time", model: "Claude Sonnet 4.5",
+    creator: { name: "Helpscout Co.", verified: true, avatar: "HS" },
+    tools: ["zendesk_read", "zendesk_reply", "web_search"],
+    permissions: ["Zendesk read/write"] },
+  { id: "research-scout", index: "11", name: "Research Scout", tagline: "Daily briefings on any topic, with sources.",
+    description: "Crawls news, papers, and forums. Delivers a curated digest each morning with citations.",
+    category: "research", hue: "c-violet", type: "Scheduled", price: "Free", rating: 4.7, reviews: 891, installs: "42.5K",
+    verified: true, runtime: "~4 min / digest", model: "Claude Sonnet 4.5",
+    creator: { name: "Pathfinder", verified: true, avatar: "PF" },
+    tools: ["web_search", "summarise_text"],
+    permissions: ["Network access"] },
+  { id: "video-editor", index: "12", name: "Video Editor", tagline: "Cuts long-form into short-form with captions.",
+    description: "Auto-clips long video into shorts with captions, hooks, and platform-aware framing.",
+    category: "creative", hue: "c-coral", type: "Pipeline", price: "$49 / mo", rating: 4.5, reviews: 178, installs: "4.3K",
+    verified: true, runtime: "~6 min / hour", model: "Claude Sonnet 4.5",
+    creator: { name: "Cutloop", verified: true, avatar: "CL" },
+    tools: ["read_file", "execute_python", "write_file"],
+    permissions: ["File access", "Run scripts"] },
+];
+
+const COLLECTIONS = [
+  { id: "starter", title: "The starter five",     subtitle: "If you install nothing else, install these.", agents: ["chat-assistant","code-reviewer","research-scout","ticket-triage","support-deflect"] },
+  { id: "shipfast", title: "Glue work, automated", subtitle: "The tedious parts of shipping software.",     agents: ["code-reviewer","alert-responder","report-builder"] },
+  { id: "trending", title: "Trending this week",  subtitle: "Most installed by teams of 50–500.",          agents: ["code-reviewer","ticket-triage","support-deflect","alert-responder"] },
+];
+
+const SKILLS = [
+  { id: "github_get_pr",      name: "github.get_pr",      group: "GitHub",     desc: "Fetch PR details, files, and diff.",        calls: "412K", hue: "c-moss" },
+  { id: "github_post_review", name: "github.post_review", group: "GitHub",     desc: "Post a review with inline comments.",        calls: "184K", hue: "c-moss" },
+  { id: "jira_get_ticket",    name: "jira.get_ticket",    group: "Jira",       desc: "Fetch a Jira issue by key.",                 calls: "326K", hue: "c-ocean" },
+  { id: "jira_create_ticket", name: "jira.create_ticket", group: "Jira",       desc: "Create a new Jira issue.",                   calls: "128K", hue: "c-ocean" },
+  { id: "slack_send_message", name: "slack.send_message", group: "Slack",      desc: "Post a message to Slack.",                   calls: "1.2M", hue: "c-violet" },
+  { id: "web_search",         name: "web.search",         group: "Built-in",   desc: "Search the open web.",                       calls: "8.4M", hue: "c-slate" },
+  { id: "read_file",          name: "fs.read_file",       group: "Built-in",   desc: "Read a file from project storage.",          calls: "12M",  hue: "c-slate" },
+  { id: "write_file",         name: "fs.write_file",      group: "Built-in",   desc: "Write or update a file.",                    calls: "6.2M", hue: "c-slate" },
+  { id: "execute_python",     name: "code.execute",       group: "Built-in",   desc: "Run a Python snippet in a sandbox.",         calls: "3.8M", hue: "c-slate" },
+  { id: "summarise_text",     name: "text.summarise",     group: "Built-in",   desc: "Condense long text into bullets.",           calls: "4.1M", hue: "c-slate" },
+  { id: "send_email",         name: "email.send",         group: "Email",      desc: "Send email via the connected provider.",     calls: "910K", hue: "c-clay" },
+  { id: "salesforce_create",  name: "sfdc.create",        group: "Salesforce", desc: "Create a record in Salesforce.",             calls: "78K",  hue: "c-rust" },
+  { id: "figma_read",         name: "figma.read",         group: "Figma",      desc: "Read frames and layers.",                    calls: "54K",  hue: "c-coral" },
+  { id: "figma_comment",      name: "figma.comment",      group: "Figma",      desc: "Comment on a Figma frame.",                  calls: "31K",  hue: "c-coral" },
+  { id: "zendesk_read",       name: "zendesk.read",       group: "Zendesk",    desc: "Fetch tickets from Zendesk.",                calls: "92K",  hue: "c-amber" },
+  { id: "zendesk_reply",      name: "zendesk.reply",      group: "Zendesk",    desc: "Reply to a Zendesk ticket.",                 calls: "61K",  hue: "c-amber" },
+];
+
+const SKILL_GROUPS = [
+  { id: "Built-in",   desc: "Available to every agent — file I/O, web, code, text.", count: 5,  hue: "c-slate" },
+  { id: "GitHub",     desc: "PRs, issues, commits, code search.",                     count: 8,  hue: "c-moss" },
+  { id: "Jira",       desc: "Tickets, sprints, epics.",                               count: 6,  hue: "c-ocean" },
+  { id: "Slack",      desc: "Post messages, list channels, DM users.",                count: 4,  hue: "c-violet" },
+  { id: "Salesforce", desc: "CRM records, contacts, leads.",                          count: 7,  hue: "c-rust" },
+  { id: "Figma",      desc: "Read frames, comment on layers.",                        count: 3,  hue: "c-coral" },
+  { id: "Zendesk",    desc: "Tickets, replies, macros.",                              count: 5,  hue: "c-amber" },
+  { id: "Email",      desc: "Send & read across Gmail, Outlook, IMAP.",               count: 4,  hue: "c-clay" },
+];
+
+const INSTALLED = ["code-reviewer", "chat-assistant", "research-scout", "ticket-triage"];
+
+const AGENTS_BY_ID = Object.fromEntries(AGENTS.map(a => [a.id, a]));
+const CATEGORY_BY_ID = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
+
+Object.assign(window, { AGENTS, AGENTS_BY_ID, CATEGORIES, CATEGORY_BY_ID, COLLECTIONS, SKILLS, SKILL_GROUPS, INSTALLED });
+</script>
+
+<!-- ═══════════════════════════════ primitives.jsx ══════════════════════════ -->
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+const Wordmark = ({ size = 22 }) => (
+  <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
+    <span style={{ position: "relative", width: size, height: size }}>
+      <span style={{
+        position: "absolute", inset: 0, borderRadius: 4,
+        border: "1.5px solid var(--text)",
+      }} />
+      <span style={{
+        position: "absolute", left: "50%", top: "50%",
+        width: size * 0.4, height: size * 0.4,
+        borderRadius: 999, background: "var(--accent)",
+        transform: "translate(-50%, -50%)",
+      }} />
+    </span>
+    <span style={{
+      fontFamily: "var(--font-display)", fontSize: size * 0.95,
+      letterSpacing: "-0.02em", lineHeight: 1, fontStyle: "italic",
+    }}>Atelier</span>
+  </div>
+);
+
+const AgentMark = ({ agent, size = 44, ring = true }) => {
+  const c = `var(--${agent.hue})`;
+  const initials = agent.name.split(" ").map(w => w[0]).slice(0, 2).join("");
+  return (
+    <div style={{
+      width: size, height: size, borderRadius: 10,
+      background: "var(--bg-elev-2)",
+      boxShadow: ring ? `inset 0 0 0 1px var(--hairline), inset 0 0 0 ${size * 0.05}px ${c}` : "inset 0 0 0 1px var(--hairline)",
+      display: "grid", placeItems: "center", flexShrink: 0,
+      position: "relative", overflow: "hidden",
+    }}>
+      <span style={{
+        fontFamily: "var(--font-display)", fontStyle: "italic",
+        fontSize: size * 0.42, fontWeight: 400, color: c, lineHeight: 1,
+        letterSpacing: "-0.04em",
+      }}>{initials}</span>
+    </div>
+  );
+};
+
+const Pill = ({ children, tone = "neutral", style }) => {
+  const tones = {
+    neutral: { bg: "transparent", fg: "var(--text-3)", b: "var(--hairline-strong)" },
+    accent:  { bg: "var(--accent-soft)", fg: "var(--accent)", b: "transparent" },
+    success: { bg: "transparent", fg: "var(--success)", b: "color-mix(in oklab, var(--success) 40%, transparent)" },
+    warning: { bg: "transparent", fg: "var(--warning)", b: "color-mix(in oklab, var(--warning) 40%, transparent)" },
+    danger:  { bg: "transparent", fg: "var(--danger)",  b: "color-mix(in oklab, var(--danger) 40%, transparent)" },
+  };
+  const t = tones[tone] || tones.neutral;
+  return (
+    <span style={{
+      display: "inline-flex", alignItems: "center", gap: 5,
+      padding: "3px 9px", borderRadius: 999,
+      fontSize: 11, fontWeight: 500, letterSpacing: 0.2,
+      background: t.bg, color: t.fg,
+      border: `1px solid ${t.b}`, whiteSpace: "nowrap",
+      ...style,
+    }}>{children}</span>
+  );
+};
+
+const Button = ({ children, variant = "secondary", size = "md", icon, iconRight, fullWidth, onClick, style, type = "button", disabled }) => {
+  const variants = {
+    primary: { bg: "var(--text)", fg: "var(--bg)", hover: "var(--text-2)", border: "var(--text)" },
+    accent:  { bg: "var(--accent)", fg: "var(--text-on-accent)", hover: "color-mix(in oklab, var(--accent) 88%, #000)", border: "var(--accent)" },
+    secondary:{ bg: "transparent", fg: "var(--text)", hover: "var(--bg-tint)", border: "var(--hairline-strong)" },
+    ghost:   { bg: "transparent", fg: "var(--text-2)", hover: "var(--bg-tint)", border: "transparent" },
+    danger:  { bg: "var(--danger)", fg: "#fff", hover: "color-mix(in oklab, var(--danger) 88%, #000)", border: "var(--danger)" },
+  };
+  const sizes = {
+    sm: { p: "5px 12px", f: 12.5, h: 28 },
+    md: { p: "8px 16px", f: 13.5, h: 36 },
+    lg: { p: "11px 22px", f: 14.5, h: 44 },
+  };
+  const v = variants[variant] || variants.secondary;
+  const sz = sizes[size] || sizes.md;
+  const [hover, setHover] = useState(false);
+  return (
+    <button
+      type={type} onClick={onClick} disabled={disabled}
+      onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
+      style={{
+        display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6,
+        height: sz.h, padding: sz.p, borderRadius: 6,
+        fontSize: sz.f, fontWeight: 500, letterSpacing: -0.005,
+        background: hover && !disabled ? v.hover : v.bg,
+        color: v.fg, border: `1px solid ${v.border}`,
+        transition: "background 0.15s, color 0.15s, transform 0.1s",
+        opacity: disabled ? 0.5 : 1, cursor: disabled ? "not-allowed" : "pointer",
+        width: fullWidth ? "100%" : "auto",
+        ...style,
+      }}>
+      {icon && <Icon name={icon} size={sz.f + 1} strokeWidth={1.7} />}
+      {children}
+      {iconRight && <Icon name={iconRight} size={sz.f + 1} strokeWidth={1.7} />}
+    </button>
+  );
+};
+
+const Tabs = ({ items, value, onChange }) => (
+  <div style={{ display: "inline-flex", gap: 22, position: "relative", boxShadow: "inset 0 -1px 0 var(--hairline)" }}>
+    {items.map(it => {
+      const active = it.id === value;
+      return (
+        <button key={it.id} onClick={() => onChange(it.id)}
+          style={{
+            padding: "10px 0",
+            fontSize: 13.5, fontWeight: active ? 600 : 500,
+            color: active ? "var(--text)" : "var(--text-3)",
+            position: "relative",
+            transition: "color 0.15s",
+          }}>
+          {it.label}
+          {active && (
+            <span style={{
+              position: "absolute", left: 0, right: 0, bottom: -1, height: 1.5,
+              background: "var(--text)",
+            }} />
+          )}
+        </button>
+      );
+    })}
+  </div>
+);
+
+const SearchField = ({ value, onChange, placeholder = "Search" }) => (
+  <div style={{
+    display: "flex", alignItems: "center", gap: 10,
+    padding: "10px 14px", borderRadius: 999,
+    background: "var(--bg-elev-2)",
+    border: "1px solid var(--hairline)",
+    color: "var(--text-3)", width: "100%",
+  }}>
+    <Icon name="search" size={15} strokeWidth={1.7} />
+    <input
+      value={value} onChange={e => onChange?.(e.target.value)}
+      placeholder={placeholder}
+      style={{
+        flex: 1, background: "transparent", border: "none", outline: "none",
+        color: "var(--text)", fontSize: 13.5, fontWeight: 400,
+      }}
+    />
+    {value && (
+      <button onClick={() => onChange?.("")} style={{ color: "var(--text-3)", display: "grid", placeItems: "center" }}>
+        <Icon name="close" size={13} strokeWidth={1.8} />
+      </button>
+    )}
+  </div>
+);
+
+const Sidebar = ({ tab, setTab, installedCount }) => {
+  const items = [
+    { id: "marketplace", label: "Index" },
+    { id: "search",      label: "Search" },
+    { id: "categories",  label: "Disciplines" },
+    { id: "skills",      label: "Skill Library" },
+    { id: "installed",   label: "My Workshop", badge: installedCount },
+  ];
+  return (
+    <aside style={{
+      borderRight: "1px solid var(--hairline)",
+      padding: "26px 22px", position: "sticky", top: 0, height: "100vh",
+      display: "flex", flexDirection: "column", gap: 6,
+    }}>
+      <div style={{ marginBottom: 28 }}>
+        <Wordmark />
+      </div>
+      <div className="eyebrow" style={{ marginBottom: 8, padding: "0 4px" }}>Browse</div>
+      {items.map((it, i) => {
+        const active = it.id === tab;
+        return (
+          <button key={it.id} onClick={() => setTab(it.id)}
+            style={{
+              display: "flex", alignItems: "center", gap: 10,
+              padding: "8px 4px", textAlign: "left",
+              fontSize: 14, fontWeight: 400,
+              color: active ? "var(--text)" : "var(--text-3)",
+              transition: "color 0.15s",
+              position: "relative",
+            }}>
+            <span style={{
+              fontFamily: "var(--font-display)", fontStyle: "italic", fontSize: 12,
+              color: active ? "var(--accent)" : "var(--text-4)",
+              minWidth: 16,
+            }}>{String(i + 1).padStart(2, "0")}</span>
+            <span style={{ flex: 1 }}>{it.label}</span>
+            {it.badge != null && it.badge > 0 && (
+              <span style={{
+                fontSize: 11, fontWeight: 500,
+                color: active ? "var(--text-2)" : "var(--text-4)",
+                fontFamily: "var(--font-mono)",
+              }}>{String(it.badge).padStart(2, "0")}</span>
+            )}
+            {active && (
+              <span style={{
+                position: "absolute", left: -22, top: "50%", width: 2, height: 14,
+                background: "var(--accent)", transform: "translateY(-50%)",
+              }} />
+            )}
+          </button>
+        );
+      })}
+      <div style={{ flex: 1 }} />
+      <div className="eyebrow" style={{ marginBottom: 6, padding: "0 4px" }}>Build</div>
+      <button style={{
+        textAlign: "left", padding: "10px 4px",
+        fontFamily: "var(--font-display)", fontSize: 18, fontStyle: "italic",
+        letterSpacing: "-0.01em", lineHeight: 1.1,
+        color: "var(--text)",
+      }}>
+        Compose your<br />own agent →
+      </button>
+      <div style={{ fontSize: 12, color: "var(--text-3)", padding: "0 4px", marginTop: 4 }}>
+        Stitch skills, attach connectors, ship in minutes.
+      </div>
+    </aside>
+  );
+};
+
+const TopBar = ({ kicker, title, lede, theme, toggleTheme, right }) => (
+  <header style={{
+    position: "sticky", top: 0, zIndex: 30,
+    backdropFilter: "var(--nav-blur)", WebkitBackdropFilter: "var(--nav-blur)",
+    background: "var(--nav-bg)",
+    boxShadow: "inset 0 -1px 0 var(--hairline)",
+  }}>
+    <div style={{
+      maxWidth: 1280, margin: "0 auto", padding: "18px 36px 22px",
+      display: "flex", alignItems: "flex-end", gap: 24,
+    }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        {kicker && <div className="eyebrow" style={{ marginBottom: 8 }}>{kicker}</div>}
+        <div className="display" style={{ fontSize: "clamp(36px, 5vw, 56px)", lineHeight: 1, color: "var(--text)" }}>{title}</div>
+        {lede && <div style={{ fontSize: 14, color: "var(--text-3)", marginTop: 10, maxWidth: 520, lineHeight: 1.5 }}>{lede}</div>}
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        {right}
+        <button onClick={toggleTheme} title="Toggle theme" style={{
+          width: 36, height: 36, borderRadius: 999,
+          border: "1px solid var(--hairline-strong)", color: "var(--text-2)",
+          display: "grid", placeItems: "center",
+        }}>
+          <Icon name={theme === "dark" ? "sun" : "moon"} size={16} strokeWidth={1.7} />
+        </button>
+      </div>
+    </div>
+  </header>
+);
+
+Object.assign(window, { Wordmark, AgentMark, Pill, Button, Tabs, SearchField, Sidebar, TopBar });
+</script>
+
+<!-- ═══════════════════════════════ cards.jsx ═══════════════════════════════ -->
+<script type="text/babel">
+const { useState: useStateAC } = React;
+
+const AgentRow = ({ agent, onOpen, installed }) => {
+  const [hover, setHover] = useStateAC(false);
+  const cat = CATEGORY_BY_ID[agent.category];
+  const c = `var(--${agent.hue})`;
+  return (
+    <button onClick={() => onOpen?.(agent.id)}
+      onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
+      style={{
+        display: "grid", gridTemplateColumns: "60px 1fr auto", gap: 24, alignItems: "center",
+        textAlign: "left", padding: "22px 8px", width: "100%",
+        boxShadow: "inset 0 -1px 0 var(--hairline)",
+        background: hover ? "var(--bg-tint)" : "transparent",
+        transition: "background 0.18s",
+      }}>
+      <span className="numeral" style={{ fontSize: 26, color: hover ? c : "var(--text-4)", transition: "color 0.18s" }}>
+        {agent.index}
+      </span>
+      <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <span className="display" style={{ fontSize: 22, color: "var(--text)", letterSpacing: "-0.015em" }}>{agent.name}</span>
+          <span style={{ fontSize: 11, color: c, fontWeight: 500, letterSpacing: 0.6, textTransform: "uppercase" }}>· {cat.label}</span>
+          {agent.editor && <Pill tone="accent">Editor's pick</Pill>}
+          {installed && <Pill tone="success">Installed</Pill>}
+        </div>
+        <div style={{ fontSize: 14, color: "var(--text-2)", lineHeight: 1.45 }}>{agent.tagline}</div>
+        <div style={{ display: "flex", gap: 18, fontSize: 12, color: "var(--text-3)", marginTop: 4, fontFamily: "var(--font-mono)" }}>
+          <span>{agent.type}</span>
+          <span>★ {agent.rating}</span>
+          <span>{agent.installs} installs</span>
+          <span>{agent.runtime}</span>
+        </div>
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+        <span style={{ fontSize: 14, fontWeight: 500, color: agent.price === "Free" ? "var(--success)" : "var(--text)" }}>{agent.price}</span>
+        <Icon name="arrowRight" size={18} color={hover ? c : "var(--text-3)"} strokeWidth={1.5} style={{ transition: "color 0.18s, transform 0.18s", transform: hover ? "translateX(2px)" : "none" }} />
+      </div>
+    </button>
+  );
+};
+
+const AgentCard = ({ agent, onOpen, installed, compact }) => {
+  const [hover, setHover] = useStateAC(false);
+  const c = `var(--${agent.hue})`;
+  return (
+    <button onClick={() => onOpen?.(agent.id)}
+      onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
+      style={{
+        textAlign: "left", display: "flex", flexDirection: "column", gap: 14,
+        padding: compact ? 18 : 22, borderRadius: 10,
+        background: "var(--bg-elev)",
+        border: "1px solid var(--hairline)",
+        boxShadow: hover ? "var(--shadow-md)" : "var(--shadow-sm)",
+        transform: hover ? "translateY(-2px)" : "none",
+        transition: "all 0.2s var(--ease-spring)",
+        width: "100%", height: "100%", position: "relative", overflow: "hidden",
+      }}>
+      <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 3, background: c }} />
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
+        <AgentMark agent={agent} size={42} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div className="numeral" style={{ fontSize: 13, color: "var(--text-4)" }}>{agent.index}</div>
+          <div className="display" style={{ fontSize: 22, lineHeight: 1.05, marginTop: 2, color: "var(--text)" }}>{agent.name}</div>
+        </div>
+        {installed && <Pill tone="success">In use</Pill>}
+      </div>
+      <div style={{ fontSize: 13.5, color: "var(--text-2)", lineHeight: 1.5, flex: 1 }}>{agent.tagline}</div>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginTop: "auto", paddingTop: 10, boxShadow: "inset 0 1px 0 var(--hairline)" }}>
+        <span style={{ fontSize: 11.5, color: "var(--text-3)", fontFamily: "var(--font-mono)", letterSpacing: 0.4 }}>
+          {agent.type} · ★ {agent.rating}
+        </span>
+        <span style={{ fontSize: 13, fontWeight: 500, color: agent.price === "Free" ? "var(--success)" : "var(--text)" }}>{agent.price}</span>
+      </div>
+    </button>
+  );
+};
+
+const HeroFeature = ({ agent, onOpen }) => {
+  const c = `var(--${agent.hue})`;
+  return (
+    <div style={{
+      position: "relative", padding: "44px 0 56px",
+      borderTop: "1px solid var(--hairline)",
+      borderBottom: "1px solid var(--hairline)",
+      marginBottom: 56,
+    }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 64, alignItems: "center" }} className="hero-cols">
+        <div>
+          <div className="eyebrow" style={{ color: c, marginBottom: 14 }}>Volume Ⅸ — Editor's letter</div>
+          <h1 className="display" style={{ fontSize: "clamp(48px, 6.5vw, 84px)", lineHeight: 0.95, letterSpacing: "-0.03em", color: "var(--text)" }}>
+            {agent.tagline.replace(/\.$/, "")}<span style={{ color: c }}>.</span>
+          </h1>
+          <p style={{ fontSize: 16, color: "var(--text-2)", lineHeight: 1.55, marginTop: 22, maxWidth: 480 }}>
+            {agent.description}
+          </p>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 28 }}>
+            <Button variant="primary" size="lg" iconRight="arrowRight" onClick={() => onOpen(agent.id)}>
+              Read & install — {agent.price}
+            </Button>
+            <span style={{ fontSize: 12.5, color: "var(--text-3)", fontFamily: "var(--font-mono)" }}>
+              ★ {agent.rating} · {agent.installs} installs
+            </span>
+          </div>
+        </div>
+        <div style={{ position: "relative", aspectRatio: "4 / 5", borderRadius: 4, overflow: "hidden", border: "1px solid var(--hairline)", background: "var(--bg-elev-2)" }}>
+          <Plate agent={agent} />
+          <div style={{
+            position: "absolute", left: 18, bottom: 18, right: 18,
+            display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12,
+          }}>
+            <div>
+              <div className="numeral" style={{ fontSize: 18, color: "var(--text-3)" }}>Plate №{agent.index}</div>
+              <div className="display" style={{ fontSize: 28, color: "var(--text)", marginTop: 2 }}>{agent.name}</div>
+            </div>
+            <div style={{ fontSize: 11, color: "var(--text-3)", fontFamily: "var(--font-mono)", letterSpacing: 0.4, textAlign: "right" }}>
+              by {agent.creator.name}<br/>{agent.model}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const Plate = ({ agent }) => {
+  const c = `var(--${agent.hue})`;
+  const variant = parseInt(agent.index, 10) % 4;
+  return (
+    <div style={{ position: "absolute", inset: 0, padding: 18 }}>
+      <svg viewBox="0 0 200 250" width="100%" height="100%" style={{ display: "block" }}>
+        <rect x="2" y="2" width="196" height="246" fill="none" stroke="currentColor" strokeOpacity="0.12" strokeWidth="0.5" />
+        {variant === 0 && <>
+          <circle cx="100" cy="115" r="62" fill={c} opacity="0.14" />
+          <circle cx="100" cy="115" r="62" fill="none" stroke={c} strokeWidth="0.6" />
+          <circle cx="100" cy="115" r="34" fill="none" stroke={c} strokeWidth="0.6" />
+          <line x1="20"  y1="115" x2="180" y2="115" stroke={c} strokeWidth="0.4" strokeDasharray="2 4" />
+          <line x1="100" y1="35"  x2="100" y2="195" stroke={c} strokeWidth="0.4" strokeDasharray="2 4" />
+        </>}
+        {variant === 1 && <>
+          <rect x="40" y="55" width="120" height="120" fill={c} opacity="0.10" />
+          <rect x="40" y="55" width="120" height="120" fill="none" stroke={c} strokeWidth="0.6" />
+          <rect x="62" y="77" width="76" height="76"  fill="none" stroke={c} strokeWidth="0.6" />
+          <line x1="40" y1="115" x2="160" y2="115" stroke={c} strokeWidth="0.4" />
+          <line x1="100" y1="55" x2="100" y2="175" stroke={c} strokeWidth="0.4" />
+        </>}
+        {variant === 2 && <>
+          {[0,1,2,3,4,5].map(i => <line key={i} x1={30 + i*28} y1="40" x2={30 + i*28} y2="200" stroke={c} strokeWidth="0.5" opacity={0.2 + i*0.12} />)}
+          <circle cx="100" cy="120" r="46" fill="var(--bg-elev-2)" />
+          <circle cx="100" cy="120" r="46" fill="none" stroke={c} strokeWidth="0.7" />
+          <text x="100" y="128" textAnchor="middle" fontFamily="var(--font-display)" fontSize="48" fontStyle="italic" fill={c}>{agent.name[0]}</text>
+        </>}
+        {variant === 3 && <>
+          <polygon points="100,30 170,180 30,180" fill={c} opacity="0.10" stroke={c} strokeWidth="0.6" />
+          <polygon points="100,70 145,170 55,170" fill="none" stroke={c} strokeWidth="0.6" />
+          <line x1="100" y1="30" x2="100" y2="210" stroke={c} strokeWidth="0.4" strokeDasharray="2 4" />
+        </>}
+        {[0,1,2,3,4].map(i => (
+          <g key={i} style={{ color: "var(--text-4)" }}>
+            <line x1={20 + i*40} y1="225" x2={20 + i*40} y2="232" stroke="currentColor" strokeWidth="0.4" />
+            <text x={20 + i*40} y="240" textAnchor="middle" fontFamily="var(--font-mono)" fontSize="5" fill="currentColor">{(i*25).toString().padStart(3,"0")}</text>
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+};
+
+const Sheet = ({ open, onClose, children, width = 720 }) => {
+  if (!open) return null;
+  return (
+    <div onClick={onClose}
+      style={{
+        position: "fixed", inset: 0, zIndex: 60,
+        background: "color-mix(in oklab, var(--bg) 60%, #000 40%)", backdropFilter: "blur(6px)",
+        animation: "fadeIn 0.2s var(--ease-out)",
+        display: "grid", placeItems: "center", padding: 20,
+      }}>
+      <div onClick={e => e.stopPropagation()}
+        style={{
+          background: "var(--bg-elev)", borderRadius: 10,
+          width: "100%", maxWidth: width, maxHeight: "92vh", overflow: "hidden",
+          boxShadow: "var(--shadow-lg)", animation: "sheetIn 0.32s var(--ease-spring)",
+          display: "flex", flexDirection: "column",
+          border: "1px solid var(--hairline)",
+        }}>
+        {children}
+      </div>
+    </div>
+  );
+};
+
+const AgentDetail = ({ agentId, onClose, onInstall, installed }) => {
+  const agent = AGENTS_BY_ID[agentId];
+  if (!agent) return null;
+  const cat = CATEGORY_BY_ID[agent.category];
+  const c = `var(--${agent.hue})`;
+  return (
+    <Sheet open={!!agentId} onClose={onClose} width={780}>
+      <div style={{
+        padding: "28px 36px 22px", boxShadow: "inset 0 -1px 0 var(--hairline)",
+        display: "grid", gridTemplateColumns: "auto 1fr auto", gap: 20, alignItems: "flex-start",
+      }}>
+        <span className="numeral" style={{ fontSize: 36, color: c, lineHeight: 1 }}>{agent.index}</span>
+        <div style={{ minWidth: 0 }}>
+          <div className="eyebrow" style={{ color: c, marginBottom: 6 }}>{cat.label} — {agent.type}</div>
+          <div className="display" style={{ fontSize: 36, lineHeight: 1, letterSpacing: "-0.02em" }}>{agent.name}</div>
+          <div style={{ fontSize: 14, color: "var(--text-3)", marginTop: 8 }}>
+            by <span style={{ color: "var(--text)" }}>{agent.creator.name}</span> · ★ {agent.rating} ({agent.reviews} reviews) · {agent.installs} installs
+          </div>
+        </div>
+        <button onClick={onClose} style={{ width: 30, height: 30, borderRadius: 999, border: "1px solid var(--hairline-strong)", color: "var(--text-2)", display: "grid", placeItems: "center" }}>
+          <Icon name="close" size={14} strokeWidth={1.8} />
+        </button>
+      </div>
+      <div style={{ padding: "26px 36px 30px", overflowY: "auto", flex: 1 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: 36 }} className="detail-cols">
+          <div>
+            <div className="eyebrow" style={{ marginBottom: 10 }}>About</div>
+            <p style={{ fontSize: 15.5, color: "var(--text-2)", lineHeight: 1.6, marginBottom: 28 }}>{agent.description}</p>
+            <div className="eyebrow" style={{ marginBottom: 10 }}>Skills used</div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 28 }}>
+              {agent.tools.map(t => (
+                <span key={t} style={{ fontFamily: "var(--font-mono)", fontSize: 12, padding: "4px 10px", borderRadius: 999, border: "1px solid var(--hairline-strong)", color: "var(--text-2)" }}>{t}</span>
+              ))}
+            </div>
+            <div className="eyebrow" style={{ marginBottom: 10 }}>Permissions</div>
+            <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+              {agent.permissions.map((p, i) => (
+                <li key={p} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 0", boxShadow: i === agent.permissions.length - 1 ? "none" : "inset 0 -1px 0 var(--hairline)" }}>
+                  <Icon name="lock" size={14} color="var(--text-3)" strokeWidth={1.6} />
+                  <span style={{ fontSize: 13.5, color: "var(--text-2)" }}>{p}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <div style={{ aspectRatio: "4 / 5", borderRadius: 4, border: "1px solid var(--hairline)", background: "var(--bg-elev-2)", position: "relative", marginBottom: 18 }}>
+              <Plate agent={agent} />
+            </div>
+            <div style={{ borderTop: "1px solid var(--hairline)", paddingTop: 14, display: "flex", flexDirection: "column", gap: 10 }}>
+              <FactRow k="Runtime" v={agent.runtime} />
+              <FactRow k="Model" v={agent.model} />
+              <FactRow k="Pricing" v={agent.price} />
+              <FactRow k="Discipline" v={cat.label} />
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style={{ padding: "16px 36px", boxShadow: "inset 0 1px 0 var(--hairline)", display: "flex", gap: 10, alignItems: "center" }}>
+        <Button variant="ghost" size="md" icon="bookmark">Save for later</Button>
+        <div style={{ flex: 1 }} />
+        {installed
+          ? <Button variant="secondary" size="md" icon="check">Already in your workshop</Button>
+          : <Button variant="primary" size="md" iconRight="arrowRight" onClick={() => onInstall(agent.id)}>Install — {agent.price}</Button>}
+      </div>
+    </Sheet>
+  );
+};
+
+const FactRow = ({ k, v }) => (
+  <div style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 13 }}>
+    <span style={{ color: "var(--text-3)" }}>{k}</span>
+    <span style={{ color: "var(--text)", fontFamily: "var(--font-mono)" }}>{v}</span>
+  </div>
+);
+
+Object.assign(window, { AgentRow, AgentCard, HeroFeature, Plate, Sheet, AgentDetail });
+</script>
+
+<!-- ═══════════════════════════════ install-flow.jsx ══════════════════════════ -->
+<script type="text/babel">
+const { useState: useStateIF } = React;
+
+const InstallFlow = ({ agentId, onClose, onComplete }) => {
+  const agent = AGENTS_BY_ID[agentId];
+  const [step, setStep] = useStateIF(0);
+  const [perms, setPerms] = useStateIF(() => Object.fromEntries((agent?.permissions || []).map(p => [p, true])));
+  const [done, setDone] = useStateIF(false);
+  if (!agent) return null;
+  const c = `var(--${agent.hue})`;
+  const steps = ["Permissions", "Connect", "Configure", "Install"];
+
+  const onConfirm = () => { setStep(3); setTimeout(() => setDone(true), 1700); };
+
+  return (
+    <Sheet open={!!agentId} onClose={onClose} width={580}>
+      <div style={{ padding: "22px 32px 20px", boxShadow: "inset 0 -1px 0 var(--hairline)" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18 }}>
+          <button onClick={() => step === 0 ? onClose() : setStep(s => Math.max(0, s - 1))}
+            style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 13, color: "var(--text-2)" }}>
+            <Icon name="chevronLeft" size={16} strokeWidth={1.7} />{step === 0 ? "Cancel" : "Back"}
+          </button>
+          <div className="eyebrow">Install — {steps[step]}</div>
+          <button onClick={onClose} style={{ width: 28, height: 28, borderRadius: 999, border: "1px solid var(--hairline-strong)", color: "var(--text-2)", display: "grid", placeItems: "center" }}>
+            <Icon name="close" size={13} strokeWidth={1.8} />
+          </button>
+        </div>
+        <div style={{ display: "flex", gap: 6, marginBottom: 18 }}>
+          {steps.map((_, i) => (
+            <div key={i} style={{ flex: 1, height: 2, background: i <= step ? c : "var(--hairline)", transition: "background 0.3s" }} />
+          ))}
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <AgentMark agent={agent} size={42} />
+          <div>
+            <div className="display" style={{ fontSize: 22, lineHeight: 1.05 }}>{agent.name}</div>
+            <div style={{ fontSize: 12, color: "var(--text-3)", marginTop: 2, fontFamily: "var(--font-mono)" }}>Step {step + 1} of {steps.length}</div>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ flex: 1, overflowY: "auto", padding: "22px 32px" }}>
+        {step === 0 && (
+          <>
+            <div className="eyebrow" style={{ marginBottom: 8 }}>Permissions requested</div>
+            <p style={{ fontSize: 13.5, color: "var(--text-3)", marginBottom: 16 }}>The agent runs only when everything required is granted. You can revoke later.</p>
+            {agent.permissions.map((p, i) => (
+              <div key={p} style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 0", boxShadow: i < agent.permissions.length - 1 ? "inset 0 -1px 0 var(--hairline)" : "none" }}>
+                <Icon name="lock" size={14} color="var(--text-3)" strokeWidth={1.6} />
+                <div style={{ flex: 1, fontSize: 14 }}>{p}</div>
+                <Toggle on={perms[p]} onChange={() => setPerms(s => ({ ...s, [p]: !s[p] }))} />
+              </div>
+            ))}
+          </>
+        )}
+
+        {step === 1 && (
+          <>
+            <div className="eyebrow" style={{ marginBottom: 8 }}>Connect accounts</div>
+            <p style={{ fontSize: 13.5, color: "var(--text-3)", marginBottom: 16 }}>This agent uses {agent.tools.length} skills. Connect the accounts they reach.</p>
+            {[
+              { name: "GitHub", account: "alice@openlayer · 4 orgs", connected: true },
+              { name: "Slack",  account: "openlayer.slack.com",     connected: true },
+              { name: "Linear", account: "Not connected",            connected: false },
+            ].map((x, i, arr) => (
+              <div key={x.name} style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 0", boxShadow: i < arr.length - 1 ? "inset 0 -1px 0 var(--hairline)" : "none" }}>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 14, fontWeight: 500 }}>{x.name}</div>
+                  <div style={{ fontSize: 12, color: "var(--text-3)", marginTop: 2 }}>{x.account}</div>
+                </div>
+                {x.connected ? <Pill tone="success">Connected</Pill> : <Button variant="primary" size="sm">Connect</Button>}
+              </div>
+            ))}
+          </>
+        )}
+
+        {step === 2 && (
+          <>
+            <div className="eyebrow" style={{ marginBottom: 8 }}>Configure</div>
+            <p style={{ fontSize: 13.5, color: "var(--text-3)", marginBottom: 16 }}>Most teams keep the defaults. Editable later.</p>
+            <ConfigField label="Trigger">
+              <select style={selectStyle} defaultValue="webhook">
+                <option value="webhook">Webhook (real-time)</option>
+                <option value="schedule">Schedule</option>
+                <option value="manual">Manual only</option>
+              </select>
+            </ConfigField>
+            <ConfigField label="Repository scope"><input style={inputStyle} defaultValue="org/* (all repos)" /></ConfigField>
+            <ConfigField label="Auto-approve trivial"><Toggle defaultOn /></ConfigField>
+            <ConfigField label="Max runs / day" last><input style={inputStyle} type="number" defaultValue={500} /></ConfigField>
+          </>
+        )}
+
+        {step === 3 && (
+          <div style={{ padding: "32px 0 16px", textAlign: "center" }}>
+            {!done ? (
+              <>
+                <div style={{ width: 64, height: 64, margin: "0 auto 18px", border: "1.5px solid var(--hairline)", borderTopColor: c, borderRadius: 999, animation: "spin 1s linear infinite" }} />
+                <div className="display" style={{ fontSize: 28, marginBottom: 6 }}>Installing {agent.name}</div>
+                <p style={{ fontSize: 13.5, color: "var(--text-3)" }}>Provisioning runtime, mounting skills, connecting accounts.</p>
+                <div style={{ marginTop: 22, maxWidth: 280, marginLeft: "auto", marginRight: "auto", textAlign: "left" }}>
+                  {["Verifying signatures", "Mounting skills", "Linking connectors", "Booting sandbox"].map((s, i) => (
+                    <div key={s} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 0", fontSize: 13, color: "var(--text-2)", animation: `slideIn 0.4s ${i*0.12}s var(--ease-out) both` }}>
+                      <Icon name="check" size={13} strokeWidth={2} color="var(--success)" /> {s}
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <div style={{ width: 64, height: 64, margin: "0 auto 18px", borderRadius: 999, border: `1.5px solid ${c}`, color: c, display: "grid", placeItems: "center" }}>
+                  <Icon name="check" size={28} strokeWidth={1.8} />
+                </div>
+                <div className="display" style={{ fontSize: 32, marginBottom: 6 }}>Ready to run.</div>
+                <p style={{ fontSize: 14, color: "var(--text-3)", maxWidth: 320, margin: "0 auto 22px" }}>{agent.name} is in your workshop. Trigger it manually or wait for an event.</p>
+                <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
+                  <Button variant="primary" size="md" icon="play" onClick={() => { onComplete?.(agent.id); onClose(); }}>Run now</Button>
+                  <Button variant="secondary" size="md" onClick={() => { onComplete?.(agent.id); onClose(); }}>Done</Button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+
+      {step < 3 && (
+        <div style={{ padding: "14px 32px", boxShadow: "inset 0 1px 0 var(--hairline)", display: "flex", gap: 8 }}>
+          <Button variant="ghost" size="md" onClick={onClose}>Cancel</Button>
+          <div style={{ flex: 1 }} />
+          <Button variant="primary" size="md" iconRight="arrowRight" onClick={() => step === 2 ? onConfirm() : setStep(s => s + 1)}>
+            {step === 2 ? `Install — ${agent.price}` : "Continue"}
+          </Button>
+        </div>
+      )}
+    </Sheet>
+  );
+};
+
+const ConfigField = ({ label, children, last }) => (
+  <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", boxShadow: last ? "none" : "inset 0 -1px 0 var(--hairline)" }}>
+    <div style={{ flex: 1, fontSize: 14 }}>{label}</div>
+    <div>{children}</div>
+  </div>
+);
+
+const inputStyle = {
+  background: "var(--bg-elev-2)", border: "1px solid var(--hairline)",
+  borderRadius: 6, padding: "6px 10px", fontSize: 13, color: "var(--text)",
+  outline: "none", minWidth: 200, textAlign: "right",
+  fontFamily: "var(--font-mono)",
+};
+const selectStyle = { ...inputStyle, padding: "6px 26px 6px 10px", appearance: "none" };
+
+const Toggle = ({ on: onProp, defaultOn, onChange }) => {
+  const [internal, setInternal] = useStateIF(!!defaultOn);
+  const on = onProp ?? internal;
+  const set = () => { if (onProp == null) setInternal(s => !s); onChange?.(); };
+  return (
+    <button onClick={set} style={{
+      width: 38, height: 22, borderRadius: 999, padding: 2,
+      background: on ? "var(--text)" : "var(--bg-tint-2)",
+      transition: "background 0.2s", display: "flex", alignItems: "center",
+      border: "1px solid var(--hairline)",
+    }}>
+      <span style={{
+        width: 16, height: 16, borderRadius: 999, background: "var(--bg-elev)",
+        boxShadow: "0 1px 2px rgba(0,0,0,0.2)",
+        transform: on ? "translateX(16px)" : "translateX(0)",
+        transition: "transform 0.22s var(--ease-spring)",
+      }} />
+    </button>
+  );
+};
+
+Object.assign(window, { InstallFlow, Toggle });
+</script>
+
+<!-- ═══════════════════════════════ views.jsx ═══════════════════════════════ -->
+<script type="text/babel">
+const { useState: useStateV, useMemo: useMemoV } = React;
+
+const DiscoverView = ({ onOpen }) => {
+  const featured = AGENTS_BY_ID["code-reviewer"];
+  return (
+    <div style={{ maxWidth: 1280, margin: "0 auto", padding: "0 36px 64px" }}>
+      <HeroFeature agent={featured} onOpen={onOpen} />
+
+      {COLLECTIONS.map((col, i) => (
+        <section key={col.id} style={{ marginBottom: 56 }}>
+          <div style={{ display: "flex", alignItems: "flex-end", gap: 14, marginBottom: 22, paddingBottom: 12, boxShadow: "inset 0 -1px 0 var(--hairline)" }}>
+            <span className="numeral" style={{ fontSize: 28, color: "var(--text-4)" }}>{`§${(i+1).toString().padStart(2,"0")}`}</span>
+            <div style={{ flex: 1 }}>
+              <h2 className="display" style={{ fontSize: 32, lineHeight: 1.05, letterSpacing: "-0.02em" }}>{col.title}</h2>
+              <p style={{ fontSize: 13.5, color: "var(--text-3)", marginTop: 4 }}>{col.subtitle}</p>
+            </div>
+            <button style={{ fontSize: 13, color: "var(--text-2)" }}>See all →</button>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 14 }}>
+            {col.agents.map(id => <AgentCard key={id} agent={AGENTS_BY_ID[id]} onOpen={onOpen} compact installed={INSTALLED.includes(id)} />)}
+          </div>
+        </section>
+      ))}
+
+      <section>
+        <div style={{ display: "flex", alignItems: "flex-end", gap: 14, marginBottom: 12, paddingBottom: 12, boxShadow: "inset 0 -1px 0 var(--hairline)" }}>
+          <span className="numeral" style={{ fontSize: 28, color: "var(--text-4)" }}>§04</span>
+          <div style={{ flex: 1 }}>
+            <h2 className="display" style={{ fontSize: 32, lineHeight: 1.05 }}>Full index</h2>
+            <p style={{ fontSize: 13.5, color: "var(--text-3)", marginTop: 4 }}>{AGENTS.length} agents in this volume.</p>
+          </div>
+        </div>
+        <div>
+          {AGENTS.map(a => <AgentRow key={a.id} agent={a} onOpen={onOpen} installed={INSTALLED.includes(a.id)} />)}
+        </div>
+      </section>
+    </div>
+  );
+};
+
+const SearchView = ({ onOpen }) => {
+  const [q, setQ] = useStateV("");
+  const [cat, setCat] = useStateV("all");
+  const [type, setType] = useStateV("all");
+  const [price, setPrice] = useStateV("all");
+
+  const filtered = useMemoV(() => {
+    let xs = AGENTS;
+    if (cat !== "all") xs = xs.filter(a => a.category === cat);
+    if (type !== "all") xs = xs.filter(a => a.type === type);
+    if (price === "free") xs = xs.filter(a => a.price === "Free");
+    if (price === "paid") xs = xs.filter(a => a.price !== "Free");
+    if (q) { const s = q.toLowerCase(); xs = xs.filter(a => a.name.toLowerCase().includes(s) || a.tagline.toLowerCase().includes(s)); }
+    return xs;
+  }, [q, cat, type, price]);
+
+  return (
+    <div style={{ maxWidth: 1280, margin: "0 auto", padding: "0 36px 64px" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "200px 1fr", gap: 36 }} className="search-grid">
+        <aside style={{ position: "sticky", top: 200, alignSelf: "flex-start", display: "flex", flexDirection: "column", gap: 24 }} className="filter-rail">
+          <div><div className="eyebrow" style={{ marginBottom: 10 }}>Discipline</div>{CATEGORIES.map(c => <FilterOpt key={c.id} active={cat===c.id} onClick={() => setCat(c.id)} count={c.id==="all"?AGENTS.length:AGENTS.filter(a=>a.category===c.id).length}>{c.label}</FilterOpt>)}</div>
+          <div><div className="eyebrow" style={{ marginBottom: 10 }}>Type</div>{["all","Autonomous","Pipeline","Assistant","Event-driven","Scheduled"].map(t => <FilterOpt key={t} active={type===t} onClick={() => setType(t)}>{t==="all"?"All types":t}</FilterOpt>)}</div>
+          <div><div className="eyebrow" style={{ marginBottom: 10 }}>Pricing</div>{[["all","All"],["free","Free"],["paid","Paid"]].map(([id,l]) => <FilterOpt key={id} active={price===id} onClick={() => setPrice(id)}>{l}</FilterOpt>)}</div>
+        </aside>
+        <div>
+          <div style={{ marginBottom: 18 }}><SearchField value={q} onChange={setQ} placeholder="Search by name, capability, or skill" /></div>
+          <div style={{ fontSize: 13, color: "var(--text-3)", marginBottom: 10, fontFamily: "var(--font-mono)" }}>
+            {filtered.length.toString().padStart(2,"0")} {filtered.length === 1 ? "result" : "results"}{q && <> · "{q}"</>}
+          </div>
+          {filtered.length === 0
+            ? <div style={{ padding: 60, textAlign: "center", color: "var(--text-3)" }}>No agents match. Try fewer filters.</div>
+            : <div>{filtered.map(a => <AgentRow key={a.id} agent={a} onOpen={onOpen} installed={INSTALLED.includes(a.id)} />)}</div>}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const FilterOpt = ({ active, onClick, children, count }) => (
+  <button onClick={onClick} style={{
+    display: "flex", alignItems: "center", gap: 8, padding: "6px 0", width: "100%",
+    fontSize: 13.5, fontWeight: active ? 500 : 400, textAlign: "left",
+    color: active ? "var(--text)" : "var(--text-3)",
+    boxShadow: "inset 0 -1px 0 var(--hairline)",
+  }}>
+    <span style={{ flex: 1 }}>{children}</span>
+    {active && <span style={{ width: 6, height: 6, borderRadius: 999, background: "var(--accent)" }} />}
+    {count != null && <span style={{ fontSize: 11.5, color: "var(--text-4)", fontFamily: "var(--font-mono)" }}>{String(count).padStart(2,"0")}</span>}
+  </button>
+);
+
+const CategoriesView = ({ onOpen }) => (
+  <div style={{ maxWidth: 1280, margin: "0 auto", padding: "0 36px 64px" }}>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 1, background: "var(--hairline)", border: "1px solid var(--hairline)" }}>
+      {CATEGORIES.filter(c => c.id !== "all").map((cat, i) => {
+        const sample = AGENTS.filter(a => a.category === cat.id);
+        const count = sample.length;
+        const c = `var(--${cat.hue})`;
+        return (
+          <button key={cat.id} onClick={() => onOpen?.(sample[0]?.id)}
+            style={{ textAlign: "left", padding: 26, background: "var(--bg-elev)", display: "flex", flexDirection: "column", gap: 14, minHeight: 220, position: "relative" }}>
+            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
+              <span className="numeral" style={{ fontSize: 22, color: c }}>{String(i+1).padStart(2,"0")}</span>
+              <span style={{ fontSize: 11.5, color: "var(--text-3)", fontFamily: "var(--font-mono)" }}>{count} agents</span>
+            </div>
+            <div className="display" style={{ fontSize: 32, lineHeight: 1, marginTop: "auto" }}>{cat.label}</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+              {sample.slice(0, 3).map(a => <div key={a.id} style={{ fontSize: 13, color: "var(--text-3)" }}>— {a.name}</div>)}
+            </div>
+            <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 2, background: c }} />
+          </button>
+        );
+      })}
+    </div>
+  </div>
+);
+
+const InstalledView = ({ installedIds, onOpen }) => {
+  const items = installedIds.map(id => AGENTS_BY_ID[id]).filter(Boolean);
+  if (!items.length) return <div style={{ padding: 60, textAlign: "center", color: "var(--text-3)" }}>No agents installed yet.</div>;
+  return (
+    <div style={{ maxWidth: 1280, margin: "0 auto", padding: "0 36px 64px" }}>
+      <section style={{ marginBottom: 56 }}>
+        <div className="eyebrow" style={{ marginBottom: 14 }}>Live activity</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 1, background: "var(--hairline)", border: "1px solid var(--hairline)" }}>
+          {[
+            { agent: "Code Reviewer",  action: "Reviewing PR #4218",      eta: "12s",     hue: "c-moss",  active: true },
+            { agent: "Research Scout", action: "Building morning digest", eta: "2m left", hue: "c-violet",active: true },
+            { agent: "Ticket Triage",  action: "Queue clear · 14 today",  eta: "idle",    hue: "c-ocean", active: false },
+          ].map((act, i) => (
+            <div key={i} style={{ padding: 18, background: "var(--bg-elev)" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                <span style={{ width: 6, height: 6, borderRadius: 999, background: act.active ? `var(--${act.hue})` : "var(--text-4)", animation: act.active ? "pulse 1.6s infinite" : "none" }} />
+                <div style={{ fontSize: 13.5, fontWeight: 500 }}>{act.agent}</div>
+                <div style={{ flex: 1 }} />
+                <div style={{ fontSize: 11.5, color: "var(--text-3)", fontFamily: "var(--font-mono)" }}>{act.eta}</div>
+              </div>
+              <div style={{ fontSize: 13, color: "var(--text-2)" }}>{act.action}</div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <div className="eyebrow" style={{ marginBottom: 14 }}>Your workshop · {items.length} agents</div>
+      <div>
+        {items.map(a => (
+          <div key={a.id} style={{ display: "grid", gridTemplateColumns: "auto 1fr auto auto", gap: 18, alignItems: "center", padding: "18px 8px", boxShadow: "inset 0 -1px 0 var(--hairline)" }}>
+            <AgentMark agent={a} size={40} />
+            <div style={{ minWidth: 0 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <span className="display" style={{ fontSize: 19 }}>{a.name}</span>
+                <Pill tone="success">Active</Pill>
+              </div>
+              <div style={{ fontSize: 12.5, color: "var(--text-3)", marginTop: 2 }}>{a.tagline}</div>
+            </div>
+            <div style={{ display: "flex", gap: 18, fontSize: 12, color: "var(--text-3)", fontFamily: "var(--font-mono)" }} className="installed-stats">
+              <span>142 runs</span><span>2m ago</span><span>98.7%</span>
+            </div>
+            <div style={{ display: "flex", gap: 8 }}>
+              <Button variant="secondary" size="sm" icon="settings" onClick={() => onOpen(a.id)}>Config</Button>
+              <Button variant="primary" size="sm" icon="play">Run</Button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const SkillsView = () => {
+  const [tab, setTab] = useStateV("groups");
+  const [q, setQ] = useStateV("");
+  return (
+    <div style={{ maxWidth: 1280, margin: "0 auto", padding: "0 36px 64px" }}>
+      <div style={{ display: "flex", gap: 14, alignItems: "center", marginBottom: 22, flexWrap: "wrap" }}>
+        <div style={{ flex: 1, minWidth: 240 }}><SearchField value={q} onChange={setQ} placeholder="Search 55 skills" /></div>
+        <Tabs value={tab} onChange={setTab} items={[{ id: "groups", label: "Groups" }, { id: "all", label: "All skills" }]} />
+      </div>
+
+      {tab === "groups" ? (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 1, background: "var(--hairline)", border: "1px solid var(--hairline)" }}>
+          {SKILL_GROUPS.map((g, i) => {
+            const c = `var(--${g.hue})`;
+            return (
+              <button key={g.id} style={{ textAlign: "left", padding: 22, background: "var(--bg-elev)", display: "flex", flexDirection: "column", gap: 10, minHeight: 170 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                  <span className="numeral" style={{ fontSize: 18, color: c }}>{String(i+1).padStart(2,"0")}</span>
+                  <span style={{ fontSize: 11.5, color: "var(--text-3)", fontFamily: "var(--font-mono)" }}>{g.count} skills</span>
+                </div>
+                <div className="display" style={{ fontSize: 24 }}>{g.id}</div>
+                <div style={{ fontSize: 13, color: "var(--text-3)", lineHeight: 1.4 }}>{g.desc}</div>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <div>
+          {SKILLS.filter(s => !q || s.name.toLowerCase().includes(q.toLowerCase()) || s.desc.toLowerCase().includes(q.toLowerCase())).map(s => (
+            <div key={s.id} style={{ display: "grid", gridTemplateColumns: "auto 1fr auto auto auto", gap: 18, alignItems: "center", padding: "14px 8px", boxShadow: "inset 0 -1px 0 var(--hairline)" }}>
+              <span style={{ width: 8, height: 8, borderRadius: 999, background: `var(--${s.hue})` }} />
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontFamily: "var(--font-mono)", fontSize: 13.5, fontWeight: 500 }}>{s.name}</div>
+                <div style={{ fontSize: 12.5, color: "var(--text-3)", marginTop: 1 }}>{s.desc}</div>
+              </div>
+              <Pill>{s.group}</Pill>
+              <span style={{ fontSize: 12, color: "var(--text-3)", fontFamily: "var(--font-mono)", minWidth: 60, textAlign: "right" }}>{s.calls}</span>
+              <Button variant="ghost" size="sm" icon="plus">Add</Button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+Object.assign(window, { DiscoverView, SearchView, CategoriesView, InstalledView, SkillsView });
+</script>
+
+<!-- ═══════════════════════════════ tweaks-panel.jsx ══════════════════════════ -->
+<script type="text/babel">
+const __TWEAKS_STYLE = `
+  .twk-panel{position:fixed;right:16px;bottom:16px;z-index:2147483646;width:280px;
+    max-height:calc(100vh - 32px);display:flex;flex-direction:column;
+    background:rgba(250,249,247,.78);color:#29261b;
+    -webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);
+    border:.5px solid rgba(255,255,255,.6);border-radius:14px;
+    box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 12px 40px rgba(0,0,0,.18);
+    font:11.5px/1.4 ui-sans-serif,system-ui,-apple-system,sans-serif;overflow:hidden}
+  .twk-hd{display:flex;align-items:center;justify-content:space-between;
+    padding:10px 8px 10px 14px;cursor:move;user-select:none}
+  .twk-hd b{font-size:12px;font-weight:600;letter-spacing:.01em}
+  .twk-x{appearance:none;border:0;background:transparent;color:rgba(41,38,27,.55);
+    width:22px;height:22px;border-radius:6px;cursor:default;font-size:13px;line-height:1}
+  .twk-x:hover{background:rgba(0,0,0,.06);color:#29261b}
+  .twk-body{padding:2px 14px 14px;display:flex;flex-direction:column;gap:10px;
+    overflow-y:auto;overflow-x:hidden;min-height:0;
+    scrollbar-width:thin;scrollbar-color:rgba(0,0,0,.15) transparent}
+  .twk-row{display:flex;flex-direction:column;gap:5px}
+  .twk-row-h{flex-direction:row;align-items:center;justify-content:space-between;gap:10px}
+  .twk-lbl{display:flex;justify-content:space-between;align-items:baseline;color:rgba(41,38,27,.72)}
+  .twk-lbl>span:first-child{font-weight:500}
+  .twk-sect{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
+    color:rgba(41,38,27,.45);padding:10px 0 0}
+  .twk-seg{position:relative;display:flex;padding:2px;border-radius:8px;
+    background:rgba(0,0,0,.06);user-select:none}
+  .twk-seg-thumb{position:absolute;top:2px;bottom:2px;border-radius:6px;
+    background:rgba(255,255,255,.9);box-shadow:0 1px 2px rgba(0,0,0,.12);
+    transition:left .15s cubic-bezier(.3,.7,.4,1),width .15s}
+  .twk-seg button{appearance:none;position:relative;z-index:1;flex:1;border:0;
+    background:transparent;color:inherit;font:inherit;font-weight:500;height:22px;
+    border-radius:6px;cursor:default;padding:0}
+  .twk-toggle{position:relative;width:32px;height:18px;border:0;border-radius:999px;
+    background:rgba(0,0,0,.15);transition:background .15s;cursor:default;padding:0}
+  .twk-toggle[data-on="1"]{background:#34c759}
+  .twk-toggle i{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;
+    background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+  .twk-toggle[data-on="1"] i{transform:translateX(14px)}
+`;
+
+function useTweaks(defaults) {
+  const [values, setValues] = React.useState(defaults);
+  const setTweak = React.useCallback((key, val) => {
+    setValues((prev) => ({ ...prev, [key]: val }));
+  }, []);
+  return [values, setTweak];
+}
+
+function TweaksPanel({ title = 'Tweaks', defaultPosition, children }) {
+  const [open, setOpen] = React.useState(false);
+  const dragRef = React.useRef(null);
+  const offsetRef = React.useRef(defaultPosition ? { x: defaultPosition.right || 20, y: 20 } : { x: 16, y: 16 });
+  const PAD = 16;
+
+  const clampToViewport = React.useCallback(() => {
+    const panel = dragRef.current;
+    if (!panel) return;
+    const w = panel.offsetWidth, h = panel.offsetHeight;
+    const maxRight = Math.max(PAD, window.innerWidth - w - PAD);
+    const maxBottom = Math.max(PAD, window.innerHeight - h - PAD);
+    offsetRef.current = {
+      x: Math.min(maxRight, Math.max(PAD, offsetRef.current.x)),
+      y: Math.min(maxBottom, Math.max(PAD, offsetRef.current.y)),
+    };
+    panel.style.right = offsetRef.current.x + 'px';
+    panel.style.bottom = offsetRef.current.y + 'px';
+  }, []);
+
+  React.useEffect(() => {
+    if (!open) return;
+    clampToViewport();
+  }, [open, clampToViewport]);
+
+  React.useEffect(() => {
+    const onMsg = (e) => {
+      const t = e?.data?.type;
+      if (t === '__activate_edit_mode') setOpen(true);
+      else if (t === '__deactivate_edit_mode') setOpen(false);
+    };
+    window.addEventListener('message', onMsg);
+    window.parent.postMessage({ type: '__edit_mode_available' }, '*');
+    return () => window.removeEventListener('message', onMsg);
+  }, []);
+
+  const dismiss = () => setOpen(false);
+
+  const onDragStart = (e) => {
+    const panel = dragRef.current;
+    if (!panel) return;
+    const r = panel.getBoundingClientRect();
+    const sx = e.clientX, sy = e.clientY;
+    const startRight = window.innerWidth - r.right;
+    const startBottom = window.innerHeight - r.bottom;
+    const move = (ev) => {
+      offsetRef.current = {
+        x: startRight - (ev.clientX - sx),
+        y: startBottom - (ev.clientY - sy),
+      };
+      clampToViewport();
+    };
+    const up = () => {
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('mouseup', up);
+    };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+  };
+
+  if (!open) return null;
+  return (
+    <>
+      <style>{__TWEAKS_STYLE}</style>
+      <div ref={dragRef} className="twk-panel"
+           style={{ right: offsetRef.current.x, bottom: offsetRef.current.y }}>
+        <div className="twk-hd" onMouseDown={onDragStart}>
+          <b>{title}</b>
+          <button className="twk-x" aria-label="Close tweaks" onMouseDown={(e) => e.stopPropagation()} onClick={dismiss}>✕</button>
+        </div>
+        <div className="twk-body">{children}</div>
+      </div>
+    </>
+  );
+}
+
+function TweakSection({ label, title, children }) {
+  return (
+    <>
+      <div className="twk-sect">{label || title}</div>
+      {children}
+    </>
+  );
+}
+
+function TweakRow({ label, value, children, inline = false }) {
+  return (
+    <div className={inline ? 'twk-row twk-row-h' : 'twk-row'}>
+      <div className="twk-lbl"><span>{label}</span></div>
+      {children}
+    </div>
+  );
+}
+
+function TweakRadio({ label, value, options, onChange }) {
+  const trackRef = React.useRef(null);
+  const [dragging, setDragging] = React.useState(false);
+  const opts = options.map((o) => (typeof o === 'object' ? o : { value: o, label: o }));
+  const idx = Math.max(0, opts.findIndex((o) => o.value === value));
+  const n = opts.length;
+  const valueRef = React.useRef(value);
+  valueRef.current = value;
+
+  const segAt = (clientX) => {
+    const r = trackRef.current.getBoundingClientRect();
+    const inner = r.width - 4;
+    const i = Math.floor(((clientX - r.left - 2) / inner) * n);
+    return opts[Math.max(0, Math.min(n - 1, i))].value;
+  };
+
+  const onPointerDown = (e) => {
+    setDragging(true);
+    const v0 = segAt(e.clientX);
+    if (v0 !== valueRef.current) onChange(v0);
+    const move = (ev) => {
+      if (!trackRef.current) return;
+      const v = segAt(ev.clientX);
+      if (v !== valueRef.current) onChange(v);
+    };
+    const up = () => {
+      setDragging(false);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+
+  return (
+    <TweakRow label={label}>
+      <div ref={trackRef} role="radiogroup" onPointerDown={onPointerDown}
+           className={dragging ? 'twk-seg dragging' : 'twk-seg'}>
+        <div className="twk-seg-thumb"
+             style={{ left: `calc(2px + ${idx} * (100% - 4px) / ${n})`,
+                      width: `calc((100% - 4px) / ${n})` }} />
+        {opts.map((o) => (
+          <button key={o.value} type="button" role="radio" aria-checked={o.value === value}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </TweakRow>
+  );
+}
+
+Object.assign(window, {
+  useTweaks, TweaksPanel, TweakSection, TweakRow, TweakRadio,
+});
+</script>
+
+<!-- ═══════════════════════════════ App ════════════════════════════════════ -->
+<script type="text/babel">
+const { useState: useStateApp, useEffect: useEffectApp } = React;
+
+const TWEAKS_DEFAULTS = {
+  "theme": "light",
+  "accent": "rust",
+  "density": "comfortable"
+};
+
+const ACCENTS = {
+  rust:   { light: "#b54a18", dark: "#d96838", label: "Rust" },
+  ink:    { light: "#1f1b16", dark: "#f0ead8", label: "Ink" },
+  ocean:  { light: "#2c5d76", dark: "#6090a8", label: "Ocean" },
+  moss:   { light: "#4a6b3a", dark: "#88a878", label: "Moss" },
+  violet: { light: "#553978", dark: "#9078b0", label: "Violet" },
+};
+
+function App() {
+  const [tab, setTab] = useStateApp("marketplace");
+  const [openAgent, setOpenAgent] = useStateApp(null);
+  const [installAgent, setInstallAgent] = useStateApp(null);
+  const [installed, setInstalled] = useStateApp(window.INSTALLED);
+  const [t, setTRaw] = useStateApp(TWEAKS_DEFAULTS);
+  const setT = (updates) => setTRaw(prev => ({ ...prev, ...updates }));
+
+  useEffectApp(() => {
+    document.documentElement.dataset.theme = t.theme;
+    const a = ACCENTS[t.accent] || ACCENTS.rust;
+    document.documentElement.style.setProperty("--accent", t.theme === "dark" ? a.dark : a.light);
+    document.documentElement.style.setProperty("--accent-soft", `color-mix(in oklab, ${t.theme === "dark" ? a.dark : a.light} 14%, transparent)`);
+    document.documentElement.style.setProperty("--text-on-accent", t.theme === "dark" ? "#1a1814" : "#faf6ee");
+    document.body.style.fontSize = t.density === "compact" ? "13.5px" : "14px";
+  }, [t.theme, t.accent, t.density]);
+
+  const toggleTheme = () => setT({ theme: t.theme === "dark" ? "light" : "dark" });
+
+  const openInstall = (id) => { setOpenAgent(null); setInstallAgent(id); };
+  const onInstalled = (id) => setInstalled(prev => prev.includes(id) ? prev : [...prev, id]);
+
+  const TITLES = {
+    marketplace: { kicker: "Volume Ⅸ — Spring", title: "The Atelier Index.", lede: "An editorial review of the agents worth installing this season — handpicked, ranked, annotated." },
+    search:      { kicker: "Search", title: "Find your agent.", lede: "Filter by discipline, type, or pricing. The index is small and opinionated." },
+    categories:  { kicker: "Disciplines", title: "By practice.", lede: "Eight disciplines, every agent in the volume sorted into one." },
+    skills:      { kicker: "Skill Library", title: "The atomic units.", lede: "55 skills agents call to actually do things — connectors, code, comms." },
+    installed:   { kicker: "Workshop", title: "Your agents at work.", lede: "Live activity, runs, and config for every agent you've installed." },
+  };
+  const meta = TITLES[tab];
+
+  return (
+    <div className="layout">
+      <Sidebar tab={tab} setTab={setTab} installedCount={installed.length} />
+      <main style={{ minWidth: 0 }}>
+        <TopBar
+          kicker={meta.kicker} title={meta.title} lede={meta.lede}
+          theme={t.theme} toggleTheme={toggleTheme}
+        />
+        <div style={{ paddingTop: 36 }}>
+          {tab === "marketplace" && <DiscoverView onOpen={setOpenAgent} />}
+          {tab === "search"      && <SearchView onOpen={setOpenAgent} />}
+          {tab === "categories"  && <CategoriesView onOpen={setOpenAgent} />}
+          {tab === "skills"      && <SkillsView />}
+          {tab === "installed"   && <InstalledView installedIds={installed} onOpen={setOpenAgent} />}
+        </div>
+        <footer style={{ padding: "60px 36px 40px", borderTop: "1px solid var(--hairline)", marginTop: 60, maxWidth: 1280, marginLeft: "auto", marginRight: "auto", display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 18 }}>
+          <div>
+            <Wordmark size={20} />
+            <div style={{ fontSize: 12.5, color: "var(--text-3)", marginTop: 8, maxWidth: 360, lineHeight: 1.5 }}>An editorial index of agents, skills, and connectors. Issued quarterly, opinionated by design.</div>
+          </div>
+          <div style={{ fontSize: 11, color: "var(--text-4)", fontFamily: "var(--font-mono)", letterSpacing: 0.4, textAlign: "right" }}>
+            № IX · MMXXVI<br />Set in Fraunces & Inter
+          </div>
+        </footer>
+      </main>
+
+      <AgentDetail
+        agentId={openAgent}
+        onClose={() => setOpenAgent(null)}
+        onInstall={openInstall}
+        installed={openAgent && installed.includes(openAgent)}
+      />
+      <InstallFlow
+        agentId={installAgent}
+        onClose={() => setInstallAgent(null)}
+        onComplete={onInstalled}
+      />
+
+      {TweaksPanel && (
+        <TweaksPanel title="Tweaks" defaultPosition={{ right: 20, top: 20 }}>
+          <TweakSection title="Appearance">
+            <TweakRadio label="Theme" value={t.theme} onChange={v => setT({ theme: v })}
+              options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }]} />
+            <TweakRadio label="Accent" value={t.accent} onChange={v => setT({ accent: v })}
+              options={Object.entries(ACCENTS).map(([k, a]) => ({ value: k, label: a.label }))} />
+            <TweakRadio label="Density" value={t.density} onChange={v => setT({ density: v })}
+              options={[{ value: "comfortable", label: "Comfortable" }, { value: "compact", label: "Compact" }]} />
+          </TweakSection>
+        </TweaksPanel>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>

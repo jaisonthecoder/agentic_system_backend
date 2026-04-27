@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgentOS — Context Management Layer</title>
+<link href="https://fonts.googleapis.com/css2?family=Cabinet+Grotesk:wght@400;700;800&family=Fira+Code:wght@400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0e1117; --panel:#161b27; --panel2:#1c2333; --panel3:#212840;
+  --border:#252d3d; --border2:#2f3a52;
+  --accent:#6ee7b7; --blue:#60a5fa; --purple:#c084fc;
+  --amber:#fbbf24; --red:#f87171; --pink:#f472b6;
+  --text:#e8edf5; --muted:#5a6580; --muted2:#8892a4;
+  --head:'Cabinet Grotesk',sans-serif; --mono:'Fira Code',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:var(--head);font-size:14px;}
+::-webkit-scrollbar{width:4px;} ::-webkit-scrollbar-thumb{background:var(--border2);}
+
+/* NAV */
+.nav{position:sticky;top:0;z-index:99;height:50px;background:rgba(22,27,39,.95);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 40px;gap:12px;}
+.logo{font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px;}
+.logo-dot{width:20px;height:20px;border-radius:6px;background:linear-gradient(135deg,var(--accent),var(--blue));
+  display:flex;align-items:center;justify-content:center;font-size:10px;color:#000;font-weight:900;}
+.sep{width:1px;height:20px;background:var(--border);}
+.nav-sub{font-size:12px;color:var(--muted2);}
+.nav-links{margin-left:auto;display:flex;gap:4px;}
+.nav-link{padding:5px 12px;border-radius:6px;font-size:12px;font-weight:600;color:var(--muted2);
+  cursor:pointer;border:none;background:none;font-family:var(--head);transition:.15s;}
+.nav-link:hover{background:var(--panel2);color:var(--text);}
+
+/* HERO */
+.hero{text-align:center;padding:60px 40px 44px;max-width:760px;margin:0 auto;}
+.hero-tag{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:700;
+  letter-spacing:2px;text-transform:uppercase;color:var(--purple);margin-bottom:16px;
+  padding:5px 14px;border-radius:20px;background:rgba(192,132,252,.08);border:1px solid rgba(192,132,252,.2);}
+.hero h1{font-size:clamp(26px,4vw,44px);font-weight:800;line-height:1.1;margin-bottom:14px;}
+.hero h1 span{background:linear-gradient(90deg,var(--purple),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.hero p{font-size:14px;color:var(--muted2);line-height:1.7;}
+
+/* WRAP */
+.wrap{max-width:1100px;margin:0 auto;padding:0 40px 80px;}
+
+/* SECTION HEADER */
+.sh{display:flex;align-items:center;gap:14px;margin-bottom:24px;margin-top:60px;}
+.sh-icon{width:34px;height:34px;border-radius:9px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:15px;
+  background:linear-gradient(135deg,var(--purple),var(--blue));}
+.sh-title{font-size:19px;font-weight:800;}
+.sh-sub{font-size:12px;color:var(--muted2);margin-top:2px;}
+
+/* CODE */
+.code{background:#070a0f;border:1px solid var(--border2);border-radius:10px;overflow:hidden;margin-top:8px;}
+.code-hdr{padding:9px 14px;background:var(--panel);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:8px;}
+.code-dots{display:flex;gap:5px;}
+.code-dot{width:9px;height:9px;border-radius:50%;}
+.code-lang{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted2);}
+.code-file{font-size:10px;color:var(--muted);font-family:var(--mono);margin-left:auto;}
+.code-body{padding:14px 18px;font-family:var(--mono);font-size:12px;line-height:1.9;overflow-x:auto;}
+.kw{color:#c084fc;} .str{color:#6ee7b7;} .fn{color:#60a5fa;}
+.key{color:#fbbf24;} .num{color:#fb923c;} .cmt{color:#374151;font-style:italic;}
+.type{color:#34d399;} .attr{color:#a78bfa;} .wht{color:#e8edf5;}
+
+/* CALLOUT */
+.callout{padding:14px 18px;border-radius:9px;border-left:3px solid var(--accent);
+  background:rgba(110,231,183,.06);display:flex;gap:10px;margin-top:12px;}
+.callout.blue{border-color:var(--blue);background:rgba(96,165,250,.06);}
+.callout.amber{border-color:var(--amber);background:rgba(251,191,36,.06);}
+.callout.purple{border-color:var(--purple);background:rgba(192,132,252,.06);}
+.callout.red{border-color:var(--red);background:rgba(248,113,113,.06);}
+.callout-icon{font-size:14px;margin-top:1px;flex-shrink:0;}
+.callout-text{font-size:12px;color:var(--text);line-height:1.6;}
+.callout-text strong{font-weight:700;}
+
+/* GRID */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+
+/* CARDS */
+.cc{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px;transition:.2s;}
+.cc:hover{border-color:var(--border2);transform:translateY(-1px);}
+.cc-icon{font-size:22px;margin-bottom:10px;}
+.cc-title{font-size:13px;font-weight:800;margin-bottom:5px;}
+.cc-desc{font-size:12px;color:var(--muted2);line-height:1.6;}
+
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse;}
+.tbl th{text-align:left;padding:10px 14px;font-size:10px;font-weight:700;
+  letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);
+  border-bottom:1px solid var(--border2);background:var(--panel2);}
+.tbl td{padding:11px 14px;border-bottom:1px solid var(--border);font-size:12px;}
+.tbl tr:last-child td{border-bottom:none;}
+.tbl tr:hover td{background:var(--panel2);}
+.tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:700;}
+.tag-grn{background:rgba(110,231,183,.12);color:var(--accent);border:1px solid rgba(110,231,183,.25);}
+.tag-red{background:rgba(248,113,113,.12);color:var(--red);border:1px solid rgba(248,113,113,.25);}
+.tag-amb{background:rgba(251,191,36,.12);color:var(--amber);border:1px solid rgba(251,191,36,.25);}
+.tag-pur{background:rgba(192,132,252,.12);color:var(--purple);border:1px solid rgba(192,132,252,.25);}
+.tag-blu{background:rgba(96,165,250,.12);color:var(--blue);border:1px solid rgba(96,165,250,.25);}
+
+/* ARCH LAYER */
+.arch{display:flex;flex-direction:column;gap:4px;}
+.arch-row{display:flex;align-items:center;gap:8px;}
+.arch-layer{flex:1;padding:9px 14px;border-radius:8px;border:1px solid var(--border2);
+  font-size:12px;font-weight:600;display:flex;align-items:center;gap:10px;}
+.arch-arrow{color:var(--muted);font-size:11px;flex-shrink:0;}
+.l0{border-color:rgba(96,165,250,.3);background:rgba(96,165,250,.05);color:var(--blue);}
+.l1{border-color:rgba(192,132,252,.3);background:rgba(192,132,252,.05);color:var(--purple);}
+.l2{border-color:rgba(110,231,183,.3);background:rgba(110,231,183,.05);color:var(--accent);}
+.l3{border-color:rgba(251,191,36,.3);background:rgba(251,191,36,.05);color:var(--amber);}
+.l4{border-color:rgba(244,114,182,.3);background:rgba(244,114,182,.05);color:var(--pink);}
+.l5{border-color:rgba(248,113,113,.3);background:rgba(248,113,113,.05);color:var(--red);}
+.l6{border-color:rgba(96,165,250,.2);background:rgba(96,165,250,.04);color:var(--muted2);}
+.ctx{border-color:rgba(192,132,252,.5)!important;background:rgba(192,132,252,.15)!important;
+  color:var(--purple)!important;box-shadow:0 0 0 1px rgba(192,132,252,.2);}
+
+/* MEMORY TYPE CARDS */
+.mem-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+.mem-card{border-radius:12px;padding:18px;border:1px solid var(--border);position:relative;overflow:hidden;}
+.mem-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.mem-card.in-ctx::before{background:var(--blue);}
+.mem-card.episodic::before{background:var(--accent);}
+.mem-card.semantic::before{background:var(--purple);}
+.mem-card.procedural::before{background:var(--amber);}
+.mem-card.in-ctx{background:rgba(96,165,250,.05);border-color:rgba(96,165,250,.2);}
+.mem-card.episodic{background:rgba(110,231,183,.05);border-color:rgba(110,231,183,.2);}
+.mem-card.semantic{background:rgba(192,132,252,.05);border-color:rgba(192,132,252,.2);}
+.mem-card.procedural{background:rgba(251,191,36,.05);border-color:rgba(251,191,36,.2);}
+.mem-badge{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;
+  padding:2px 7px;border-radius:10px;margin-bottom:10px;display:inline-block;}
+.mem-card.in-ctx .mem-badge{background:rgba(96,165,250,.15);color:var(--blue);}
+.mem-card.episodic .mem-badge{background:rgba(110,231,183,.15);color:var(--accent);}
+.mem-card.semantic .mem-badge{background:rgba(192,132,252,.15);color:var(--purple);}
+.mem-card.procedural .mem-badge{background:rgba(251,191,36,.15);color:var(--amber);}
+.mem-title{font-size:14px;font-weight:800;margin-bottom:6px;}
+.mem-desc{font-size:12px;color:var(--muted2);line-height:1.6;margin-bottom:10px;}
+.mem-example{font-size:11px;font-family:var(--mono);color:var(--muted);padding:6px 10px;
+  background:rgba(0,0,0,.3);border-radius:5px;border-left:2px solid var(--border2);}
+
+/* FLOW */
+.flow{display:flex;flex-direction:column;gap:0;}
+.fs{display:grid;grid-template-columns:40px 1fr;gap:16px;position:relative;}
+.fs:not(:last-child)::after{content:'';position:absolute;left:19px;top:40px;
+  width:2px;height:calc(100% - 10px);background:linear-gradient(var(--border2),var(--border));}
+.fs-left{padding-top:10px;}
+.fs-num{width:32px;height:32px;border-radius:50%;border:2px solid var(--border2);
+  background:var(--bg);display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:800;color:var(--muted2);position:relative;z-index:1;}
+.fs-num.ctx{background:rgba(192,132,252,.15);border-color:var(--purple);color:var(--purple);}
+.fs-body{padding:10px 0 28px;}
+.fs-layer{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-bottom:4px;}
+.fs-title{font-size:15px;font-weight:800;margin-bottom:6px;}
+.fs-desc{font-size:12px;color:var(--muted2);line-height:1.6;margin-bottom:12px;}
+
+/* MISSING vs ADDED */
+.diff-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.diff-card{border-radius:10px;padding:16px;}
+.diff-card.before{background:rgba(248,113,113,.05);border:1px solid rgba(248,113,113,.2);}
+.diff-card.after{background:rgba(110,231,183,.05);border:1px solid rgba(110,231,183,.2);}
+.diff-title{font-size:12px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+.diff-item{font-size:12px;color:var(--muted2);padding:4px 0;display:flex;gap:8px;align-items:flex-start;border-bottom:1px solid rgba(255,255,255,.04);}
+.diff-item:last-child{border-bottom:none;}
+.x{color:var(--red);flex-shrink:0;font-weight:700;}
+.chk{color:var(--accent);flex-shrink:0;font-weight:700;}
+
+/* FOOTER */
+.footer{border-top:1px solid var(--border);padding:30px 40px;
+  display:flex;align-items:center;gap:12px;max-width:1100px;margin:0 auto;}
+.footer-copy{margin-left:auto;font-size:12px;color:var(--muted);}
+
+/* RESEARCH BOX */
+.research-box{background:var(--panel);border:1px solid var(--border2);border-radius:12px;padding:20px;margin-top:12px;}
+.rb-src{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+.rb-quote{font-size:13px;color:var(--text);line-height:1.7;font-style:italic;border-left:3px solid var(--purple);padding-left:14px;}
+.rb-attr{font-size:11px;color:var(--muted2);margin-top:8px;}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="logo"><div class="logo-dot">A</div>AgentOS</div>
+  <div class="sep"></div>
+  <span class="nav-sub">Context Management — Research & Implementation Guide</span>
+  <div class="nav-links">
+    <button class="nav-link" onclick="document.getElementById('what').scrollIntoView({behavior:'smooth'})">What Is It</button>
+    <button class="nav-link" onclick="document.getElementById('types').scrollIntoView({behavior:'smooth'})">Memory Types</button>
+    <button class="nav-link" onclick="document.getElementById('current').scrollIntoView({behavior:'smooth'})">Current State</button>
+    <button class="nav-link" onclick="document.getElementById('architecture').scrollIntoView({behavior:'smooth'})">Architecture</button>
+    <button class="nav-link" onclick="document.getElementById('impl').scrollIntoView({behavior:'smooth'})">Implementation</button>
+    <button class="nav-link" onclick="document.getElementById('flow').scrollIntoView({behavior:'smooth'})">Full Flow</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-tag">🧠 Research-Backed Guide</div>
+  <h1>Context Management<br>in <span>Agentic Systems</span></h1>
+  <p>What it is, the 4 types of agent memory, what's currently missing in this project, and exactly where each piece slots into the 7-layer architecture.</p>
+</div>
+
+<div class="wrap">
+
+  <!-- WHAT IS IT -->
+  <div id="what">
+    <div class="sh">
+      <div class="sh-icon">💡</div>
+      <div><div class="sh-title">What Is Context Management?</div>
+      <div class="sh-sub">And why is it the most critical missing layer in most agentic systems?</div></div>
+    </div>
+
+    <div class="g3" style="margin-bottom:14px">
+      <div class="cc">
+        <div class="cc-icon">🪟</div>
+        <div class="cc-title">The Context Window Problem</div>
+        <div class="cc-desc">Every LLM has a fixed context window (200k tokens for Claude). Long-running agents fill it fast. Without management, older context gets silently truncated — the agent loses its own plan, prior results, and user preferences mid-run.</div>
+      </div>
+      <div class="cc">
+        <div class="cc-icon">🔄</div>
+        <div class="cc-title">Multi-Turn Memory Gap</div>
+        <div class="cc-desc">When a user returns next week and says "Continue the Risk App we discussed" — the agent has no memory of it. Each run is stateless by default. Context management gives agents persistent, retrievable memory across sessions.</div>
+      </div>
+      <div class="cc">
+        <div class="cc-icon">🤝</div>
+        <div class="cc-title">Cross-Agent Coordination</div>
+        <div class="cc-desc">In multi-agent runs (Planner + Pipeline + Subagents), each agent has its own context window. Without shared context, they duplicate work, contradict each other, and lose information during handoffs.</div>
+      </div>
+    </div>
+
+    <div class="research-box">
+      <div class="rb-src">📄 Source — Anthropic Engineering Blog (2025): "How we built our multi-agent research system"</div>
+      <div class="rb-quote">"The LeadResearcher begins by thinking through the approach and saving its plan to Memory to persist the context, since if the context window exceeds 200,000 tokens it will be truncated and it is important to retain the plan... When context limits approach, agents can spawn fresh subagents with clean contexts while maintaining continuity through careful handoffs."</div>
+      <div class="rb-attr">— Anthropic Engineering, June 2025</div>
+    </div>
+
+    <div class="research-box" style="margin-top:10px">
+      <div class="rb-src">📄 Source — Anthropic Engineering Blog (2025): Appendix</div>
+      <div class="rb-quote">"Subagent output to a filesystem to minimize the 'game of telephone.' Direct subagent outputs can bypass the main coordinator for certain types of results... Rather than requiring subagents to communicate everything through the lead agent, implement artifact systems where specialized agents can create outputs that persist independently."</div>
+      <div class="rb-attr">— Anthropic Engineering, June 2025</div>
+    </div>
+  </div>
+
+  <!-- MEMORY TYPES -->
+  <div id="types">
+    <div class="sh">
+      <div class="sh-icon">🗂️</div>
+      <div><div class="sh-title">The 4 Types of Agent Memory</div>
+      <div class="sh-sub">Modelled on how human cognitive memory works — all 4 are needed for production agents</div></div>
+    </div>
+
+    <div class="mem-grid">
+      <div class="mem-card in-ctx">
+        <div class="mem-badge">TYPE 1</div>
+        <div class="mem-title" style="color:var(--blue)">In-Context Memory</div>
+        <div class="mem-desc">The active LLM message array — everything in the current request's context window. Fast, immediate, but limited (200k tokens) and ephemeral (gone when the run ends).</div>
+        <div class="mem-example">messages = [<br>&nbsp;&nbsp;{"role":"user","content":"Build RiskApp"},<br>&nbsp;&nbsp;{"role":"assistant","content":"..."},<br>&nbsp;&nbsp;{"role":"user","content":"Add auth"}  <br>]</div>
+      </div>
+      <div class="mem-card episodic">
+        <div class="mem-badge">TYPE 2</div>
+        <div class="mem-title" style="color:var(--accent)">Episodic Memory</div>
+        <div class="mem-desc">Persistent store of "what happened in past sessions" — conversation history, run results, user preferences — indexed by session_id. Survives server restarts.</div>
+        <div class="mem-example">Redis key: session:abc123<br>→ { history: [...], <br>&nbsp;&nbsp;variables: {project:"RiskApp"},<br>&nbsp;&nbsp;last_seen: "2026-04-22" }</div>
+      </div>
+      <div class="mem-card semantic">
+        <div class="mem-badge">TYPE 3</div>
+        <div class="mem-title" style="color:var(--purple)">Semantic Memory</div>
+        <div class="mem-desc">Vector store of knowledge, facts, and documents. Agent can RAG-retrieve relevant chunks before acting — "know" things without them being in the active context window.</div>
+        <div class="mem-example">Query: "RiskApp entity model"<br>→ embed query<br>→ similarity search<br>→ top-3 relevant chunks<br>→ inject into context</div>
+      </div>
+      <div class="mem-card procedural">
+        <div class="mem-badge">TYPE 4</div>
+        <div class="mem-title" style="color:var(--amber)">Procedural Memory</div>
+        <div class="mem-desc">Learned patterns from past runs — "what worked, what failed, which skills performed best." Feeds back into the system prompt to improve future runs automatically.</div>
+        <div class="mem-example">Pattern: generate_api_layer<br>→ avg_score: 0.94<br>→ avg_latency: 8.2s<br>→ common_fix: "add [FromBody]"<br>→ inject as system hint</div>
+      </div>
+    </div>
+
+    <div style="margin-top:14px">
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Memory Type</th>
+            <th>Where Stored</th>
+            <th>Lifetime</th>
+            <th>Max Size</th>
+            <th>Use Case</th>
+            <th>Status in This Project</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="tag tag-blu">In-Context</span></td>
+            <td>LLM message array (RAM)</td>
+            <td>Single run only</td>
+            <td>~200k tokens</td>
+            <td>Current reasoning, tool results</td>
+            <td><span class="tag tag-grn">✓ Exists</span></td>
+          </tr>
+          <tr>
+            <td><span class="tag tag-grn">Episodic</span></td>
+            <td>Redis (hot) + Postgres (cold)</td>
+            <td>Weeks / months</td>
+            <td>Unlimited</td>
+            <td>Multi-turn chat, session continuity</td>
+            <td><span class="tag tag-amb">⚠ Dict only, no persist</span></td>
+          </tr>
+          <tr>
+            <td><span class="tag tag-pur">Semantic</span></td>
+            <td>Vector DB (pgvector / Qdrant)</td>
+            <td>Permanent</td>
+            <td>Millions of chunks</td>
+            <td>RAG retrieval, knowledge base</td>
+            <td><span class="tag tag-red">✗ Missing</span></td>
+          </tr>
+          <tr>
+            <td><span class="tag tag-amb">Procedural</span></td>
+            <td>Postgres + system prompt injection</td>
+            <td>Permanent</td>
+            <td>Compact JSON</td>
+            <td>Self-improvement across runs</td>
+            <td><span class="tag tag-red">✗ Missing</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- CURRENT STATE -->
+  <div id="current">
+    <div class="sh">
+      <div class="sh-icon">🔍</div>
+      <div><div class="sh-title">What's Currently in the Codebase</div>
+      <div class="sh-sub">The gap between what exists today and what a production context layer needs</div></div>
+    </div>
+
+    <div class="callout amber">
+      <span class="callout-icon">⚠️</span>
+      <span class="callout-text">There IS a <strong>ContextManager</strong> class in <code style="font-family:var(--mono)">layer1_orchestration/orchestrator.py</code> — but it's a plain Python <strong>dict</strong> (in-memory only). It disappears on every server restart. There is no persistence, no compression, no vector retrieval, and no cross-agent sharing.</span>
+    </div>
+
+    <div class="code" style="margin-top:14px">
+      <div class="code-hdr"><div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div><span class="code-lang">Python — Current State</span><span class="code-file">layer1_orchestration/orchestrator.py</span></div>
+      <div class="code-body">
+<span class="kw">class</span> <span class="type">ContextManager</span>:
+    <span class="str">"""
+    Maintains conversation history, execution state, and shared variables
+    across the entire multi-agent lifecycle.
+    Persisted to Redis (hot) and Postgres (cold) in production.   ← comment says this but...
+    """</span>
+
+    <span class="kw">def</span> <span class="fn">__init__</span>(self):
+        self._sessions: <span class="type">dict</span>[<span class="type">str</span>, <span class="type">dict</span>] = {}   <span class="cmt"># ← plain in-memory dict. Gone on restart.</span>
+
+    <span class="kw">def</span> <span class="fn">get_or_create</span>(self, session_id: <span class="type">str</span>) -> <span class="type">dict</span>:
+        <span class="kw">if</span> session_id <span class="kw">not in</span> self._sessions:
+            self._sessions[session_id] = {
+                <span class="str">"session_id"</span>: session_id,
+                <span class="str">"history"</span>: [],          <span class="cmt"># ← raw list, no compression, no token counting</span>
+                <span class="str">"variables"</span>: {},        <span class="cmt"># ← key-value, no TTL, no persistence</span>
+                <span class="str">"run_ids"</span>: [],          <span class="cmt"># ← run IDs but no cross-agent sharing</span>
+            }
+        <span class="kw">return</span> self._sessions[session_id]
+
+    <span class="cmt"># Missing:</span>
+    <span class="cmt">#   - No context window size management / summarisation</span>
+    <span class="cmt">#   - No Redis / Postgres persistence</span>
+    <span class="cmt">#   - No vector embedding for semantic retrieval</span>
+    <span class="cmt">#   - No cross-agent context sharing (subagents can't read each other's output)</span>
+    <span class="cmt">#   - No context compression when approaching token limit</span>
+    <span class="cmt">#   - No procedural memory (skill performance logging)</span>
+      </div>
+    </div>
+
+    <div class="diff-grid" style="margin-top:16px">
+      <div class="diff-card before">
+        <div class="diff-title"><span style="color:var(--red)">✗</span> What's Missing Today</div>
+        <div class="diff-item"><span class="x">✗</span> No persistence — dict is lost on restart</div>
+        <div class="diff-item"><span class="x">✗</span> No context compression when window fills</div>
+        <div class="diff-item"><span class="x">✗</span> No semantic/vector retrieval</div>
+        <div class="diff-item"><span class="x">✗</span> No cross-agent shared context store</div>
+        <div class="diff-item"><span class="x">✗</span> No plan checkpointing for long runs</div>
+        <div class="diff-item"><span class="x">✗</span> No procedural/learning memory</div>
+        <div class="diff-item"><span class="x">✗</span> No context eviction policy (what to keep)</div>
+        <div class="diff-item"><span class="x">✗</span> No token budget tracking per session</div>
+      </div>
+      <div class="diff-card after">
+        <div class="diff-title"><span style="color:var(--accent)">✓</span> What We'll Add</div>
+        <div class="diff-item"><span class="chk">✓</span> Redis for hot session data (TTL-backed)</div>
+        <div class="diff-item"><span class="chk">✓</span> Postgres for long-term episodic history</div>
+        <div class="diff-item"><span class="chk">✓</span> pgvector for semantic memory / RAG</div>
+        <div class="diff-item"><span class="chk">✓</span> Sliding window + LLM summarisation</div>
+        <div class="diff-item"><span class="chk">✓</span> Plan checkpoints — resume from failures</div>
+        <div class="diff-item"><span class="chk">✓</span> Skill performance log → system prompt injection</div>
+        <div class="diff-item"><span class="chk">✓</span> Shared artifact store for subagent outputs</div>
+        <div class="diff-item"><span class="chk">✓</span> Token budget tracker per run/session</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ARCHITECTURE -->
+  <div id="architecture">
+    <div class="sh">
+      <div class="sh-icon">🏗️</div>
+      <div><div class="sh-title">Where It Fits in the 7-Layer Architecture</div>
+      <div class="sh-sub">Context management is NOT a new layer — it weaves through all existing layers</div></div>
+    </div>
+
+    <div class="g2">
+      <div>
+        <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:10px">Updated Architecture — Context Highlighted</div>
+        <div class="arch">
+          <div class="arch-row">
+            <div class="arch-layer l0">
+              <span>L0</span>
+              <div>
+                <div style="font-size:11px;font-weight:700">Interface (API / CLI)</div>
+                <div style="font-size:10px;color:var(--muted2)">Receives session_id → loads context on entry, saves on exit</div>
+              </div>
+            </div>
+          </div>
+          <div style="text-align:center;font-size:11px;color:var(--muted);margin:2px 0">↕</div>
+          <div class="arch-row">
+            <div class="arch-layer l1">
+              <span>L1</span>
+              <div>
+                <div style="font-size:11px;font-weight:700">Orchestrator / Planner</div>
+                <div style="font-size:10px;color:var(--muted2)">Reads episodic history → writes plan checkpoint → feeds FeedbackLoop into procedural store</div>
+              </div>
+            </div>
+          </div>
+          <div style="text-align:center;font-size:11px;color:var(--muted);margin:2px 0">↕</div>
+          <div class="arch-row">
+            <div class="arch-layer l2">
+              <span>L2</span>
+              <div>
+                <div style="font-size:11px;font-weight:700">Agents (Agentic Loop)</div>
+                <div style="font-size:10px;color:var(--muted2)">Manages in-context window, triggers compression at ~80% capacity, spawns clean subagents</div>
+              </div>
+            </div>
+          </div>
+          <div style="text-align:center;font-size:11px;color:var(--muted);margin:2px 0">↕</div>
+          <div class="arch-row">
+            <div class="arch-layer l3">
+              <span>L3</span>
+              <div>
+                <div style="font-size:11px;font-weight:700">Skills</div>
+                <div style="font-size:10px;color:var(--muted2)">memory_store / memory_retrieve skills let agents explicitly write and read persistent memory</div>
+              </div>
+            </div>
+          </div>
+          <div style="text-align:center;font-size:11px;color:var(--muted);margin:2px 0">↕</div>
+          <div class="arch-row">
+            <div class="arch-layer l4">
+              <span>L4</span>
+              <div>
+                <div style="font-size:11px;font-weight:700">Hooks</div>
+                <div style="font-size:10px;color:var(--muted2)">Pre-hook: load session context. Post-hook: persist updated context + skill performance</div>
+              </div>
+            </div>
+          </div>
+          <div style="text-align:center;font-size:11px;color:var(--muted);margin:2px 0">↕</div>
+          <div class="arch-row">
+            <div class="arch-layer l5">
+              <span>L5</span>
+              <div>
+                <div style="font-size:11px;font-weight:700">Observability</div>
+                <div style="font-size:10px;color:var(--muted2)">Traces token usage per run, fires alert when approaching context limit</div>
+              </div>
+            </div>
+          </div>
+          <div style="text-align:center;font-size:11px;color:var(--muted);margin:2px 0">↕</div>
+          <div class="arch-row">
+            <div class="arch-layer ctx">
+              <span>L6</span>
+              <div>
+                <div style="font-size:11px;font-weight:700">Infrastructure — Context Store (NEW)</div>
+                <div style="font-size:10px">Redis (episodic hot) + Postgres+pgvector (semantic) + in-memory (in-context)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:10px">New Files to Create</div>
+        <table class="tbl">
+          <thead><tr><th>File</th><th>Layer</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr>
+              <td style="font-family:var(--mono);font-size:11px">layer6_infrastructure/<br>context_store.py</td>
+              <td><span class="tag tag-pur">L6</span></td>
+              <td>Redis + Postgres + pgvector storage backend</td>
+            </tr>
+            <tr>
+              <td style="font-family:var(--mono);font-size:11px">layer6_infrastructure/<br>context_compressor.py</td>
+              <td><span class="tag tag-pur">L6</span></td>
+              <td>LLM-based summarisation + sliding window</td>
+            </tr>
+            <tr>
+              <td style="font-family:var(--mono);font-size:11px">layer1_orchestration/<br>context_manager.py</td>
+              <td><span class="tag tag-amb">L1</span></td>
+              <td>Replaces the dict — full context lifecycle manager</td>
+            </tr>
+            <tr>
+              <td style="font-family:var(--mono);font-size:11px">layer3_skills/<br>memory_skills.py</td>
+              <td><span class="tag tag-grn">L3</span></td>
+              <td>memory_store / memory_retrieve / memory_search skills</td>
+            </tr>
+            <tr>
+              <td style="font-family:var(--mono);font-size:11px">layer4_hooks/<br>context_hooks.py</td>
+              <td><span class="tag tag-blu">L4</span></td>
+              <td>Auto load/save context on every run lifecycle</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="callout purple" style="margin-top:12px">
+          <span class="callout-icon">🧩</span>
+          <span class="callout-text">The key insight from Anthropic's research: <strong>context management is not a separate layer</strong> — it's a cross-cutting concern that every layer touches. L6 owns storage. L4 owns the load/save lifecycle. L3 owns explicit memory skills. L2 owns compression triggers. L1 owns session orchestration.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- IMPLEMENTATION -->
+  <div id="impl">
+    <div class="sh">
+      <div class="sh-icon">⚙️</div>
+      <div><div class="sh-title">Implementation — What Each File Does</div>
+      <div class="sh-sub">Concrete code showing exactly how context management works in practice</div></div>
+    </div>
+
+    <!-- context_store.py -->
+    <div style="margin-bottom:24px">
+      <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--purple);margin-bottom:10px">1 — Layer 6: Context Store (the backend)</div>
+      <div class="code">
+        <div class="code-hdr"><div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div><span class="code-lang">Python</span><span class="code-file">layer6_infrastructure/context_store.py</span></div>
+        <div class="code-body">
+<span class="kw">class</span> <span class="type">ContextStore</span>:
+    <span class="str">"""
+    Unified storage backend for all 4 memory types.
+    Redis  → episodic (hot, TTL-backed, fast reads)
+    Postgres+pgvector → semantic (vector search) + procedural (skill logs)
+    In-memory cache  → in-context (current run's message list)
+    """</span>
+
+    <span class="kw">async def</span> <span class="fn">load_session</span>(self, session_id: <span class="type">str</span>) -> <span class="type">SessionContext</span>:
+        <span class="str">"""Load episodic history + variables from Redis. Falls back to Postgres."""</span>
+        hot = <span class="kw">await</span> self.redis.<span class="fn">get</span>(<span class="str">f"session:{session_id}"</span>)
+        <span class="kw">if</span> hot:
+            <span class="kw">return</span> <span class="type">SessionContext</span>.<span class="fn">from_json</span>(hot)
+        <span class="cmt"># Cold path: load from Postgres</span>
+        row = <span class="kw">await</span> self.pg.<span class="fn">fetchrow</span>(
+            <span class="str">"SELECT * FROM sessions WHERE session_id=$1"</span>, session_id
+        )
+        ctx = <span class="type">SessionContext</span>.<span class="fn">from_row</span>(row) <span class="kw">if</span> row <span class="kw">else</span> <span class="type">SessionContext</span>(session_id)
+        <span class="kw">await</span> self.<span class="fn">_warm_cache</span>(ctx)   <span class="cmt"># write back to Redis</span>
+        <span class="kw">return</span> ctx
+
+    <span class="kw">async def</span> <span class="fn">save_session</span>(self, ctx: <span class="type">SessionContext</span>):
+        <span class="str">"""Persist to Redis (TTL=7d) and Postgres (permanent)."""</span>
+        <span class="kw">await</span> self.redis.<span class="fn">setex</span>(<span class="str">f"session:{ctx.session_id}"</span>, <span class="num">604800</span>, ctx.<span class="fn">to_json</span>())
+        <span class="kw">await</span> self.pg.<span class="fn">execute</span>(<span class="str">"""
+            INSERT INTO sessions (session_id, history, variables, updated_at)
+            VALUES ($1, $2, $3, NOW())
+            ON CONFLICT (session_id) DO UPDATE
+            SET history=$2, variables=$3, updated_at=NOW()
+        """</span>, ctx.session_id, ctx.history_json, ctx.variables_json)
+
+    <span class="kw">async def</span> <span class="fn">semantic_search</span>(self, query: <span class="type">str</span>, session_id: <span class="type">str</span>, top_k: <span class="type">int</span> = <span class="num">3</span>) -> <span class="type">list</span>[<span class="type">str</span>]:
+        <span class="str">"""Vector similarity search over stored knowledge chunks."""</span>
+        embedding = <span class="kw">await</span> self.<span class="fn">_embed</span>(query)        <span class="cmt"># call embedding model</span>
+        rows = <span class="kw">await</span> self.pg.<span class="fn">fetch</span>(<span class="str">"""
+            SELECT content FROM memory_chunks
+            WHERE session_id=$1 OR session_id IS NULL   -- shared knowledge
+            ORDER BY embedding <=> $2                    -- pgvector cosine distance
+            LIMIT $3
+        """</span>, session_id, embedding, top_k)
+        <span class="kw">return</span> [r[<span class="str">"content"</span>] <span class="kw">for</span> r <span class="kw">in</span> rows]
+
+    <span class="kw">async def</span> <span class="fn">store_chunk</span>(self, session_id: <span class="type">str</span>, content: <span class="type">str</span>, metadata: <span class="type">dict</span> = {}):
+        <span class="str">"""Embed and store a knowledge chunk for future semantic retrieval."""</span>
+        embedding = <span class="kw">await</span> self.<span class="fn">_embed</span>(content)
+        <span class="kw">await</span> self.pg.<span class="fn">execute</span>(<span class="str">"""
+            INSERT INTO memory_chunks (session_id, content, embedding, metadata, created_at)
+            VALUES ($1, $2, $3, $4, NOW())
+        """</span>, session_id, content, embedding, metadata)
+
+    <span class="kw">async def</span> <span class="fn">log_skill_performance</span>(self, skill_name: <span class="type">str</span>, score: <span class="type">float</span>, latency_ms: <span class="type">int</span>, hint: <span class="type">str</span> = <span class="str">""</span>):
+        <span class="str">"""Procedural memory: track which skills work well and common fixes."""</span>
+        <span class="kw">await</span> self.pg.<span class="fn">execute</span>(<span class="str">"""
+            INSERT INTO skill_performance (skill_name, score, latency_ms, hint, logged_at)
+            VALUES ($1, $2, $3, $4, NOW())
+        """</span>, skill_name, score, latency_ms, hint)
+
+    <span class="kw">async def</span> <span class="fn">get_skill_hints</span>(self, skill_names: <span class="type">list</span>[<span class="type">str</span>]) -> <span class="type">str</span>:
+        <span class="str">"""Return learned hints for injection into the agent's system prompt."""</span>
+        rows = <span class="kw">await</span> self.pg.<span class="fn">fetch</span>(<span class="str">"""
+            SELECT skill_name, AVG(score) as avg_score, hint
+            FROM skill_performance WHERE skill_name = ANY($1)
+            GROUP BY skill_name, hint ORDER BY avg_score DESC
+        """</span>, skill_names)
+        <span class="kw">return</span> <span class="str">"\n"</span>.<span class="fn">join</span>(<span class="str">f"[{r['skill_name']}] avg_score={r['avg_score']:.2f} — {r['hint']}"</span> <span class="kw">for</span> r <span class="kw">in</span> rows)
+        </div>
+      </div>
+    </div>
+
+    <!-- context_compressor.py -->
+    <div style="margin-bottom:24px">
+      <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--blue);margin-bottom:10px">2 — Layer 6: Context Compressor (window management)</div>
+      <div class="code">
+        <div class="code-hdr"><div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div><span class="code-lang">Python</span><span class="code-file">layer6_infrastructure/context_compressor.py</span></div>
+        <div class="code-body">
+<span class="kw">class</span> <span class="type">ContextCompressor</span>:
+    <span class="str">"""
+    Prevents context window overflow using two strategies (matching Anthropic's approach):
+    1. Sliding window  — keep last N messages, summarise older ones
+    2. LLM summarisation — ask the LLM to compress its own history into a brief summary
+    Triggered at 80% of the context window budget.
+    """</span>
+
+    TOKEN_LIMIT = <span class="num">160_000</span>    <span class="cmt"># trigger at 80% of Claude's 200k window</span>
+    KEEP_RECENT = <span class="num">10</span>         <span class="cmt"># always keep last 10 messages verbatim</span>
+
+    <span class="kw">async def</span> <span class="fn">compress_if_needed</span>(
+        self,
+        messages: <span class="type">list</span>[<span class="type">LLMMessage</span>],
+        session_id: <span class="type">str</span>,
+    ) -> <span class="type">list</span>[<span class="type">LLMMessage</span>]:
+        token_count = self.<span class="fn">_estimate_tokens</span>(messages)
+        <span class="kw">if</span> token_count < self.TOKEN_LIMIT:
+            <span class="kw">return</span> messages   <span class="cmt"># no action needed</span>
+
+        print(<span class="str">f"  ⚠ Context at {token_count:,} tokens — compressing..."</span>)
+        older   = messages[:-self.KEEP_RECENT]
+        recent  = messages[-self.KEEP_RECENT:]
+
+        <span class="cmt"># Ask the LLM to summarise the older portion</span>
+        summary_prompt = <span class="str">f"Summarise this conversation history concisely:\n\n{self._fmt(older)}"</span>
+        summary = <span class="kw">await</span> self.llm.<span class="fn">complete</span>([<span class="type">LLMMessage</span>(<span class="str">"user"</span>, summary_prompt)])
+
+        <span class="cmt"># Persist the full older messages to Postgres before discarding them</span>
+        <span class="kw">await</span> context_store.<span class="fn">store_chunk</span>(session_id, self.<span class="fn">_fmt</span>(older), {<span class="str">"type"</span>: <span class="str">"compressed"</span>})
+
+        <span class="cmt"># Return: system summary message + recent verbatim messages</span>
+        summary_msg = <span class="type">LLMMessage</span>(<span class="str">"user"</span>, <span class="str">f"[CONTEXT SUMMARY — earlier conversation]\n{summary.content}"</span>)
+        compressed = [summary_msg] + recent
+        print(<span class="str">f"  ✓ Compressed {len(older)} messages → 1 summary ({self._estimate_tokens(compressed):,} tokens)"</span>)
+        <span class="kw">return</span> compressed
+
+    <span class="kw">async def</span> <span class="fn">save_checkpoint</span>(self, plan: <span class="type">str</span>, progress: <span class="type">dict</span>, session_id: <span class="type">str</span>):
+        <span class="str">"""
+        Save the agent's current plan + progress to Postgres.
+        If context is truncated or the server crashes, resume from here.
+        (Pattern from Anthropic: 'saving its plan to Memory to persist the context')
+        """</span>
+        <span class="kw">await</span> context_store.pg.<span class="fn">execute</span>(<span class="str">"""
+            INSERT INTO checkpoints (session_id, plan, progress, saved_at)
+            VALUES ($1, $2, $3, NOW())
+            ON CONFLICT (session_id) DO UPDATE SET plan=$2, progress=$3, saved_at=NOW()
+        """</span>, session_id, plan, progress)
+        print(<span class="str">f"  💾 Checkpoint saved for session {session_id}"</span>)
+        </div>
+      </div>
+    </div>
+
+    <!-- memory_skills.py -->
+    <div style="margin-bottom:24px">
+      <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--amber);margin-bottom:10px">3 — Layer 3: Memory Skills (agents explicitly write/read memory)</div>
+      <div class="code">
+        <div class="code-hdr"><div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div><span class="code-lang">Python</span><span class="code-file">layer3_skills/memory_skills.py</span></div>
+        <div class="code-body">
+<span class="attr">@skill</span>(name=<span class="str">"memory_store"</span>, description=<span class="str">"Store a fact or document in long-term semantic memory for later retrieval"</span>)
+<span class="kw">async def</span> <span class="fn">memory_store</span>(content: <span class="type">str</span>, session_id: <span class="type">str</span>, tags: <span class="type">str</span> = <span class="str">""</span>) -> <span class="type">str</span>:
+    <span class="kw">await</span> context_store.<span class="fn">store_chunk</span>(session_id, content, {<span class="str">"tags"</span>: tags.<span class="fn">split</span>(<span class="str">","</span>)})
+    <span class="kw">return</span> <span class="str">f"✓ Stored in semantic memory: {content[:60]}..."</span>
+
+<span class="attr">@skill</span>(name=<span class="str">"memory_retrieve"</span>, description=<span class="str">"Search long-term memory for information relevant to a query"</span>)
+<span class="kw">async def</span> <span class="fn">memory_retrieve</span>(query: <span class="type">str</span>, session_id: <span class="type">str</span>, top_k: <span class="type">int</span> = <span class="num">3</span>) -> <span class="type">str</span>:
+    chunks = <span class="kw">await</span> context_store.<span class="fn">semantic_search</span>(query, session_id, top_k)
+    <span class="kw">if not</span> chunks:
+        <span class="kw">return</span> <span class="str">"No relevant memories found."</span>
+    <span class="kw">return</span> <span class="str">f"Found {len(chunks)} relevant memories:\n\n"</span> + <span class="str">"\n---\n"</span>.<span class="fn">join</span>(chunks)
+
+<span class="attr">@skill</span>(name=<span class="str">"memory_save_plan"</span>, description=<span class="str">"Save the current execution plan as a checkpoint to survive context resets"</span>)
+<span class="kw">async def</span> <span class="fn">memory_save_plan</span>(plan_json: <span class="type">str</span>, session_id: <span class="type">str</span>) -> <span class="type">str</span>:
+    <span class="kw">await</span> compressor.<span class="fn">save_checkpoint</span>(plan_json, {}, session_id)
+    <span class="kw">return</span> <span class="str">"✓ Plan checkpoint saved — will resume from here if context resets"</span>
+
+<span class="cmt"># LLM uses these like any other skill — e.g. at the start of a long run:</span>
+<span class="cmt"># tool_call: memory_save_plan(plan_json="{'steps':[...]}", session_id="abc123")</span>
+<span class="cmt"># tool_call: memory_retrieve(query="RiskApp entity model", session_id="abc123")</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- context_hooks.py -->
+    <div style="margin-bottom:24px">
+      <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--pink);margin-bottom:10px">4 — Layer 4: Context Hooks (automatic lifecycle)</div>
+      <div class="code">
+        <div class="code-hdr"><div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div><span class="code-lang">Python</span><span class="code-file">layer4_hooks/context_hooks.py</span></div>
+        <div class="code-body">
+<span class="attr">@hook</span>(phase=<span class="str">"pre"</span>, priority=<span class="num">5</span>)   <span class="cmt"># runs FIRST — before auth, before any LLM call</span>
+<span class="kw">async def</span> <span class="fn">load_context</span>(ctx: <span class="type">AgentContext</span>):
+    <span class="str">"""Load session context from Redis/Postgres before the agent starts."""</span>
+    session_id = ctx.input.<span class="fn">get</span>(<span class="str">"session_id"</span>) <span class="kw">or</span> ctx.run_id
+    session = <span class="kw">await</span> context_store.<span class="fn">load_session</span>(session_id)
+    ctx.metadata[<span class="str">"session"</span>] = session        <span class="cmt"># available to all hooks + agent</span>
+    ctx.metadata[<span class="str">"conversation_history"</span>] = session.history
+
+<span class="attr">@hook</span>(phase=<span class="str">"post"</span>, priority=<span class="num">5</span>)  <span class="cmt"># runs LAST — after result is produced</span>
+<span class="kw">async def</span> <span class="fn">save_context</span>(ctx: <span class="type">AgentContext</span>, result: <span class="type">Any</span>):
+    <span class="str">"""Persist updated session context after every run."""</span>
+    session = ctx.metadata.<span class="fn">get</span>(<span class="str">"session"</span>)
+    <span class="kw">if not</span> session: <span class="kw">return</span>
+    <span class="cmt"># Append this turn to history</span>
+    session.history.<span class="fn">append</span>({<span class="str">"role"</span>: <span class="str">"user"</span>,  <span class="str">"content"</span>: ctx.input.<span class="fn">get</span>(<span class="str">"goal"</span>, <span class="str">""</span>)})
+    session.history.<span class="fn">append</span>({<span class="str">"role"</span>: <span class="str">"agent"</span>, <span class="str">"content"</span>: <span class="type">str</span>(result)})
+    <span class="kw">await</span> context_store.<span class="fn">save_session</span>(session)
+
+<span class="attr">@hook</span>(phase=<span class="str">"post"</span>, priority=<span class="num">90</span>)  <span class="cmt"># after eval score is known</span>
+<span class="kw">async def</span> <span class="fn">log_skill_metrics</span>(ctx: <span class="type">AgentContext</span>, result: <span class="type">Any</span>):
+    <span class="str">"""Procedural memory: log which skills ran and how well they scored."""</span>
+    eval_score = ctx.metadata.<span class="fn">get</span>(<span class="str">"eval_score"</span>, <span class="num">0.0</span>)
+    <span class="kw">for</span> skill_name <span class="kw">in</span> ctx.metadata.<span class="fn">get</span>(<span class="str">"skills_used"</span>, []):
+        <span class="kw">await</span> context_store.<span class="fn">log_skill_performance</span>(skill_name, eval_score, ctx.metadata.<span class="fn">get</span>(<span class="str">"latency_ms"</span>, <span class="num">0</span>))
+        </div>
+      </div>
+    </div>
+
+    <!-- Postgres Schema -->
+    <div>
+      <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted2);margin-bottom:10px">5 — Database Schema</div>
+      <div class="code">
+        <div class="code-hdr"><div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div><span class="code-lang">SQL</span><span class="code-file">Postgres schema — run once to enable context management</span></div>
+        <div class="code-body">
+<span class="cmt">-- Required extension for vector similarity search</span>
+<span class="kw">CREATE EXTENSION IF NOT EXISTS</span> vector;
+
+<span class="cmt">-- Episodic memory: conversation history + session variables</span>
+<span class="kw">CREATE TABLE</span> sessions (
+    session_id  <span class="type">TEXT PRIMARY KEY</span>,
+    history     <span class="type">JSONB</span>    <span class="kw">DEFAULT</span> <span class="str">'[]'</span>,
+    variables   <span class="type">JSONB</span>    <span class="kw">DEFAULT</span> <span class="str">'{}'</span>,
+    run_ids     <span class="type">TEXT[]</span>   <span class="kw">DEFAULT</span> <span class="str">'{}'</span>,
+    created_at  <span class="type">TIMESTAMPTZ DEFAULT NOW</span>(),
+    updated_at  <span class="type">TIMESTAMPTZ DEFAULT NOW</span>()
+);
+
+<span class="cmt">-- Semantic memory: vector-embedded knowledge chunks</span>
+<span class="kw">CREATE TABLE</span> memory_chunks (
+    id          <span class="type">BIGSERIAL PRIMARY KEY</span>,
+    session_id  <span class="type">TEXT</span>,               <span class="cmt">-- NULL = shared global knowledge</span>
+    content     <span class="type">TEXT NOT NULL</span>,
+    embedding   <span class="type">VECTOR(1536)</span>,       <span class="cmt">-- OpenAI ada-002 / Anthropic dimensions</span>
+    metadata    <span class="type">JSONB DEFAULT '{}'</span>,
+    created_at  <span class="type">TIMESTAMPTZ DEFAULT NOW</span>()
+);
+<span class="kw">CREATE INDEX</span> ON memory_chunks <span class="kw">USING</span> ivfflat (embedding vector_cosine_ops);
+
+<span class="cmt">-- Plan checkpoints: resume long runs after context overflow or crash</span>
+<span class="kw">CREATE TABLE</span> checkpoints (
+    session_id  <span class="type">TEXT PRIMARY KEY</span>,
+    plan        <span class="type">JSONB NOT NULL</span>,     <span class="cmt">-- full TaskPlan JSON</span>
+    progress    <span class="type">JSONB DEFAULT '{}'</span>, <span class="cmt">-- which steps completed</span>
+    saved_at    <span class="type">TIMESTAMPTZ DEFAULT NOW</span>()
+);
+
+<span class="cmt">-- Procedural memory: skill performance history for self-improvement</span>
+<span class="kw">CREATE TABLE</span> skill_performance (
+    id          <span class="type">BIGSERIAL PRIMARY KEY</span>,
+    skill_name  <span class="type">TEXT NOT NULL</span>,
+    score       <span class="type">FLOAT NOT NULL</span>,    <span class="cmt">-- 0.0 – 1.0 from FeedbackLoop eval</span>
+    latency_ms  <span class="type">INT</span>,
+    hint        <span class="type">TEXT DEFAULT ''</span>,   <span class="cmt">-- common fix observed in this run</span>
+    logged_at   <span class="type">TIMESTAMPTZ DEFAULT NOW</span>()
+);
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULL FLOW -->
+  <div id="flow">
+    <div class="sh">
+      <div class="sh-icon">▶</div>
+      <div><div class="sh-title">Full Flow With Context Management Active</div>
+      <div class="sh-sub">"Continue the RiskApp from last week" — how context makes this possible</div></div>
+    </div>
+
+    <div class="flow">
+
+      <div class="fs">
+        <div class="fs-left"><div class="fs-num ctx">1</div></div>
+        <div class="fs-body">
+          <div class="fs-layer" style="color:var(--blue)">Layer 0 — Interface + Layer 4 Hook (pre, p=5)</div>
+          <div class="fs-title">Request arrives → session context loaded immediately</div>
+          <div class="fs-desc">The <code style="font-family:var(--mono);color:var(--amber)">load_context</code> hook fires before anything else. It reads the session_id, fetches episodic history from Redis, and injects it into <code style="font-family:var(--mono);color:var(--amber)">ctx.metadata</code>.</div>
+          <div class="code">
+            <div class="code-hdr"><div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div><span class="code-lang">Request + Context Load</span></div>
+            <div class="code-body" style="font-size:11px">
+POST /api/v1/run
+{ <span class="key">"goal"</span>: <span class="str">"Continue the RiskApp from last week"</span>, <span class="key">"session_id"</span>: <span class="str">"sess_abc123"</span> }
+
+<span class="cmt">→ [pre hook p=5] load_context fires:</span>
+<span class="str">  Redis GET session:sess_abc123</span>
+<span class="str">  → { history: [12 messages], variables: {project: "RiskApp", output_dir: "C:/projects/RiskApp"} }</span>
+<span class="cmt">  → injected into ctx.metadata["session"]</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fs">
+        <div class="fs-left"><div class="fs-num ctx">2</div></div>
+        <div class="fs-body">
+          <div class="fs-layer" style="color:var(--purple)">Layer 1 — Orchestrator: history-aware planning</div>
+          <div class="fs-title">Planner sees full conversation history — knows exactly where to continue</div>
+          <div class="fs-desc">The Planner receives the 12-message history. It knows Domain and Application layers are done. It plans only the remaining steps: Infrastructure → API → Tests → DevOps → write to disk.</div>
+          <div class="code">
+            <div class="code-hdr"><div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div><span class="code-lang">LLM Task Plan (context-aware)</span></div>
+            <div class="code-body" style="font-size:11px">
+<span class="cmt">// Planner sees session history — knows s4+s5 are done</span>
+{ <span class="key">"steps"</span>: [
+  { <span class="key">"id"</span>:<span class="str">"s6"</span>, <span class="key">"skill"</span>:<span class="str">"generate_infrastructure_layer"</span>, <span class="key">"status"</span>:<span class="str">"pending"</span> },
+  { <span class="key">"id"</span>:<span class="str">"s7"</span>, <span class="key">"skill"</span>:<span class="str">"generate_api_layer"</span>,            <span class="key">"depends_on"</span>:[<span class="str">"s6"</span>] },
+  { <span class="key">"id"</span>:<span class="str">"s10"</span>,<span class="key">"skill"</span>:<span class="str">"write_dotnet_solution_to_disk"</span>,   <span class="key">"output_dir"</span>:<span class="str">"C:/projects/RiskApp"</span> }
+  <span class="cmt">// ↑ output_dir came from session variables — no need to ask again</span>
+]}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fs">
+        <div class="fs-left"><div class="fs-num ctx">3</div></div>
+        <div class="fs-body">
+          <div class="fs-layer" style="color:var(--accent)">Layer 2 — Agent: compression trigger at 80% window</div>
+          <div class="fs-title">Agent monitors token count — compresses before overflow</div>
+          <div class="fs-desc">After 6 skill calls the message list approaches 160k tokens. The compressor summarises the older messages, saves the full text to Postgres, and replaces them with a single summary message.</div>
+          <div class="code">
+            <div class="code-hdr"><div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div><span class="code-lang">Log output</span></div>
+            <div class="code-body" style="font-size:11px">
+<span style="color:var(--amber)">⚠ Context at 161,204 tokens — compressing...</span>
+<span style="color:var(--accent)">✓ Compressed 28 messages → 1 summary (14,300 tokens)</span>
+<span style="color:var(--blue)">💾 Full history saved to memory_chunks (session:sess_abc123)</span>
+<span style="color:var(--accent)">✓ Agent continues with clean context — no information lost</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fs">
+        <div class="fs-left"><div class="fs-num ctx">4</div></div>
+        <div class="fs-body">
+          <div class="fs-layer" style="color:var(--amber)">Layer 3 — Skill: LLM explicitly stores a key fact</div>
+          <div class="fs-title">Agent calls memory_store to save the generated EF Core schema</div>
+          <div class="fs-desc">The LLM decides this is important enough to persist explicitly for future retrieval. It calls <code style="font-family:var(--mono);color:var(--amber)">memory_store</code> — the schema is embedded and saved to pgvector.</div>
+          <div class="code">
+            <div class="code-hdr"><div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div><span class="code-lang">LLM tool call</span></div>
+            <div class="code-body" style="font-size:11px">
+{ <span class="key">"name"</span>: <span class="str">"memory_store"</span>,
+  <span class="key">"arguments"</span>: {
+    <span class="key">"content"</span>:    <span class="str">"RiskApp uses AppDbContext with DbSet&lt;RiskAssessment&gt;, DbSet&lt;Finding&gt;, DbSet&lt;Mitigation&gt;. PK: Guid. SoftDelete: IsDeleted flag."</span>,
+    <span class="key">"session_id"</span>: <span class="str">"sess_abc123"</span>,
+    <span class="key">"tags"</span>:       <span class="str">"riskapp,schema,efcore"</span>
+  }
+}
+<span class="cmt">→ Embedded → stored in memory_chunks → retrievable by any future run</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fs">
+        <div class="fs-left"><div class="fs-num ctx">5</div></div>
+        <div class="fs-body">
+          <div class="fs-layer" style="color:var(--pink)">Layer 4 Hook (post, p=5) + Layer 4 Hook (post, p=90)</div>
+          <div class="fs-title">Run ends → context saved + procedural memory updated</div>
+          <div class="fs-desc">The <code style="font-family:var(--mono);color:var(--amber)">save_context</code> hook appends this turn to episodic history and persists to Redis+Postgres. The <code style="font-family:var(--mono);color:var(--amber)">log_skill_metrics</code> hook writes skill performance scores for procedural learning.</div>
+          <div class="code">
+            <div class="code-hdr"><div class="code-dots"><div class="code-dot" style="background:#f87171"></div><div class="code-dot" style="background:#fbbf24"></div><div class="code-dot" style="background:#6ee7b7"></div></div><span class="code-lang">post_hooks.log</span></div>
+            <div class="code-body" style="font-size:11px">
+<span style="color:var(--accent)">✓ [post p=5]  save_context     → session:sess_abc123 updated (14 messages)</span>
+<span style="color:var(--accent)">✓ [post p=5]  save_context     → Redis TTL=7d, Postgres permanent</span>
+<span style="color:var(--accent)">✓ [post p=90] log_skill_metrics → generate_infrastructure_layer score=0.96 logged</span>
+<span style="color:var(--accent)">✓ [post p=90] log_skill_metrics → generate_api_layer score=0.94 logged</span>
+<span style="color:var(--blue)">  Next run: these scores will be injected as system prompt hints</span>
+<span style="color:var(--blue)">  "[generate_api_layer] avg_score=0.94 — add [FromBody] to all POST controllers"</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fs">
+        <div class="fs-left"><div class="fs-num ctx">6</div></div>
+        <div class="fs-body">
+          <div class="fs-layer" style="color:var(--blue)">Layer 0 — Response</div>
+          <div class="fs-title">Next week: user says "Add Hangfire to the RiskApp" — it just works</div>
+          <div class="fs-desc">The agent loads the session, sees the full history, retrieves the EF Core schema from semantic memory via <code style="font-family:var(--mono);color:var(--amber)">memory_retrieve</code>, and picks up exactly where it left off — without the user needing to re-explain anything.</div>
+        </div>
+      </div>
+
+    </div><!-- end flow -->
+
+    <!-- Summary table -->
+    <div class="sh" style="margin-top:40px">
+      <div class="sh-icon">📋</div>
+      <div><div class="sh-title">Summary — Context Management vs Existing Layers</div></div>
+    </div>
+    <table class="tbl">
+      <thead>
+        <tr><th>Layer</th><th>Context Management Role</th><th>New File</th><th>Change to Existing</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="tag tag-blu">L0 Interface</span></td>
+          <td>Accept session_id in request. Return session_id in response.</td>
+          <td>—</td>
+          <td>api.py already has session_id — no change</td>
+        </tr>
+        <tr>
+          <td><span class="tag tag-pur">L1 Orchestrator</span></td>
+          <td>Replace dict ContextManager with full persistent ContextManager</td>
+          <td>context_manager.py</td>
+          <td>orchestrator.py: inject history into Planner prompt</td>
+        </tr>
+        <tr>
+          <td><span class="tag tag-grn">L2 Agents</span></td>
+          <td>Call compressor.compress_if_needed() each LLM iteration</td>
+          <td>—</td>
+          <td>base_agent.py: add 2-line check in _agentic_loop</td>
+        </tr>
+        <tr>
+          <td><span class="tag tag-amb">L3 Skills</span></td>
+          <td>Expose memory_store / memory_retrieve / memory_save_plan</td>
+          <td>memory_skills.py</td>
+          <td>__init__.py: import memory_skills</td>
+        </tr>
+        <tr>
+          <td><span class="tag tag-blu">L4 Hooks</span></td>
+          <td>load_context (pre p=5) + save_context + log_skill_metrics (post)</td>
+          <td>context_hooks.py</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td><span class="tag tag-red">L5 Observability</span></td>
+          <td>Track token_count per run. Emit alert when approaching limit.</td>
+          <td>—</td>
+          <td>tracer.py: add token_count to span metadata</td>
+        </tr>
+        <tr>
+          <td><span class="tag tag-pur">L6 Infrastructure</span></td>
+          <td>Redis + Postgres/pgvector storage backend</td>
+          <td>context_store.py<br>context_compressor.py</td>
+          <td>settings.py: already has redis_url + postgres_url</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout" style="margin-top:16px">
+      <span class="callout-icon">✅</span>
+      <span class="callout-text"><strong>The good news:</strong> The foundation is already there. <code style="font-family:var(--mono)">session_id</code> is threaded through the API, CLI, and orchestrator. Redis and Postgres URLs are in settings. The hook engine, tracer, and skill registry are all in place. Context management is 5 new files and small modifications to 3 existing ones.</span>
+    </div>
+
+  </div>
+
+</div><!-- end wrap -->
+
+<div style="height:1px;background:var(--border);max-width:1100px;margin:0 auto;"></div>
+<div class="footer">
+  <div class="logo"><div class="logo-dot">A</div>AgentOS</div>
+  <span style="font-size:12px;color:var(--muted2)">Context Management Layer — Research Guide</span>
+  <div class="footer-copy">Research sources: Anthropic Engineering Blog (2025)</div>
+</div>
+
+</body>
+</html>
